@@ -831,16 +831,13 @@ export function CompetitionBrowserSkeleton() {
           ))}
         </div>
 
-        {/* Pagination */}
-        <div className="timer-card">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="h-10 skeleton-box rounded-(--radius-control) w-28" />
-            <div className="flex gap-2">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="w-10 h-10 skeleton-box rounded-(--radius-control)" />
-              ))}
-            </div>
-            <div className="h-10 skeleton-box rounded-(--radius-control) w-28" />
+        {/* Pagination: mirrors PaginationFooter (summary left, pager right) */}
+        <div className="mt-4 pt-4 border-t border-(--border) flex flex-col sm:flex-row items-center sm:justify-between gap-3">
+          <div className="h-4 skeleton-box rounded w-48" />
+          <div className="flex items-center gap-1.5">
+            {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <div key={i} className="w-10 h-10 skeleton-box rounded-(--radius-control)" />
+            ))}
           </div>
         </div>
       </div>

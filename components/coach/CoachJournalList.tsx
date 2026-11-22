@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Id } from "@/convex/_generated/dataModel";
+import { formatResult } from "@/lib/cubing/penalty";
 
 interface JournalEntry {
   _id: Id<"coachJournalEntries">;
@@ -87,10 +88,8 @@ function formatDate(timestamp: number): string {
 }
 
 function formatTime(ms: number): string {
-  const seconds = ms / 1000;
-  const mins = Math.floor(seconds / 60);
-  const secs = (seconds % 60).toFixed(2);
-  return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
+  // Shared WCA result formatting
+  return formatResult(ms);
 }
 
 export default function CoachJournalList({

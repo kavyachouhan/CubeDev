@@ -114,8 +114,15 @@ export default defineSchema({
     event: v.string(), // Cube even
     scramble: v.string(), // Scramble used
     time: v.number(), // Raw solve time in milliseconds
-    penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")), // Penalty applied
-    finalTime: v.number(), // Final time after penalty
+    penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")), // Manual/judge penalty
+    // Penalty applied automatically for overrunning inspection (WCA A4d1/A4d2).
+    // Kept separate from `penalty`; both combine into finalTime (+2 and +2 = +4).
+    inspectionPenalty: v.optional(
+      v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+    ),
+    finalTime: v.number(), // Final time after all penalties (Infinity for DNF)
+    // Multi-Blind result (333mbf); the scramble holds one scramble per line
+    mbld: v.optional(v.object({ solved: v.number(), attempted: v.number() })),
 
     // Timer Mode
     timerMode: v.optional(
@@ -164,6 +171,10 @@ export default defineSchema({
     bestAo12: v.optional(v.number()), // Best average of 12 (rounded to centiseconds)
     bestAo100: v.optional(v.number()), // Best average of 100 (rounded to centiseconds)
     overallAverage: v.optional(v.number()), // Mean of all non-DNF solves (rounded to centiseconds)
+    // Best Multi-Blind result, ranked by points then time (WCA 9f12c)
+    bestMbld: v.optional(
+      v.object({ solved: v.number(), attempted: v.number(), timeMs: v.number() }),
+    ),
 
     // Activity Statistics
     firstSolveDate: v.optional(v.number()), // Timestamp of first solve
@@ -259,6 +270,10 @@ export default defineSchema({
     // Timing Results
     time: v.number(), // Raw solve time in milliseconds
     penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")), // Penalty
+    // Automatic inspection penalty (WCA A4d1/A4d2), combined into finalTime
+    inspectionPenalty: v.optional(
+      v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+    ),
     finalTime: v.number(), // Final time after penalty
 
     // Metadata

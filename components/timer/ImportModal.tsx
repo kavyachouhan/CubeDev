@@ -8,19 +8,13 @@ import { CardIcon } from "@/components/ui/Card";
 import { Field, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
+import type { TimerRecord } from "@/lib/stats-utils";
+import { getEvent } from "@/lib/cubing/events";
+import type { Penalty } from "@/lib/cubing/penalty";
+import { reviveSolve } from "@/lib/cubing/solve-io";
 
-interface TimerRecord {
-  id: string;
-  time: number;
-  timestamp: Date;
-  scramble: string;
-  penalty: "none" | "+2" | "DNF";
-  finalTime: number;
-  event: string;
-  sessionId: string;
-  notes?: string;
-  tags?: string[];
-}
+/** A parsed solve before its final time is derived from the raw facts. */
+type ImportedSolve = Omit<TimerRecord, "finalTime"> & { finalTime?: unknown };
 
 interface ImportModalProps {
   isOpen: boolean;
@@ -30,27 +24,6 @@ interface ImportModalProps {
 
 const CSTIMER_SESSION_KEY_REGEX = /^session(\d+)$/i;
 
-const CSTIMER_EVENT_MAP: Record<string, string> = {
-  "222": "222",
-  "333": "333",
-  "444": "444",
-  "555": "555",
-  "666": "666",
-  "777": "777",
-  "333oh": "333oh",
-  "333bf": "333bf",
-  "333fm": "333fm",
-  "333ft": "333ft",
-  "333mbf": "333mbf",
-  "444bf": "444bf",
-  "555bf": "555bf",
-  minx: "minx",
-  pyram: "pyram",
-  clock: "clock",
-  skewb: "skewb",
-  sq1: "sq1",
-  sqrs: "sq1",
-};
 
 function parseDelimitedLine(line: string, delimiter: string): string[] {
   const fields: string[] = [];
@@ -114,9 +87,11 @@ function parseCsTimerEvent(scrType?: string): string {
     ? normalized.slice(0, -3)
     : normalized;
 
-  if (CSTIMER_EVENT_MAP[stripped]) {
-    return CSTIMER_EVENT_MAP[stripped];
-  }
+  // csTimer's WCA scramble types match registry ids/aliases (e.g. "sqrs");
+  // "333ft" (retired) is kept as-is so it is not merged into 3x3.
+  const event = getEvent(stripped);
+  if (event) return event.id;
+  if (stripped === "333ft") return "333ft";
 
   if (stripped.startsWith("333")) {
     return "333";
@@ -125,9 +100,11 @@ function parseCsTimerEvent(scrType?: string): string {
   return "";
 }
 
-function parseTimeToMs(value: string): {
+export function parseTimeToMs(value: string): {
   time: number;
-  penalty: "none" | "+2" | "DNF";
+  penalty: Penalty;
+  /** A second +2 ("+4"), recorded as the inspection +2. */
+  inspectionPenalty?: Penalty;
 } {
   const raw = value.trim();
   if (!raw) {
@@ -139,10 +116,15 @@ function parseTimeToMs(value: string): {
     return { time: 0, penalty: "DNF" };
   }
 
-  let penalty: "none" | "+2" | "DNF" = "none";
+  let penalty: Penalty = "none";
+  let inspectionPenalty: Penalty | undefined;
   let working = raw;
 
-  if (/\+2\s*$/.test(working)) {
+  if (/\+4\s*$/.test(working)) {
+    penalty = "+2";
+    inspectionPenalty = "+2";
+    working = working.replace(/\+4\s*$/, "").trim();
+  } else if (/\+2\s*$/.test(working)) {
     penalty = "+2";
     working = working.replace(/\+2\s*$/, "").trim();
   } else if (/\+\s*$/.test(working)) {
@@ -185,7 +167,21 @@ function parseTimeToMs(value: string): {
     }
   }
 
-  return { time: Math.max(0, milliseconds), penalty };
+  return { time: Math.max(0, milliseconds), penalty, inspectionPenalty };
+}
+
+/**
+ * csTimer stores a solve's total time penalty in ms: -1 is DNF, 2000 is +2,
+ * 4000 is +4 (its inspection-overrun +2 plus a +2). Old files use 2 for +2.
+ */
+export function csTimerPenalty(penaltyMs: number): {
+  penalty: Penalty;
+  inspectionPenalty?: Penalty;
+} {
+  if (penaltyMs === -1) return { penalty: "DNF" };
+  if (penaltyMs === 2 || penaltyMs === 2000) return { penalty: "+2" };
+  if (penaltyMs === 4000) return { penalty: "+2", inspectionPenalty: "+2" };
+  return { penalty: "none" };
 }
 
 function parseCsTimerSessionData(parsed: any): Record<string, string> {
@@ -441,7 +437,12 @@ export default function ImportModal({
   };
 
   // Convert imported data to TimerRecord format
-  const convertToTimerRecords = (data: string): TimerRecord[] => {
+  // Every format records raw facts only; final times, legacy event ids and
+  // JSON's null-for-Infinity are all handled once, by reviveSolve.
+  const convertToTimerRecords = (data: string): TimerRecord[] =>
+    parseImportedSolves(data).map((solve) => reviveSolve(solve));
+
+  const parseImportedSolves = (data: string): ImportedSolve[] => {
     const now = new Date();
     let parsed: any = null;
 
@@ -472,16 +473,7 @@ export default function ImportModal({
             timestampDate ||
             new Date(now.getTime() - (allSolves.length - index) * 60000);
 
-          let penalty: "none" | "+2" | "DNF" = "none";
-          let finalTime = time;
-
-          if (penalties === -1) {
-            penalty = "DNF";
-            finalTime = Infinity;
-          } else if (penalties === 2 || penalties === 2000) {
-            penalty = "+2";
-            finalTime = time + 2000;
-          }
+          const { penalty, inspectionPenalty } = csTimerPenalty(penalties);
 
           return {
             id: `imported-${Date.now()}-${index}`,
@@ -489,7 +481,7 @@ export default function ImportModal({
             timestamp,
             scramble,
             penalty,
-            finalTime,
+            inspectionPenalty,
             event: eventBySessionKey[sessionKey] || "",
             sessionId: "default",
             notes: solve?.[2] || undefined,
@@ -502,16 +494,11 @@ export default function ImportModal({
     if (parsed?.sessions && parsed?.solves && Array.isArray(parsed.solves)) {
       return parsed.solves.map((solve: any, index: number) => {
         const time = solve.time * 1000; // cubedesk stores in seconds
-        let penalty: "none" | "+2" | "DNF" = "none";
-        let finalTime = time;
-
-        if (solve.plus_two) {
-          penalty = "+2";
-          finalTime = time + 2000;
-        } else if (solve.dnf) {
-          penalty = "DNF";
-          finalTime = Infinity;
-        }
+        const penalty: Penalty = solve.dnf
+          ? "DNF"
+          : solve.plus_two
+            ? "+2"
+            : "none";
 
         return {
           id: solve.id || `imported-${Date.now()}-${index}`,
@@ -523,7 +510,6 @@ export default function ImportModal({
           ),
           scramble: solve.scramble || "",
           penalty,
-          finalTime,
           event: solve.cube_type || "",
           sessionId: solve.session_id || "default",
         };
@@ -541,7 +527,8 @@ export default function ImportModal({
         ),
         scramble: solve.scramble || "",
         penalty: solve.penalty || "none",
-        finalTime: solve.finalTime || solve.time || 0,
+        inspectionPenalty: solve.inspectionPenalty,
+        mbld: solve.mbld,
         event: solve.event || "",
         sessionId: solve.sessionId || "default",
         notes: solve.notes,
@@ -559,7 +546,8 @@ export default function ImportModal({
         ),
         scramble: solve.scramble || "",
         penalty: solve.penalty || "none",
-        finalTime: solve.finalTime || solve.time || 0,
+        inspectionPenalty: solve.inspectionPenalty,
+        mbld: solve.mbld,
         event: solve.event || "",
         sessionId: solve.sessionId || "default",
         notes: solve.notes,
@@ -583,13 +571,13 @@ export default function ImportModal({
       const dateIdx = headers.indexOf("date");
 
       const solves = csvLines.slice(1);
-      const mappedSolves: Array<TimerRecord | null> = solves.map(
-        (line, index): TimerRecord | null => {
+      const mappedSolves: Array<ImportedSolve | null> = solves.map(
+        (line, index): ImportedSolve | null => {
           const fields = parseDelimitedLine(line, ",");
           const timeValue = fields[timeIdx] || "";
           if (!timeValue) return null;
 
-          let parsedTime: { time: number; penalty: "none" | "+2" | "DNF" };
+          let parsedTime: ReturnType<typeof parseTimeToMs>;
           try {
             parsedTime = parseTimeToMs(timeValue);
           } catch {
@@ -602,14 +590,6 @@ export default function ImportModal({
             timestampDate ||
             new Date(now.getTime() - (solves.length - index) * 60000);
 
-          const penalty = parsedTime.penalty;
-          const finalTime =
-            penalty === "DNF"
-              ? Infinity
-              : penalty === "+2"
-                ? parsedTime.time + 2000
-                : parsedTime.time;
-
           const notes = commentIdx >= 0 ? fields[commentIdx] || "" : "";
 
           return {
@@ -617,8 +597,8 @@ export default function ImportModal({
             time: parsedTime.time,
             timestamp,
             scramble: scrambleIdx >= 0 ? fields[scrambleIdx] || "" : "",
-            penalty,
-            finalTime,
+            penalty: parsedTime.penalty,
+            inspectionPenalty: parsedTime.inspectionPenalty,
             event: "",
             sessionId: "default",
             ...(notes ? { notes } : {}),
@@ -627,7 +607,7 @@ export default function ImportModal({
       );
 
       return mappedSolves.filter(
-        (solve): solve is TimerRecord => solve !== null,
+        (solve): solve is ImportedSolve => solve !== null,
       );
     }
 
@@ -638,12 +618,12 @@ export default function ImportModal({
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean);
-      const mappedSolves: Array<TimerRecord | null> = lines.map(
-        (line, index): TimerRecord | null => {
+      const mappedSolves: Array<ImportedSolve | null> = lines.map(
+        (line, index): ImportedSolve | null => {
           const fields = parseDelimitedLine(line, ";");
           if (fields.length < 3 || fields.length > 4) return null;
 
-          let parsedTime: { time: number; penalty: "none" | "+2" | "DNF" };
+          let parsedTime: ReturnType<typeof parseTimeToMs>;
           try {
             parsedTime = parseTimeToMs(fields[0]);
           } catch {
@@ -666,20 +646,13 @@ export default function ImportModal({
             timestampDate ||
             new Date(now.getTime() - (lines.length - index) * 60000);
 
-          const finalTime =
-            penalty === "DNF"
-              ? Infinity
-              : penalty === "+2"
-                ? parsedTime.time + 2000
-                : parsedTime.time;
-
           return {
             id: `imported-${Date.now()}-${index}`,
             time: parsedTime.time,
             timestamp,
             scramble: fields[1] || "",
             penalty,
-            finalTime,
+            inspectionPenalty: parsedTime.inspectionPenalty,
             event: "",
             sessionId: "default",
           };
@@ -687,7 +660,7 @@ export default function ImportModal({
       );
 
       return mappedSolves.filter(
-        (solve): solve is TimerRecord => solve !== null,
+        (solve): solve is ImportedSolve => solve !== null,
       );
     }
 

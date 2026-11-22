@@ -1,14 +1,10 @@
 import { query } from "./adminAuth";
 import { v } from "convex/values";
+import { EVENT_IDS, getEventName } from "../lib/cubing/events";
+import { formatResult } from "../lib/cubing/penalty";
 
-// Helper to format time in a human-readable way
-function formatTime(ms: number): string {
-  if (ms < 0) return "DNF";
-  const totalSeconds = ms / 1000;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = (totalSeconds % 60).toFixed(2);
-  return minutes > 0 ? `${minutes}:${seconds.padStart(5, "0")}` : seconds;
-}
+// Times use the shared WCA formatting; negative values mark a DNF
+const formatTime = (ms: number): string => (ms < 0 ? "DNF" : formatResult(ms));
 
 // Categorize average times into skill brackets for different events
 function getTimeCategory(avgMs: number, event: string): string {
@@ -108,6 +104,21 @@ function getTimeCategory(avgMs: number, event: string): string {
     return "10+";
   }
 
+  if (event === "333mbf") {
+    // Multi-Blind times are whole attempts of up to 60 minutes
+    if (seconds < 600) return "Sub-10min";
+    if (seconds < 1800) return "Sub-30min";
+    return "30min+";
+  }
+
+  if (event === "fto") {
+    if (seconds < 20) return "Sub-20";
+    if (seconds < 30) return "Sub-30";
+    if (seconds < 45) return "Sub-45";
+    if (seconds < 60) return "Sub-60";
+    return "60+";
+  }
+
   if (event === "minx") {
     if (seconds < 60) return "Sub-60";
     if (seconds < 90) return "Sub-90";
@@ -124,26 +135,6 @@ function getTimeCategory(avgMs: number, event: string): string {
   return "2min+";
 }
 
-// Mapping of WCA event codes to human-readable names
-const WCA_EVENTS: Record<string, string> = {
-  "333": "3x3",
-  "222": "2x2",
-  "444": "4x4",
-  "555": "5x5",
-  "666": "6x6",
-  "777": "7x7",
-  "333oh": "3x3 OH",
-  "333bf": "3x3 BLD",
-  "444bf": "4x4 BLD",
-  "555bf": "5x5 BLD",
-  "333mbf": "Multi-BLD",
-  "333fm": "FMC",
-  sq1: "Square-1",
-  clock: "Clock",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  minx: "Megaminx",
-};
 
 // Admin-only queries for timer analytics and stats
 export const getTimerAnalytics = query({
@@ -195,7 +186,7 @@ export const getTimerAnalytics = query({
     const eventDistribution = Object.entries(eventCounts)
       .map(([event, count]) => ({
         event,
-        eventName: WCA_EVENTS[event] || event,
+        eventName: getEventName(event),
         count,
         userCount: eventUserCounts[event]?.size || 0,
       }))
@@ -374,7 +365,7 @@ export const getTimerAnalytics = query({
       userCount: number;
     }[] = [];
 
-    for (const event of Object.keys(WCA_EVENTS)) {
+    for (const event of EVENT_IDS) {
       const eventStats = allUserEventStats.filter((s) => s.event === event);
       if (eventStats.length === 0) continue;
 
@@ -389,7 +380,7 @@ export const getTimerAnalytics = query({
 
       eventBestTimes.push({
         event,
-        eventName: WCA_EVENTS[event],
+        eventName: getEventName(event),
         bestSingle: singles[0] || null,
         bestAo5: ao5s[0] || null,
         userCount: eventStats.length,
@@ -565,7 +556,7 @@ export const getFilteredTimerAnalytics = query({
 
     return {
       event: eventFilter,
-      eventName: WCA_EVENTS[eventFilter] || eventFilter,
+      eventName: getEventName(eventFilter),
       totalSolves,
       totalUsers,
       userCategories: sortedCategories,
@@ -611,7 +602,7 @@ export const getEventCategoryBreakdown = query({
 
     return {
       event: args.event,
-      eventName: WCA_EVENTS[args.event] || args.event,
+      eventName: getEventName(args.event),
       categories: Object.entries(categories)
         .map(([category, data]) => ({
           category,
@@ -681,6 +672,8 @@ export const exportTimerData = query({
         time: solve.time,
         timeFormatted: formatTime(solve.time),
         penalty: solve.penalty,
+        inspectionPenalty: solve.inspectionPenalty ?? "none",
+        mbld: solve.mbld,
         finalTime: solve.finalTime,
         finalTimeFormatted: formatTime(solve.finalTime),
         timerMode: solve.timerMode || "normal",
@@ -716,7 +709,7 @@ export const exportTimerData = query({
         userName: user?.name || "Unknown",
         userWcaId: user?.wcaId || "",
         event: stat.event,
-        eventName: WCA_EVENTS[stat.event] || stat.event,
+        eventName: getEventName(stat.event),
         totalSolves: stat.totalSolves,
         totalNonDnfSolves: stat.totalNonDnfSolves,
         bestSingle: stat.bestSingle ? formatTime(stat.bestSingle) : null,

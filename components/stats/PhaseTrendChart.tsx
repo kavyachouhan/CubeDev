@@ -59,7 +59,8 @@ export default function PhaseTrend({ solves }: PhaseTrendProps) {
       const method = getSplitMethod(solve.splitMethod!);
       if (!method) return;
 
-      const phaseTimes = calculatePhaseTimes(solve.splits!, solve.finalTime);
+      // Raw time: a penalty is not part of the last phase
+      const phaseTimes = calculatePhaseTimes(solve.splits!, solve.time);
 
       points.push({
         solveIndex: index + 1,

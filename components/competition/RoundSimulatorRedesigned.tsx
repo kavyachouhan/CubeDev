@@ -8,8 +8,33 @@ import {
   AtmosphereSettings,
   RoundResult,
   SolveResult,
+  solveFinal,
+  toInspectionViolation,
 } from "./CompetitionDetail";
-import { scrambleGenerator } from "@/components/timer/ScrambleGenerator";
+import { SwitchRow } from "@/components/ui/Switch";
+import MbldResultForm from "@/components/timer/MbldResultForm";
+import { MbldCubeCounter } from "@/components/timer/ScrambleDisplay";
+import { getEventOrDefault, isMultiScrambleEvent } from "@/lib/cubing/events";
+import {
+  bestOf,
+  computeRoundResult,
+  formatResult,
+  formatSolveRecord,
+  isDnfSolve,
+  meanOfN,
+  officialResultMs,
+  plusTwoMs,
+  type Penalty,
+} from "@/lib/cubing/penalty";
+import {
+  generateScramble as generateEventScramble,
+  generateScrambles,
+  joinScrambles,
+} from "@/lib/cubing/scramble";
+import {
+  useCompetitionWcaRulesSetting,
+  useMbldCubesSetting,
+} from "@/lib/cubing/timer-settings";
 import CompetitionTimer from "./CompetitionTimer";
 import CompetitionManualTimer from "./CompetitionManualTimer";
 import CompetitionStackmatTimer from "./CompetitionStackmatTimer";
@@ -46,6 +71,18 @@ export default function RoundSimulatorRedesigned({
   onComplete,
   onBack,
 }: RoundSimulatorRedesignedProps) {
+  // The round follows the event's WCA format: Ao5, Mo3 (6x6, 7x7, FMC),
+  // Bo3 (blindfolded) or Bo1 (Multi-Blind).
+  const format = getEventOrDefault(event.id).defaultFormat;
+  const totalSolves = format === "ao5" ? 5 : format === "bo1" ? 1 : 3;
+  const isMulti = isMultiScrambleEvent(event.id);
+  const [mbldCubes, setMbldCubes] = useMbldCubesSetting();
+  const [competitionWcaRules, setCompetitionWcaRules] =
+    useCompetitionWcaRulesSetting();
+  // A Multi-Blind attempt waiting for its solved count
+  const [pendingMbld, setPendingMbld] = useState<SolveResult | null>(null);
+  const [scrambleError, setScrambleError] = useState<string | null>(null);
+
   const [currentSolve, setCurrentSolve] = useState(0);
   const [solves, setSolves] = useState<SolveResult[]>([]);
   const [scramble, setScramble] = useState<string>("");
@@ -85,77 +122,85 @@ export default function RoundSimulatorRedesigned({
     };
   }, [soundEnabled, atmosphere.crowdNoise, startCrowdNoise, stopCrowdNoise]);
 
-  // Generate scramble
+  // Generate scramble(s) for the event from the shared scramble layer.
+  // Multi-Blind gets one scramble per cube.
   const generateScramble = useCallback(async () => {
     setIsLoadingScramble(true);
+    setScrambleError(null);
     try {
-      const newScramble = await scrambleGenerator.generateScramble(event.id);
+      const newScramble = isMulti
+        ? joinScrambles(await generateScrambles(event.id, mbldCubes))
+        : await generateEventScramble(event.id);
       setScramble(newScramble);
     } catch (error) {
       console.error("Failed to generate scramble:", error);
-      // Fallback scramble
-      setScramble("R U R' U' R' F R2 U' R' U' R U R' F'");
+      setScramble("");
+      setScrambleError("Couldn't generate a scramble. Try again.");
     } finally {
       setIsLoadingScramble(false);
     }
-  }, [event.id]);
+  }, [event.id, isMulti, mbldCubes]);
 
   // Generate initial scramble on mount
   useEffect(() => {
     generateScramble();
   }, [generateScramble]);
 
-  // Complete a solve
-  const handleSolveComplete = useCallback(
-    (
-      time: number,
-      penalty: "none" | "+2" | "DNF",
-      inspectionViolation: "+2" | "DNF" | null
-    ) => {
-      const solve: SolveResult = {
-        time,
-        scramble,
-        penalty,
-        inspectionViolation,
-      };
-
+  // Record a finished attempt; the round ends after the format's solves
+  const recordSolve = useCallback(
+    (solve: SolveResult) => {
       const newSolves = [...solves, solve];
       setSolves(newSolves);
+      setPendingMbld(null);
 
-      if (newSolves.length >= 5) {
-        // Round complete - calculate results
-        const times = newSolves.map((s) => {
-          if (s.penalty === "DNF") return Infinity;
-          let t = s.time;
-          if (s.penalty === "+2" || s.inspectionViolation === "+2") {
-            t += 2000;
-          }
-          return t;
-        });
-
-        const sorted = [...times].sort((a, b) => a - b);
-        const middle3 = sorted.slice(1, 4);
-        const avg = middle3.includes(Infinity)
-          ? Infinity
-          : middle3.reduce((a, b) => a + b, 0) / 3;
+      if (newSolves.length >= totalSolves) {
+        const finals = newSolves.map(solveFinal);
+        // Bo3 rounds rank by best single; the mean of 3 is also recorded
+        // (WCA 9b3b/9b6b). Bo1 has only the single.
+        const average =
+          format === "ao5" || format === "mo3"
+            ? computeRoundResult(finals, format)
+            : format === "bo3"
+              ? meanOfN(finals, 3)
+              : finals[0];
 
         const result: RoundResult = {
           eventId: event.id,
           roundNumber,
           solves: newSolves,
-          average: avg,
-          best: Math.min(...times.filter((t) => t !== Infinity)),
+          average: average ?? Infinity,
+          best: bestOf(finals) ?? Infinity,
           completedAt: new Date().toISOString(),
         };
 
         onComplete(result);
       } else {
-        // Next solve
         setCurrentSolve(newSolves.length);
         generateScramble();
       }
     },
-    [solves, scramble, event.id, roundNumber, onComplete, generateScramble]
+    [solves, totalSolves, format, event.id, roundNumber, onComplete, generateScramble]
+  );
+
+  // Raw time and both penalties stay separate until resolveResult combines
+  // them, the same way as in the Timer and Challenge Rooms.
+  const handleSolveComplete = useCallback(
+    (time: number, penalty: Penalty, inspectionPenalty: Penalty) => {
+      const solve: SolveResult = {
+        time,
+        scramble,
+        penalty,
+        inspectionViolation: toInspectionViolation(inspectionPenalty),
+      };
+      // Multi-Blind needs the solved count before the result is recorded,
+      // unless the attempt is already a DNF.
+      if (isMulti && !isDnfSolve({ penalty, inspectionPenalty })) {
+        setPendingMbld(solve);
+        return;
+      }
+      recordSolve(solve);
+    },
+    [scramble, isMulti, recordSolve]
   );
 
   return (
@@ -181,6 +226,27 @@ export default function RoundSimulatorRedesigned({
               disabled={isTimerRunning}
             />
           </div>
+        </div>
+
+        <div className="timer-card mb-6">
+          <SwitchRow
+            variant="plain"
+            label="WCA event rules"
+            description="No inspection for blindfolded events and the Multi-Blind time limit, as at a WCA competition"
+            checked={competitionWcaRules}
+            onChange={setCompetitionWcaRules}
+            disabled={isTimerRunning || solves.length > 0}
+            disabledReason="Can't change rules during a round"
+          />
+          {isMulti && (
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <span className="type-label">Cubes in this attempt</span>
+              <MbldCubeCounter
+                cubes={mbldCubes}
+                onCubesChange={setMbldCubes}
+              />
+            </div>
+          )}
         </div>
 
         {/* Competition/Event Header */}
@@ -219,9 +285,17 @@ export default function RoundSimulatorRedesigned({
               scramble={scramble}
               eventId={event.id}
               solveNumber={currentSolve + 1}
-              totalSolves={5}
+              totalSolves={totalSolves}
               isLoading={isLoadingScramble}
             />
+            {scrambleError && (
+              <p role="alert" className="text-sm text-(--error)">
+                {scrambleError}{" "}
+                <button type="button" className="underline" onClick={generateScramble}>
+                  Retry
+                </button>
+              </p>
+            )}
 
             {/* Solve Progress - Hidden on mobile, shown on desktop */}
             <div className="hidden lg:block">
@@ -231,7 +305,7 @@ export default function RoundSimulatorRedesigned({
                 </h3>
                 <SolveProgressIndicator
                   currentSolve={currentSolve}
-                  totalSolves={5}
+                  totalSolves={totalSolves}
                   solves={solves}
                   size="md"
                   variant="status"
@@ -255,21 +329,41 @@ export default function RoundSimulatorRedesigned({
             <div className="lg:hidden">
               <SolveProgressIndicator
                 currentSolve={currentSolve}
-                totalSolves={5}
+                totalSolves={totalSolves}
                 solves={solves}
                 size="sm"
                 variant="dots"
               />
             </div>
 
+            {/* Multi-Blind result entry after the attempt */}
+            {pendingMbld && (
+              <div className="timer-card">
+                <MbldResultForm
+                  attempted={mbldCubes}
+                  timeMs={pendingMbld.time + plusTwoMs({
+                    penalty: pendingMbld.penalty,
+                    inspectionPenalty: pendingMbld.inspectionViolation,
+                  })}
+                  onSubmit={(solved) =>
+                    recordSolve({
+                      ...pendingMbld,
+                      mbld: { solved, attempted: mbldCubes },
+                    })
+                  }
+                />
+              </div>
+            )}
+
             {/* Timer - Render based on selected mode */}
             {timerMode === "normal" ? (
               <CompetitionTimer
+                event={event.id}
+                mbldCubes={mbldCubes}
                 onSolveComplete={handleSolveComplete}
-                inspectionEnabled={true}
                 timerDelay={atmosphere.timerDelay}
                 soundEnabled={soundEnabled}
-                isDisabled={isLoadingScramble}
+                isDisabled={isLoadingScramble || !!pendingMbld || !scramble}
                 onStateChange={(state) => {
                   setIsTimerRunning(state === "running");
                   // Play applause effect when solve completes
@@ -281,8 +375,10 @@ export default function RoundSimulatorRedesigned({
             ) : timerMode === "manual" ? (
               <CompetitionManualTimer
                 onSolveComplete={handleSolveComplete}
-                inspectionEnabled={true}
-                isDisabled={isLoadingScramble}
+                inspectionEnabled={
+                  !(competitionWcaRules && !getEventOrDefault(event.id).wcaRules.inspection)
+                }
+                isDisabled={isLoadingScramble || !!pendingMbld || !scramble}
                 onStateChange={(state) => {
                   setIsTimerRunning(
                     state === "input" || state === "inspecting"
@@ -300,8 +396,10 @@ export default function RoundSimulatorRedesigned({
             ) : (
               <CompetitionStackmatTimer
                 onSolveComplete={handleSolveComplete}
-                inspectionEnabled={true}
-                isDisabled={isLoadingScramble}
+                inspectionEnabled={
+                  !(competitionWcaRules && !getEventOrDefault(event.id).wcaRules.inspection)
+                }
+                isDisabled={isLoadingScramble || !!pendingMbld || !scramble}
                 onStateChange={(state) => {
                   setIsTimerRunning(
                     state === "running" || state === "inspecting"
@@ -322,21 +420,21 @@ export default function RoundSimulatorRedesigned({
                 </h3>
                 <div className="grid grid-cols-5 gap-2">
                   {solves.map((solve, idx) => {
-                    let displayTime = formatTime(solve.time);
-                    let cardStyle =
-                      "bg-(--surface-elevated) text-(--text-primary)";
-
-                    if (solve.penalty === "DNF") {
-                      displayTime = "DNF";
-                      cardStyle = "bg-(--error)/10 text-(--error)";
-                    } else if (
-                      solve.penalty === "+2" ||
-                      solve.inspectionViolation === "+2"
-                    ) {
-                      displayTime = formatTime(solve.time + 2000) + "+";
-                      cardStyle =
-                        "bg-(--warning)/10 text-(--warning)";
-                    }
+                    const penalties = {
+                      penalty: solve.penalty,
+                      inspectionPenalty: solve.inspectionViolation,
+                    };
+                    const displayTime = formatSolveRecord({
+                      ...penalties,
+                      time: solve.time,
+                      finalTime: solveFinal(solve),
+                      mbld: solve.mbld,
+                    });
+                    const cardStyle = isDnfSolve(penalties)
+                      ? "bg-(--error)/10 text-(--error)"
+                      : plusTwoMs(penalties) > 0
+                        ? "bg-(--warning)/10 text-(--warning)"
+                        : "bg-(--surface-elevated) text-(--text-primary)";
 
                     return (
                       <div
@@ -359,7 +457,7 @@ export default function RoundSimulatorRedesigned({
                   <div className="mt-4 pt-4 border-t border-(--border)">
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-(--text-muted)">
-                        Current Avg ({solves.length}/5)
+                        Current Avg ({solves.length}/{totalSolves})
                       </span>
                       <span className="font-mono font-medium text-(--text-primary)">
                         {calculateCurrentAverage(solves)}
@@ -376,37 +474,13 @@ export default function RoundSimulatorRedesigned({
   );
 }
 
-// Helper function to format time
-function formatTime(ms: number): string {
-  if (ms === Infinity) return "DNF";
-  const seconds = Math.floor(ms / 1000);
-  const centiseconds = Math.floor((ms % 1000) / 10);
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-
-  if (minutes > 0) {
-    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}.${centiseconds.toString().padStart(2, "0")}`;
-  }
-  return `${remainingSeconds}.${centiseconds.toString().padStart(2, "0")}`;
-}
-
 // Helper function to calculate current average
+// Running mean of the non-DNF solves so far (the round result itself uses
+// the WCA format once every solve is in)
 function calculateCurrentAverage(solves: SolveResult[]): string {
   if (solves.length < 3) return "--";
-
-  const times = solves.map((s) => {
-    if (s.penalty === "DNF") return Infinity;
-    let t = s.time;
-    if (s.penalty === "+2" || s.inspectionViolation === "+2") {
-      t += 2000;
-    }
-    return t;
-  });
-
-  // For partial averages, just calculate mean of available solves
-  const validTimes = times.filter((t) => t !== Infinity);
-  if (validTimes.length === 0) return "DNF";
-
-  const avg = validTimes.reduce((a, b) => a + b, 0) / validTimes.length;
-  return formatTime(avg);
+  const valid = solves.map(solveFinal).filter((t) => isFinite(t));
+  if (valid.length === 0) return "DNF";
+  const mean = valid.reduce((a, b) => a + b, 0) / valid.length;
+  return formatResult(officialResultMs(mean, { average: true }), { average: true });
 }

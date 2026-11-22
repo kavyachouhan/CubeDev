@@ -9,12 +9,20 @@ import {
   StatTile,
   useCollapsed,
 } from "@/components/ui";
+import {
+  effectivePenalty,
+  isDnfSolve,
+  resolveResult,
+  type Penalty,
+} from "@/lib/cubing/penalty";
+import { formatRoomSolve, formatRoomTime } from "./roomResults";
 
 interface RoomSolve {
   _id: string;
   solveNumber: number;
   time: number;
-  penalty: "none" | "+2" | "DNF";
+  penalty: Penalty;
+  inspectionPenalty?: Penalty;
   finalTime: number;
   solveDate: number;
   comment?: string;
@@ -45,17 +53,8 @@ export default function UserSolvesCard({
   );
   const [selectedSolve, setSelectedSolve] = useState<number | null>(null);
 
-  // Format time function
-  const formatTime = (
-    timeMs: number,
-    penalty: "none" | "+2" | "DNF" = "none"
-  ) => {
-    if (penalty === "DNF" || timeMs === Infinity || timeMs === 0) return "DNF";
-    const seconds = timeMs / 1000;
-    const mins = Math.floor(seconds / 60);
-    const secs = (seconds % 60).toFixed(2);
-    return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
-  };
+  // Shared room formatting: DNF sentinel, WCA truncation
+  const formatTime = (timeMs: number) => formatRoomTime(timeMs);
 
   return (
     <CollapsibleCard
@@ -120,15 +119,14 @@ export default function UserSolvesCard({
                   </span>
                   <span
                     className={`font-mono text-lg font-semibold ${
-                      solve.penalty === "+2"
+                      effectivePenalty(solve) === "+2"
                         ? "text-(--warning)"
-                        : solve.penalty === "DNF"
+                        : isDnfSolve(solve)
                           ? "text-(--error)"
                           : "text-(--text-primary)"
                     }`}
                   >
-                    {formatTime(solve.finalTime, solve.penalty)}
-                    {solve.penalty === "+2" && "+"}
+                    {formatRoomSolve(solve)}
                   </span>
                   <span className="text-xs text-(--text-muted) font-inter">
                     {new Date(solve.solveDate).toLocaleTimeString()}
@@ -137,12 +135,12 @@ export default function UserSolvesCard({
 
                 {/* Penalty indicators */}
                 <div className="flex items-center gap-1 ml-2">
-                  {solve.penalty === "+2" && (
+                  {effectivePenalty(solve) === "+2" && (
                     <span className="px-2 py-1 text-xs rounded font-medium bg-(--warning)/15 text-(--warning) border border-(--warning)/30">
                       +2
                     </span>
                   )}
-                  {solve.penalty === "DNF" && (
+                  {isDnfSolve(solve) && (
                     <span className="px-2 py-1 text-xs rounded font-medium bg-(--error)/15 text-(--error) border border-(--error)/30">
                       DNF
                     </span>
@@ -172,14 +170,20 @@ export default function UserSolvesCard({
                         </span>
                         <span
                           className={
-                            solve.penalty === "+2"
+                            effectivePenalty(solve) === "+2"
                               ? "text-(--warning)"
-                              : solve.penalty === "DNF"
+                              : isDnfSolve(solve)
                                 ? "text-(--error)"
                                 : "text-(--text-primary)"
                           }
                         >
-                          {solve.penalty === "none" ? "None" : solve.penalty}
+                          {effectivePenalty(solve) === "none"
+                            ? "None"
+                            : resolveResult({
+                                rawMs: solve.time,
+                                penalty: solve.penalty,
+                                inspectionPenalty: solve.inspectionPenalty,
+                              }).display}
                         </span>
                       </div>
                       <div className="flex justify-between pt-2 border-t border-(--border)">
@@ -187,7 +191,7 @@ export default function UserSolvesCard({
                           Final Time:
                         </span>
                         <span className="text-(--text-primary) font-semibold">
-                          {formatTime(solve.finalTime, solve.penalty)}
+                          {formatRoomSolve(solve)}
                         </span>
                       </div>
                     </div>

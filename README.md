@@ -8,7 +8,7 @@ Visit CubeDev at **[cubedev.xyz](https://cubedev.xyz)**
 
 ### Advanced Timer
 
-- **Precision Timing**: Centisecond accuracy with inspection periods
+- **Precision Timing**: Centisecond accuracy with WCA inspection (+2 at 15s, DNF at 17s)
 - **Smart Penalties**: +2 and DNF support with undo functionality
 - **Phase Detection**: Automatic cross, F2L, OLL, and PLL phase timing
 - **Session Management**: Organize solves by events and sessions

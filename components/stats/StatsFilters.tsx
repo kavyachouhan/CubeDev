@@ -7,6 +7,7 @@ import { EventIcon } from "@/components/ui/EventIcon";
 import { Field } from "@/components/ui/Field";
 import { SelectMenu } from "@/components/ui/Menu";
 import { TimeFilter, EventFilter, SessionFilter } from "../CubeLabStats";
+import { getEventName } from "@/lib/cubing/events";
 import {
   DateTimePicker,
   fromDateInputValue,
@@ -60,41 +61,13 @@ const TIME_FILTER_OPTIONS: { value: TimeFilter; label: string }[] = [
   { value: "custom", label: "Custom range" },
 ];
 
-const EVENT_NAMES: Record<string, string> = {
-  "222": "2×2",
-  "333": "3×3",
-  "444": "4×4",
-  "555": "5×5",
-  "666": "6×6",
-  "777": "7×7",
-  "333bf": "3×3 BLD",
-  "333fm": "3×3 FM",
-  "333oh": "3×3 OH",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  "444bf": "4×4 BLD",
-  "555bf": "5×5 BLD",
-  "333mbf": "3×3 MBLD",
-};
-
-// Stats use WCA event ids, whose icon files match the id directly.
-const KNOWN_ICONS = new Set([
-  "333", "222", "444", "555", "666", "777", "333oh", "333bf", "444bf",
-  "555bf", "333mbf", "333fm", "pyram", "minx", "skewb", "clock", "sq1",
-]);
-const eventIconPath = (eventId: string) =>
-  `/cube-icons/${KNOWN_ICONS.has(eventId) ? eventId : "333"}.svg`;
-const eventName = (eventId: string) => EVENT_NAMES[eventId] || eventId;
+const eventName = (eventId: string) => getEventName(eventId);
 
 function StatsEventIcon({ eventId }: { eventId: string }) {
   return (
     <EventIcon
       eventId={eventId}
       size="sm"
-      src={eventIconPath(eventId)}
       alt={eventName(eventId)}
     />
   );

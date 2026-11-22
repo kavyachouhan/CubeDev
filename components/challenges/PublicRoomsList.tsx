@@ -12,7 +12,7 @@ import {
   EventIcon,
   SkeletonList,
 } from "@/components/ui";
-import { getTimerEvent } from "@/lib/timer-events";
+import { getEventName } from "@/lib/cubing/events";
 
 function formatTimeRemaining(expiresAt: number): string {
   const now = Date.now();
@@ -74,7 +74,7 @@ export default function PublicRoomsList() {
 
       <ul className="space-y-2">
         {publicRooms.map((room) => {
-          const eventName = getTimerEvent(room.event).name;
+          const eventName = getEventName(room.event);
           const timeRemaining = formatTimeRemaining(room.expiresAt);
           // Under six hours the countdown is the thing to notice, not decoration.
           const isExpiring = room.expiresAt - Date.now() < 6 * 60 * 60 * 1000;

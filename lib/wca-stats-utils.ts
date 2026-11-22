@@ -1,25 +1,12 @@
+import { officialEvents } from "./cubing/events";
 // Utility functions for WCA stats calculations and API interactions
 export const WCA_API_BASE = "/api/wca";
 
-export const WCA_EVENTS: Record<string, string> = {
-  "222": "2x2x2",
-  "333": "3x3x3",
-  "444": "4x4x4",
-  "555": "5x5x5",
-  "666": "6x6x6",
-  "777": "7x7x7",
-  "333bf": "3x3x3 BLD",
-  "333fm": "3x3x3 FMC",
-  "333oh": "3x3x3 OH",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  "444bf": "4x4x4 BLD",
-  "555bf": "5x5x5 BLD",
-  "333mbf": "3x3x3 MBLD",
-};
+// WCA events by id, with WCA names, from the event registry. Derived from
+// the events official today, so e.g. FTO is included once it is official.
+export const WCA_EVENTS: Record<string, string> = Object.fromEntries(
+  officialEvents().map((event) => [event.id, event.longName]),
+);
 
 // Deprecated events that no longer count towards Kinch score
 export const DEPRECATED_EVENTS = new Set([

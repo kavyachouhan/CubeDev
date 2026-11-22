@@ -20,21 +20,10 @@ import { User } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import type { TimerRecord as StoredTimerRecord } from "@/lib/stats-utils";
+import { reviveSolve } from "@/lib/cubing/solve-io";
 
-interface TimerRecord {
-  id: string;
-  time: number;
-  timestamp: Date;
-  scramble: string;
-  penalty: "none" | "+2" | "DNF";
-  finalTime: number;
-  event: string;
-  sessionId: string;
-  notes?: string;
-  tags?: string[];
-  splits?: Array<{ phase: string; time: number }>;
-  splitMethod?: string;
-}
+type TimerRecord = StoredTimerRecord;
 
 export type TimeFilter = "7d" | "30d" | "3m" | "6m" | "1y" | "all" | "custom";
 export type EventFilter = string | "all";
@@ -120,18 +109,24 @@ export default function CubeLabStats() {
 
       // Then check database or local storage
       if (dbSolves && dbSolves.length > 0) {
-        allSolves = dbSolves.map((solve) => ({
-          id: solve._id,
-          time: solve.time,
-          timestamp: new Date(solve.solveDate),
-          scramble: solve.scramble,
-          penalty: solve.penalty as "none" | "+2" | "DNF",
-          finalTime: solve.finalTime,
-          event: solve.event,
-          sessionId: solve.sessionId,
-          notes: solve.comment,
-          tags: solve.tags,
-        }));
+        allSolves = dbSolves.map((solve) =>
+          reviveSolve({
+            id: solve._id,
+            time: solve.time,
+            timestamp: new Date(solve.solveDate),
+            scramble: solve.scramble,
+            penalty: solve.penalty,
+            inspectionPenalty: solve.inspectionPenalty,
+            mbld: solve.mbld,
+            finalTime: solve.finalTime,
+            event: solve.event,
+            sessionId: solve.sessionId,
+            notes: solve.comment,
+            tags: solve.tags,
+            splits: solve.splits,
+            splitMethod: solve.splitMethod,
+          }),
+        );
 
         // Update state and cache
         setSolves(allSolves);

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import Image from "next/image";
-import { WCA_EVENTS } from "./CompetitionBrowser";
+import { getEvent } from "@/lib/cubing/events";
 import {
   DateTimePicker,
   fromTimeInputValue,
@@ -63,7 +63,7 @@ export default function MockSchedule({
     if (events.length > 0 && schedule.length === 0) {
       const defaultSchedule: ScheduleBlock[] = [];
       events.forEach((eventId, index) => {
-        const event = WCA_EVENTS.find((e) => e.id === eventId);
+        const event = getEvent(eventId);
         defaultSchedule.push({
           id: `event-${index}`,
           type: "event",
@@ -292,8 +292,8 @@ export default function MockSchedule({
               const isPast =
                 currentBlockIndex !== null && index < currentBlockIndex;
               const event =
-                block.type === "event"
-                  ? WCA_EVENTS.find((e) => e.id === block.eventId)
+                block.type === "event" && block.eventId
+                  ? getEvent(block.eventId)
                   : null;
 
               return (

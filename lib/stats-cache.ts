@@ -1,3 +1,5 @@
+import { reviveSolve } from "./cubing/solve-io";
+
 interface StatsData {
   solves: any[];
   timestamp: number;
@@ -23,9 +25,10 @@ export function getCachedStats(userId: string): any[] | null {
       return null;
     }
 
-    // Reconstruct Date objects
+    // Reconstruct Date objects; DNF final times come back as null from
+    // JSON, so results are recomputed from the raw facts
     return data.solves.map((solve) => ({
-      ...solve,
+      ...reviveSolve(solve),
       timestamp: new Date(solve.timestamp),
     }));
   } catch (error) {

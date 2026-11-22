@@ -2,25 +2,12 @@
 
 import { Target, Calendar, Clock, CheckCircle2, BarChart3 } from "lucide-react";
 import { OnboardingData } from "./CoachOnboarding";
+import { formatResult } from "@/lib/cubing/penalty";
 
 interface CoachOnboardingSummaryProps {
   data: OnboardingData;
 }
 
-const eventNames: Record<string, string> = {
-  "333": "3x3 Cube",
-  "222": "2x2 Cube",
-  "444": "4x4 Cube",
-  "555": "5x5 Cube",
-  "666": "6x6 Cube",
-  "777": "7x7 Cube",
-  "333oh": "3x3 One-Handed",
-  pyram: "Pyraminx",
-  minx: "Megaminx",
-  skewb: "Skewb",
-  clock: "Clock",
-  sq1: "Square-1",
-};
 
 const goalLabels: Record<string, string> = {
   "sub-60": "Sub 60 seconds",
@@ -42,10 +29,8 @@ const skillLabels: Record<string, string> = {
 };
 
 function formatTime(ms: number): string {
-  const seconds = ms / 1000;
-  const mins = Math.floor(seconds / 60);
-  const secs = (seconds % 60).toFixed(2);
-  return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
+  // Shared WCA result formatting
+  return formatResult(ms);
 }
 
 function formatDate(timestamp: number): string {

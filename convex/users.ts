@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query, internalMutation, MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { Id } from "./_generated/dataModel";
+import { Doc, Id } from "./_generated/dataModel";
 import {
   isCubeDevIdentifier,
   isWcaIdentifier,
@@ -16,6 +16,9 @@ import {
 } from "./auth";
 import { toOwnerUser, toPublicUser } from "./userProjection";
 import { convexConfig } from "./config";
+import { normalizeEventId } from "../lib/cubing/events";
+import { solveFinalTime } from "../lib/cubing/penalty";
+import { computeEventStats } from "../lib/cubing/event-stats";
 
 const TIMER_IMPORT_ONBOARDING_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_IMPORT_SOLVES = 2000;
@@ -30,14 +33,12 @@ const DEFAULT_COACHING_NOTIFICATION_SETTINGS = {
 
 const DEFAULT_ALGORITHM_REMINDERS = true;
 
-function computeFinalTime(
-  time: number,
-  penalty: "none" | "+2" | "DNF",
-): number {
-  if (penalty === "+2") return time + 2000;
-  if (penalty === "DNF") return Infinity;
-  return time;
-}
+const penaltyValidator = v.union(
+  v.literal("none"),
+  v.literal("+2"),
+  v.literal("DNF"),
+);
+const mbldValidator = v.object({ solved: v.number(), attempted: v.number() });
 
 const getFirstNameToken = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -403,32 +404,19 @@ export const getCurrentUser = query({
 export const getAllUsers = query({
   args: {
     limit: v.optional(v.number()),
-    cursor: v.optional(v.string()),
+    /** 1-based page number. */
+    page: v.optional(v.number()),
     search: v.optional(v.string()),
   },
+  // The directory's stats (cubers, countries) and its pagination must describe
+  // the same listing, so they are computed together over the whole matching
+  // set rather than from one page. Like admin.getAllUsersAdmin this scans the
+  // users table; past a few thousand users, move the counts to an aggregate.
   handler: async (ctx, args) => {
-    const limit = Math.min(args.limit ?? 24, 100);
+    const limit = Math.max(1, Math.min(Math.floor(args.limit ?? 24), 100));
     const search = args.search?.trim().toLowerCase();
-    if (search) {
-      const candidates = await ctx.db
-        .query("users")
-        .filter((q) => q.neq(q.field("isDeleted"), true))
-        .take(300);
-      const matched = candidates.filter(
-        (user) =>
-          !user.hideProfile &&
-          (user.name.toLowerCase().includes(search) ||
-            user.wcaId.toLowerCase().includes(search) ||
-            user.countryIso2.toLowerCase().includes(search)),
-      );
-      return {
-        users: matched.slice(0, limit).map((user) => toPublicUser(user)),
-        cursor: null,
-        isDone: matched.length <= limit,
-      };
-    }
 
-    const result = await ctx.db
+    const visible = await ctx.db
       .query("users")
       .filter((q) =>
         q.and(
@@ -437,12 +425,34 @@ export const getAllUsers = query({
         ),
       )
       .order("desc")
-      .paginate({ numItems: limit, cursor: args.cursor ?? null });
+      .collect();
+
+    const matched = search
+      ? visible.filter(
+          (user) =>
+            user.name.toLowerCase().includes(search) ||
+            user.wcaId.toLowerCase().includes(search) ||
+            user.countryIso2.toLowerCase().includes(search),
+        )
+      : visible;
+
+    const total = matched.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(Math.max(1, Math.floor(args.page ?? 1)), totalPages);
+    const offset = (page - 1) * limit;
+    const countries = new Set(
+      matched.map((user) => user.countryIso2).filter(Boolean),
+    ).size;
 
     return {
-      users: result.page.map((user) => toPublicUser(user)),
-      cursor: result.continueCursor,
-      isDone: result.isDone,
+      users: matched
+        .slice(offset, offset + limit)
+        .map((user) => toPublicUser(user)),
+      total,
+      totalPages,
+      page,
+      countries,
+      isDone: page >= totalPages,
     };
   },
 });
@@ -718,7 +728,7 @@ export const createSession = mutation({
     const sessionId = await ctx.db.insert("sessions", {
       userId: args.userId,
       name: args.name,
-      event: args.event,
+      event: normalizeEventId(args.event),
       description: args.description,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -757,7 +767,12 @@ export const updateSession = mutation({
       throw new Error("Session not found");
     }
     await requireMatchingUser(ctx, session.userId);
-    await ctx.db.patch(sessionId, updates);
+    await ctx.db.patch(sessionId, {
+      ...updates,
+      ...(updates.event !== undefined
+        ? { event: normalizeEventId(updates.event) }
+        : {}),
+    });
   },
 });
 
@@ -769,21 +784,25 @@ export const addSolve = mutation({
     event: v.string(),
     time: v.number(),
     scramble: v.string(),
-    penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+    penalty: penaltyValidator,
+    inspectionPenalty: v.optional(penaltyValidator),
+    mbld: v.optional(mbldValidator),
     inspectionTime: v.optional(v.number()),
     comment: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await requireMatchingUser(ctx, args.userId);
-    const finalTime = computeFinalTime(args.time, args.penalty);
+    const finalTime = solveFinalTime(args);
 
     const solveId = await ctx.db.insert("solves", {
       userId: args.userId,
       sessionId: args.sessionId,
-      event: args.event,
+      event: normalizeEventId(args.event),
       time: args.time,
       scramble: args.scramble,
       penalty: args.penalty,
+      inspectionPenalty: args.inspectionPenalty,
+      mbld: args.mbld,
       finalTime,
       solveDate: Date.now(),
       comment: args.comment,
@@ -811,7 +830,9 @@ export const saveSolve = mutation({
     event: v.string(),
     scramble: v.string(),
     time: v.number(),
-    penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+    penalty: penaltyValidator,
+    inspectionPenalty: v.optional(penaltyValidator),
+    mbld: v.optional(mbldValidator),
     finalTime: v.number(),
     inspectionTime: v.optional(v.number()),
     comment: v.optional(v.string()),
@@ -834,15 +855,19 @@ export const saveSolve = mutation({
   handler: async (ctx, args) => {
     await requireMatchingUser(ctx, args.userId);
     const now = Date.now();
+    const event = normalizeEventId(args.event);
 
     const solveId = await ctx.db.insert("solves", {
       userId: args.userId,
       sessionId: args.sessionId,
-      event: args.event,
+      event,
       scramble: args.scramble,
       time: args.time,
       penalty: args.penalty,
-      finalTime: computeFinalTime(args.time, args.penalty),
+      inspectionPenalty: args.inspectionPenalty,
+      mbld: args.mbld,
+      // The server is the source of truth for the final time
+      finalTime: solveFinalTime(args),
       comment: args.comment,
       tags: args.tags,
       splits: args.splits,
@@ -869,7 +894,7 @@ export const saveSolve = mutation({
     // We use ctx.scheduler to avoid blocking the main operation
     await ctx.scheduler.runAfter(0, internal.users.recalculateUserEventStats, {
       userId: args.userId,
-      event: args.event,
+      event,
     });
 
     return solveId;
@@ -886,7 +911,9 @@ export const batchImportSolves = mutation({
         event: v.string(),
         scramble: v.string(),
         time: v.number(),
-        penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+        penalty: penaltyValidator,
+        inspectionPenalty: v.optional(penaltyValidator),
+        mbld: v.optional(mbldValidator),
         finalTime: v.number(),
         timestamp: v.number(),
         comment: v.optional(v.string()),
@@ -931,11 +958,13 @@ export const batchImportSolves = mutation({
         const solveId = await ctx.db.insert("solves", {
           userId: args.userId,
           sessionId: args.sessionId,
-          event: solve.event,
+          event: normalizeEventId(solve.event),
           scramble: solve.scramble,
           time: solve.time,
           penalty: solve.penalty,
-          finalTime: computeFinalTime(solve.time, solve.penalty),
+          inspectionPenalty: solve.inspectionPenalty,
+          mbld: solve.mbld,
+          finalTime: solveFinalTime(solve),
           comment: solve.comment,
           tags: solve.tags,
           splits: solve.splits,
@@ -964,7 +993,9 @@ export const batchImportSolves = mutation({
     });
 
     // Schedule stats recalculation for all imported events
-    const uniqueEvents = new Set(args.solves.map((s) => s.event));
+    const uniqueEvents = new Set(
+      args.solves.map((s) => normalizeEventId(s.event)),
+    );
     for (const event of uniqueEvents) {
       await ctx.scheduler.runAfter(
         0,
@@ -1121,6 +1152,7 @@ export const deleteSession = mutation({
     }
     await requireMatchingUser(ctx, session.userId);
     // Delete solves in batches to prevent timeout on large sessions
+    const affectedEvents = new Set<string>();
     let hasMore = true;
     while (hasMore) {
       const solves = await ctx.db
@@ -1132,6 +1164,7 @@ export const deleteSession = mutation({
         hasMore = false;
       } else {
         for (const solve of solves) {
+          affectedEvents.add(solve.event);
           await ctx.db.delete(solve._id);
         }
       }
@@ -1139,6 +1172,15 @@ export const deleteSession = mutation({
 
     // Then delete the session
     await ctx.db.delete(args.sessionId);
+
+    // Keep the pre-computed stats in step with the deleted solves
+    for (const event of affectedEvents) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.users.recalculateUserEventStats,
+        { userId: session.userId, event },
+      );
+    }
   },
 });
 
@@ -1147,9 +1189,9 @@ export const updateSolve = mutation({
   args: {
     solveId: v.id("solves"),
     time: v.optional(v.number()),
-    penalty: v.optional(
-      v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
-    ),
+    penalty: v.optional(penaltyValidator),
+    inspectionPenalty: v.optional(penaltyValidator),
+    mbld: v.optional(mbldValidator),
     comment: v.optional(v.string()),
     tags: v.optional(v.array(v.string())),
     finalTime: v.optional(v.number()),
@@ -1160,14 +1202,23 @@ export const updateSolve = mutation({
     if (!solve) return;
     await requireMatchingUser(ctx, solve.userId);
 
-    // If time or penalty is updated, recalculate finalTime from the server
-    if (updates.time !== undefined || updates.penalty !== undefined) {
-      const newTime = updates.time ?? solve.time;
-      const newPenalty = updates.penalty ?? solve.penalty;
-
+    // If the result changed, recalculate finalTime on the server. Fields not
+    // in the update (e.g. the inspection penalty) keep their stored values.
+    if (
+      updates.time !== undefined ||
+      updates.penalty !== undefined ||
+      updates.inspectionPenalty !== undefined ||
+      updates.mbld !== undefined
+    ) {
       await ctx.db.patch(solveId, {
         ...updates,
-        finalTime: computeFinalTime(newTime, newPenalty),
+        finalTime: solveFinalTime({
+          time: updates.time ?? solve.time,
+          penalty: updates.penalty ?? solve.penalty,
+          inspectionPenalty:
+            updates.inspectionPenalty ?? solve.inspectionPenalty,
+          mbld: updates.mbld ?? solve.mbld,
+        }),
       });
 
       // Schedule stats recalculation if time/penalty changed
@@ -1349,59 +1400,37 @@ export const clearAllDismissedNotifications = mutation({
 
 // PRE-COMPUTED STATISTICS MANAGEMENT
 
-// Helper: Truncate to centiseconds (for singles)
-const truncToCentisMs = (ms: number) => Math.floor(ms / 10) * 10;
+/**
+ * Writes a user's pre-computed stats for one event from their solves.
+ * Shared by the scheduled recalculation and the bulk recalculation.
+ */
+async function writeUserEventStats(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  event: string,
+  solves: Doc<"solves">[],
+) {
+  const statsData = {
+    userId,
+    event,
+    ...computeEventStats(solves),
+    updatedAt: Date.now(),
+  };
 
-// Helper: Round to centiseconds (for averages)
-const roundToCentisMs = (ms: number) => Math.round(ms / 10) * 10;
+  const existingStats = await ctx.db
+    .query("userEventStats")
+    .withIndex("by_user_event", (q) =>
+      q.eq("userId", userId).eq("event", event),
+    )
+    .first();
 
-// Helper: Calculate WCA Average of N from an array of times
-const calculateWcaAverageN = (times: number[], n: number): number | null => {
-  if (times.length < n) return null;
-
-  // Get the last N times
-  const lastN = times.slice(-n);
-
-  const dnfs = lastN.filter((v) => !isFinite(v)).length;
-  if (dnfs >= 2) return Infinity; // average is DNF if 2 or more DNFs
-
-  // Sort to drop best and worst
-  const sorted = [...lastN].sort((a, b) => a - b);
-  sorted.shift(); // drop best
-  sorted.pop(); // drop worst
-
-  // Calculate average of remaining
-  const sum = sorted.reduce((acc, v) => acc + (isFinite(v) ? v : 0), 0);
-  return roundToCentisMs(sum / (n - 2));
-};
-
-// Helper: Calculate best rolling average of N across all solves
-const calculateBestAverageN = (times: number[], n: number): number | null => {
-  if (times.length < n) return null;
-
-  let bestAvg: number | null = null;
-
-  for (let i = 0; i <= times.length - n; i++) {
-    const window = times.slice(i, i + n);
-    const dnfs = window.filter((v) => !isFinite(v)).length;
-
-    if (dnfs >= 2) continue; // Skip DNF averages
-
-    const sorted = [...window].sort((a, b) => a - b);
-    sorted.shift();
-    sorted.pop();
-
-    const avg =
-      sorted.reduce((acc, v) => acc + (isFinite(v) ? v : 0), 0) / (n - 2);
-    const rounded = roundToCentisMs(avg);
-
-    if (bestAvg === null || rounded < bestAvg) {
-      bestAvg = rounded;
-    }
+  if (existingStats) {
+    await ctx.db.replace(existingStats._id, statsData);
+  } else {
+    await ctx.db.insert("userEventStats", statsData);
   }
-
-  return bestAvg;
-};
+  return statsData;
+}
 
 // Internal function to recalculate stats for a user's event
 // This is called after solve add/delete/update via the scheduler
@@ -1411,8 +1440,6 @@ export const recalculateUserEventStats = internalMutation({
     event: v.string(),
   },
   handler: async (ctx, args) => {
-    const now = Date.now();
-
     // Fetch ALL solves for this user-event combo (server-side, no client limit)
     const solves = await ctx.db
       .query("solves")
@@ -1421,81 +1448,20 @@ export const recalculateUserEventStats = internalMutation({
       )
       .collect();
 
-    // Sort by solve date ascending for proper average calculation
-    solves.sort((a, b) => a.solveDate - b.solveDate);
-
-    // Calculate statistics
-    const totalSolves = solves.length;
-    const nonDnfSolves = solves.filter((s) => s.penalty !== "DNF");
-    const totalNonDnfSolves = nonDnfSolves.length;
-
-    // Extract times (truncated for singles, with Infinity for DNF)
-    const times = solves.map((s) =>
-      s.penalty === "DNF" ? Infinity : truncToCentisMs(s.finalTime),
-    );
-
-    // Best single (excluding DNFs)
-    const nonDnfTimes = times.filter((t) => isFinite(t));
-    const bestSingle =
-      nonDnfTimes.length > 0 ? Math.min(...nonDnfTimes) : undefined;
-
-    // Best averages
-    const bestAo5 = calculateBestAverageN(times, 5) ?? undefined;
-    const bestAo12 = calculateBestAverageN(times, 12) ?? undefined;
-    const bestAo100 = calculateBestAverageN(times, 100) ?? undefined;
-
-    // Overall average (mean of non-DNF solves)
-    const overallAverage =
-      nonDnfTimes.length > 0
-        ? roundToCentisMs(
-            nonDnfTimes.reduce((a, b) => a + b, 0) / nonDnfTimes.length,
-          )
-        : undefined;
-
-    // Activity stats
-    const firstSolveDate = solves.length > 0 ? solves[0].solveDate : undefined;
-    const lastSolveDate =
-      solves.length > 0 ? solves[solves.length - 1].solveDate : undefined;
-
-    // Count unique active days
-    const uniqueDays = new Set<string>();
-    for (const solve of solves) {
-      const dateKey = new Date(solve.solveDate).toISOString().split("T")[0];
-      uniqueDays.add(dateKey);
-    }
-    const activeDays = uniqueDays.size;
-
-    // Check if stats record exists
-    const existingStats = await ctx.db
-      .query("userEventStats")
-      .withIndex("by_user_event", (q) =>
-        q.eq("userId", args.userId).eq("event", args.event),
-      )
-      .first();
-
-    const statsData = {
-      userId: args.userId,
-      event: args.event,
-      totalSolves,
-      totalNonDnfSolves,
-      bestSingle,
-      bestAo5,
-      bestAo12,
-      bestAo100,
-      overallAverage,
-      firstSolveDate,
-      lastSolveDate,
-      activeDays,
-      updatedAt: now,
-    };
-
-    if (existingStats) {
-      await ctx.db.patch(existingStats._id, statsData);
-    } else {
-      await ctx.db.insert("userEventStats", statsData);
+    if (solves.length === 0) {
+      // No solves left (e.g. the event was renamed by a migration): drop
+      // the stale stats row rather than keeping an empty one.
+      const stale = await ctx.db
+        .query("userEventStats")
+        .withIndex("by_user_event", (q) =>
+          q.eq("userId", args.userId).eq("event", args.event),
+        )
+        .first();
+      if (stale) await ctx.db.delete(stale._id);
+      return null;
     }
 
-    return statsData;
+    return await writeUserEventStats(ctx, args.userId, args.event, solves);
   },
 });
 
@@ -1554,80 +1520,9 @@ export const recalculateAllUserStats = mutation({
     // Recalculate stats for each event
     const results = [];
     for (const event of uniqueEvents) {
-      // Inline recalculation (can't call mutation from mutation)
-      const now = Date.now();
-
-      const eventSolves = solves
-        .filter((s) => s.event === event)
-        .sort((a, b) => a.solveDate - b.solveDate);
-
-      const totalSolves = eventSolves.length;
-      const nonDnfSolves = eventSolves.filter((s) => s.penalty !== "DNF");
-      const totalNonDnfSolves = nonDnfSolves.length;
-
-      const times = eventSolves.map((s) =>
-        s.penalty === "DNF" ? Infinity : truncToCentisMs(s.finalTime),
-      );
-
-      const nonDnfTimes = times.filter((t) => isFinite(t));
-      const bestSingle =
-        nonDnfTimes.length > 0 ? Math.min(...nonDnfTimes) : undefined;
-
-      const bestAo5 = calculateBestAverageN(times, 5) ?? undefined;
-      const bestAo12 = calculateBestAverageN(times, 12) ?? undefined;
-      const bestAo100 = calculateBestAverageN(times, 100) ?? undefined;
-
-      const overallAverage =
-        nonDnfTimes.length > 0
-          ? roundToCentisMs(
-              nonDnfTimes.reduce((a, b) => a + b, 0) / nonDnfTimes.length,
-            )
-          : undefined;
-
-      const firstSolveDate =
-        eventSolves.length > 0 ? eventSolves[0].solveDate : undefined;
-      const lastSolveDate =
-        eventSolves.length > 0
-          ? eventSolves[eventSolves.length - 1].solveDate
-          : undefined;
-
-      const uniqueDays = new Set<string>();
-      for (const solve of eventSolves) {
-        const dateKey = new Date(solve.solveDate).toISOString().split("T")[0];
-        uniqueDays.add(dateKey);
-      }
-      const activeDays = uniqueDays.size;
-
-      const existingStats = await ctx.db
-        .query("userEventStats")
-        .withIndex("by_user_event", (q) =>
-          q.eq("userId", args.userId).eq("event", event),
-        )
-        .first();
-
-      const statsData = {
-        userId: args.userId,
-        event,
-        totalSolves,
-        totalNonDnfSolves,
-        bestSingle,
-        bestAo5,
-        bestAo12,
-        bestAo100,
-        overallAverage,
-        firstSolveDate,
-        lastSolveDate,
-        activeDays,
-        updatedAt: now,
-      };
-
-      if (existingStats) {
-        await ctx.db.patch(existingStats._id, statsData);
-      } else {
-        await ctx.db.insert("userEventStats", statsData);
-      }
-
-      results.push({ event, totalSolves });
+      const eventSolves = solves.filter((s) => s.event === event);
+      await writeUserEventStats(ctx, args.userId, event, eventSolves);
+      results.push({ event, totalSolves: eventSolves.length });
     }
 
     return { recalculatedEvents: results.length, events: results };
@@ -1674,5 +1569,77 @@ export const getSolveHeatmapData = query({
       count: data.count,
       events: Array.from(data.events),
     }));
+  },
+});
+// ONE-OFF MIGRATION: legacy Timer event ids → WCA ids
+//
+// The Timer used to save 333bld/444bld/555bld/333mbld while the rest of the
+// app used WCA ids (333bf/444bf/555bf/333mbf). This rewrites stored ids to the
+// canonical registry ids, one page at a time, each page scheduling the next.
+// Pre-computed stats rows for legacy ids are merged: the legacy row is removed
+// and the canonical event is recalculated from all of the user's solves.
+//
+// Run once: npx convex run users:migrateLegacyEventIds
+// Safe to re-run: documents that are already canonical are left untouched.
+
+const EVENT_MIGRATION_STEPS = [
+  { table: "solves", field: "event" },
+  { table: "sessions", field: "event" },
+  { table: "challengeRooms", field: "event" },
+  { table: "roomSolves", field: "event" },
+  { table: "coachProfiles", field: "primaryEvent" },
+  { table: "coachGoalHistory", field: "primaryEvent" },
+  // Last, so recalculation sees every renamed solve
+  { table: "userEventStats", field: "event" },
+] as const;
+
+const EVENT_MIGRATION_PAGE_SIZE = 200;
+
+export const migrateLegacyEventIds = internalMutation({
+  args: {
+    step: v.optional(v.number()),
+    cursor: v.optional(v.union(v.string(), v.null())),
+  },
+  handler: async (ctx, args) => {
+    const stepIndex = args.step ?? 0;
+    const step = EVENT_MIGRATION_STEPS[stepIndex];
+    if (!step) return { done: true };
+
+    const page = await ctx.db
+      .query(step.table)
+      .paginate({
+        numItems: EVENT_MIGRATION_PAGE_SIZE,
+        cursor: args.cursor ?? null,
+      });
+
+    let changed = 0;
+    for (const doc of page.page) {
+      const current = (doc as Record<string, unknown>)[step.field];
+      if (typeof current !== "string") continue;
+      const canonical = normalizeEventId(current);
+      if (canonical === current) continue;
+      changed++;
+
+      if (step.table === "userEventStats") {
+        const stats = doc as Doc<"userEventStats">;
+        await ctx.db.delete(stats._id);
+        await ctx.scheduler.runAfter(
+          0,
+          internal.users.recalculateUserEventStats,
+          { userId: stats.userId, event: canonical },
+        );
+      } else {
+        await ctx.db.patch(doc._id, { [step.field]: canonical } as never);
+      }
+    }
+
+    const next = page.isDone
+      ? { step: stepIndex + 1, cursor: null }
+      : { step: stepIndex, cursor: page.continueCursor };
+    if (next.step < EVENT_MIGRATION_STEPS.length) {
+      await ctx.scheduler.runAfter(0, internal.users.migrateLegacyEventIds, next);
+    }
+
+    return { table: step.table, changed, done: false };
   },
 });

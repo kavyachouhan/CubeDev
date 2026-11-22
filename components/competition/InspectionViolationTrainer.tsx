@@ -16,6 +16,8 @@ import {
   Flame,
 } from "lucide-react";
 import { SwitchRow } from "@/components/ui/Switch";
+import { inspectionPenalty } from "@/lib/cubing/penalty";
+import { playAlert, unlockTimerAudio } from "@/lib/cubing/timer-audio";
 
 interface InspectionStats {
   totalAttempts: number;
@@ -60,55 +62,7 @@ export default function InspectionViolationTrainer({
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
   const lastWarningRef = useRef<number | null>(null);
-
-  // Initialize audio context
-  const initializeAudioContext = useCallback(() => {
-    if (!audioContextRef.current) {
-      try {
-        audioContextRef.current = new (window.AudioContext ||
-          (window as any).webkitAudioContext)();
-      } catch (error) {
-        console.log("Audio context not available:", error);
-      }
-    }
-  }, []);
-
-  // Play alert sound
-  const playAlert = useCallback(() => {
-    try {
-      if (!audioContextRef.current) {
-        initializeAudioContext();
-      }
-
-      if (!audioContextRef.current) return;
-
-      // Resume context if suspended
-      if (audioContextRef.current.state === "suspended") {
-        audioContextRef.current.resume();
-      }
-
-      const oscillator = audioContextRef.current.createOscillator();
-      const gainNode = audioContextRef.current.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContextRef.current.destination);
-
-      oscillator.frequency.value = 1200;
-      oscillator.type = "sine";
-      gainNode.gain.setValueAtTime(0.4, audioContextRef.current.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContextRef.current.currentTime + 0.2
-      );
-
-      oscillator.start(audioContextRef.current.currentTime);
-      oscillator.stop(audioContextRef.current.currentTime + 0.2);
-    } catch (error) {
-      console.log("Audio not available:", error);
-    }
-  }, [initializeAudioContext]);
 
   // Load stats from localStorage
   useEffect(() => {
@@ -152,7 +106,7 @@ export default function InspectionViolationTrainer({
     setShowResult(false);
     setLastResult(null);
     lastWarningRef.current = null;
-    initializeAudioContext(); // Initialize audio on user interaction
+    unlockTimerAudio(); // Initialize audio on user interaction
 
     // Start after random delay if enabled
     const delay = randomStart ? Math.random() * 2000 + 500 : 0;
@@ -180,14 +134,15 @@ export default function InspectionViolationTrainer({
     const finalTime = elapsedTime;
     let status: "perfect" | "early" | "+2" | "DNF";
 
-    if (finalTime < 12) {
+    // Penalties follow the shared WCA rule (A4d1/A4d2): starting at 15s or
+    // later is +2, at 17s or later DNF. Before 12s is merely early.
+    const penalty = inspectionPenalty(finalTime * 1000);
+    if (penalty !== "none") {
+      status = penalty;
+    } else if (finalTime < 12) {
       status = "early";
-    } else if (finalTime >= 12 && finalTime <= 15) {
-      status = "perfect";
-    } else if (finalTime > 15 && finalTime <= 17) {
-      status = "+2";
     } else {
-      status = "DNF";
+      status = "perfect";
     }
 
     setLastResult({ time: finalTime, status });

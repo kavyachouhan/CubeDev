@@ -88,25 +88,6 @@ export function StaticPanelShell({ actions, children }: PanelShellProps) {
   );
 }
 
-/**
- * Static card chrome for panels that are not collapsible.
- *
- * Same contract as the collapsible shells so a panel can be moved between a
- * card and a compact pane by swapping one prop.
- */
-export function makeStaticCardShell(title: string): PanelShellComponent {
-  function StaticCardShell({ actions, children }: PanelShellProps) {
-    return (
-      <Card>
-        <CardHeader title={title} stackActions actions={actions} />
-        {children}
-      </Card>
-    );
-  }
-  StaticCardShell.displayName = `StaticCardShell(${title})`;
-  return StaticCardShell;
-}
-
 /* ------------------------------------------------------------------------ */
 /* Actions slot                                                             */
 /* ------------------------------------------------------------------------ */
@@ -148,6 +129,22 @@ export function SlottedPanelShell({ actions, children }: PanelShellProps) {
 }
 
 /**
+ * The one place that decides where a cube preview's controls float: the
+ * top-right corner, above the player and its loading veil (z-20 > z-10).
+ *
+ * Shared by every scramble preview and the algorithm-trainer visualizer so
+ * the 3D/2D toggle and hide button sit in the same spot across the app.
+ * The parent must be `position: relative`.
+ */
+export function PreviewOverlayControls({ children }: { children: ReactNode }) {
+  return (
+    <div className="absolute top-2 right-2 z-20 flex items-center gap-1">
+      {children}
+    </div>
+  );
+}
+
+/**
  * Chrome that costs no height: actions float inside the panel's top-right
  * corner, over the content.
  *
@@ -158,11 +155,28 @@ export function InsetPanelShell({ actions, children }: PanelShellProps) {
   return (
     <div className="relative">
       {children}
-      {actions && (
-        <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
-          {actions}
-        </div>
-      )}
+      {actions && <PreviewOverlayControls>{actions}</PreviewOverlayControls>}
     </div>
   );
+}
+
+/**
+ * Card chrome with a title, whose actions float over the content instead of
+ * sitting in the header.
+ *
+ * The scramble preview uses this outside the compact layout. Keeping the
+ * controls inside the cube box makes them look and sit the same in every
+ * layout, and the header stays a plain label.
+ */
+export function makeInsetCardShell(title: string): PanelShellComponent {
+  function InsetCardShell({ actions, children }: PanelShellProps) {
+    return (
+      <Card>
+        <CardHeader title={title} />
+        <InsetPanelShell actions={actions}>{children}</InsetPanelShell>
+      </Card>
+    );
+  }
+  InsetCardShell.displayName = `InsetCardShell(${title})`;
+  return InsetCardShell;
 }

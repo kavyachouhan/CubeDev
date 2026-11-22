@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/Button";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import { WCA_EVENTS } from "./CompetitionBrowser";
+import { getEvent } from "@/lib/cubing/events";
 import RoundSimulatorRedesigned from "./RoundSimulatorRedesigned";
 import WCAScorecard from "./WCAScorecard";
 import CompetitionAnalytics from "./CompetitionAnalytics";
 import { useUser } from "@/components/UserProvider";
 import { SimulationEventSelectSkeleton } from "@/components/SkeletonLoaders";
+import { defaultRoundCount } from "./constants";
 
 export interface RoundResult {
   eventId: string;
@@ -131,8 +132,7 @@ export default function SimulationRunner() {
       }
     }
     // Fallback for older simulations without eventRounds data
-    const majorEvents = ["333", "222", "444", "333oh", "pyram", "skewb"];
-    return majorEvents.includes(eventId) ? 3 : 2;
+    return defaultRoundCount(eventId);
   };
 
   const handleSelectEvent = (eventId: string) => {
@@ -302,7 +302,7 @@ export default function SimulationRunner() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {(simulation.selectedEvents as string[]).map((eventId: string) => {
-              const event = WCA_EVENTS.find((e) => e.id === eventId);
+              const event = getEvent(eventId);
               const isCompleted = completedEvents.has(eventId);
               const progress = eventProgress.get(eventId) || 0;
               const rounds = getMaxRounds(eventId);
@@ -381,7 +381,7 @@ export default function SimulationRunner() {
 
   // Round Simulation Phase
   if (phase === "round" && selectedEvent) {
-    const event = WCA_EVENTS.find((e) => e.id === selectedEvent);
+    const event = getEvent(selectedEvent);
 
     return (
       <RoundSimulatorRedesigned
@@ -398,7 +398,7 @@ export default function SimulationRunner() {
 
   // Round Complete Phase
   if (phase === "round-complete" && selectedEvent) {
-    const event = WCA_EVENTS.find((e) => e.id === selectedEvent);
+    const event = getEvent(selectedEvent);
     const latestResult = roundResults[roundResults.length - 1];
 
     return (
@@ -440,7 +440,7 @@ export default function SimulationRunner() {
 
   // Event Complete Phase
   if (phase === "event-complete" && selectedEvent) {
-    const event = WCA_EVENTS.find((e) => e.id === selectedEvent);
+    const event = getEvent(selectedEvent);
     const eventResults = getCurrentEventResults();
     const finalResult = eventResults[eventResults.length - 1];
 

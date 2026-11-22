@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { History, Clock, Eye, Zap, Target, Shuffle } from "lucide-react";
-import { Pagination } from "@/components/ui/Pagination";
+import { PaginationFooter } from "@/components/ui/Pagination";
+import { usePagination } from "@/components/ui/usePagination";
 import SessionTypeFilter from "./SessionTypeFilter";
 
 interface PracticeSession {
@@ -56,7 +57,6 @@ export default function SessionHistory({
   const [selectedType, setSelectedType] = useState<
     "all" | "recognition" | "execution" | "drill" | "mixed"
   >("all");
-  const [currentPage, setCurrentPage] = useState(1);
 
   // Filter sessions based on selected type
   const filteredSessions = useMemo(() => {
@@ -66,16 +66,13 @@ export default function SessionHistory({
     return sessions.filter((s) => s.sessionType === selectedType);
   }, [sessions, selectedType]);
 
-  // Pagination calculations
-  const totalPages = Math.ceil(filteredSessions.length / maxSessions);
-  const startIndex = (currentPage - 1) * maxSessions;
-  const endIndex = startIndex + maxSessions;
-  const displaySessions = filteredSessions.slice(startIndex, endIndex);
-
-  // Reset to first page when session type changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedType]);
+  // Client-side paging; a new type filter goes back to page 1.
+  const pager = usePagination({
+    total: filteredSessions.length,
+    pageSize: maxSessions,
+    resetKeys: [selectedType],
+  });
+  const displaySessions = pager.slice(filteredSessions);
 
   const formatTime = (ms: number): string => {
     return (ms / 1000).toFixed(1) + "s";
@@ -195,20 +192,12 @@ export default function SessionHistory({
         </div>
       )}
 
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-6 border-t border-(--border)">
-          <p className="type-caption">
-            Showing {startIndex + 1}–
-            {Math.min(endIndex, filteredSessions.length)} of{" "}
-            {filteredSessions.length} sessions
-          </p>
-          <Pagination
-            page={currentPage}
-            totalPages={totalPages}
-            onChange={setCurrentPage}
-          />
-        </div>
+      {filteredSessions.length > 0 && (
+        <PaginationFooter
+          {...pager.footerProps}
+          total={filteredSessions.length}
+          itemLabel={filteredSessions.length === 1 ? "session" : "sessions"}
+        />
       )}
     </div>
   );

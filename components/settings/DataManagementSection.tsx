@@ -10,19 +10,10 @@ import { useToast } from "@/components/ui/Toast";
 import { useQuery, useMutation, useConvex } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import ImportModal from "../timer/ImportModal";
+import type { TimerRecord } from "@/lib/stats-utils";
+import { normalizeEventId } from "@/lib/cubing/events";
+import { reviveSolve, serializeSolve } from "@/lib/cubing/solve-io";
 
-interface TimerRecord {
-  id: string;
-  time: number;
-  timestamp: Date;
-  scramble: string;
-  penalty: "none" | "+2" | "DNF";
-  finalTime: number;
-  event: string;
-  sessionId: string;
-  notes?: string;
-  tags?: string[];
-}
 
 interface Session {
   id: string;
@@ -68,24 +59,28 @@ export default function DataManagementSection() {
 
   // Map to TimerRecord and Session types
   const timerSolves: TimerRecord[] =
-    solvesData.map((solve: any) => ({
-      id: solve._id,
-      time: solve.time,
-      timestamp: new Date(solve.solveDate),
-      scramble: solve.scramble,
-      penalty: solve.penalty,
-      finalTime: solve.finalTime,
-      event: solve.event,
-      sessionId: solve.sessionId,
-      notes: solve.comment,
-      tags: solve.tags,
-    })) || [];
+    solvesData.map((solve: any) =>
+      reviveSolve({
+        id: solve._id,
+        time: solve.time,
+        timestamp: new Date(solve.solveDate),
+        scramble: solve.scramble,
+        penalty: solve.penalty,
+        inspectionPenalty: solve.inspectionPenalty,
+        mbld: solve.mbld,
+        finalTime: solve.finalTime,
+        event: solve.event,
+        sessionId: solve.sessionId,
+        notes: solve.comment,
+        tags: solve.tags,
+      }),
+    ) || [];
 
   const timerSessions: Session[] =
     sessions?.map((session) => ({
       id: session._id,
       name: session.name,
-      event: session.event,
+      event: normalizeEventId(session.event),
       createdAt: new Date(session.createdAt),
       solveCount: session.solveCount,
       convexId: session._id,
@@ -120,23 +115,28 @@ export default function DataManagementSection() {
       }
 
       // Convert to export format
-      const exportSolves = allSolves.map((solve: any) => ({
-        id: solve._id,
-        time: solve.time,
-        timestamp: new Date(solve.solveDate).toISOString(),
-        scramble: solve.scramble,
-        penalty: solve.penalty,
-        finalTime: solve.finalTime,
-        event: solve.event,
-        sessionId: solve.sessionId,
-        notes: solve.comment,
-        tags: solve.tags,
-      }));
+      const exportSolves = allSolves.map((solve: any) =>
+        serializeSolve({
+          id: solve._id,
+          time: solve.time,
+          timestamp: new Date(solve.solveDate).toISOString(),
+          scramble: solve.scramble,
+          penalty: solve.penalty,
+          inspectionPenalty: solve.inspectionPenalty,
+          mbld: solve.mbld,
+          finalTime: solve.finalTime,
+          event: normalizeEventId(solve.event),
+          sessionId: solve.sessionId,
+          notes: solve.comment,
+          tags: solve.tags,
+        }),
+      );
 
       // Prepare data
       const exportData = {
         exportedAt: new Date().toISOString(),
-        format: "cubedev-v1",
+        // v2 adds inspectionPenalty/mbld and writes DNF final times as "DNF"
+        format: "cubedev-v2",
         sessions: timerSessions.map((session) => ({
           id: session.id,
           name: session.name,
@@ -175,12 +175,14 @@ export default function DataManagementSection() {
 
     try {
       // Group solves by event to create separate sessions if needed
+      // Imported events are already normalized (legacy ids merge with WCA ids)
       const solvesByEvent = importedSolves.reduce(
         (acc, solve) => {
-          if (!acc[solve.event]) {
-            acc[solve.event] = [];
+          const event = normalizeEventId(solve.event);
+          if (!acc[event]) {
+            acc[event] = [];
           }
-          acc[solve.event].push(solve);
+          acc[event].push(solve);
           return acc;
         },
         {} as Record<string, TimerRecord[]>
@@ -201,10 +203,12 @@ export default function DataManagementSection() {
 
         // Prepare solves for import
         const solvesToImport = eventSolves.map((solve) => ({
-          event: solve.event,
+          event,
           scramble: solve.scramble,
           time: solve.time,
           penalty: solve.penalty,
+          inspectionPenalty: solve.inspectionPenalty,
+          mbld: solve.mbld,
           finalTime: solve.finalTime,
           timestamp: solve.timestamp.getTime(),
           comment: solve.notes,

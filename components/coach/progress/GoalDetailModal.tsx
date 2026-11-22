@@ -16,22 +16,8 @@ import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
+import { getEventName } from "@/lib/cubing/events";
 
-const EVENT_NAMES: Record<string, string> = {
-  "222": "2x2",
-  "333": "3x3",
-  "444": "4x4",
-  "555": "5x5",
-  "666": "6x6",
-  "777": "7x7",
-  "333bf": "3x3 BLD",
-  "333oh": "3x3 OH",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  clock: "Clock",
-  minx: "Megaminx",
-};
 
 interface GoalDetailData {
   goalType: string;
@@ -150,7 +136,7 @@ export default function GoalDetailModal({
 
   const config = STATUS_CONFIG[goal.status];
   const { Icon: StatusIcon } = config;
-  const eventName = EVENT_NAMES[goal.primaryEvent] || goal.primaryEvent;
+  const eventName = getEventName(goal.primaryEvent);
 
   return (
     <Modal open={isOpen} onClose={onClose} size="md" mobile="sheet">

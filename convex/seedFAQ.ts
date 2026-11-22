@@ -284,7 +284,7 @@ const TIMER_ARTICLES = [
         stepNumber: 3,
         title: "Wait for Green",
         description:
-          "Keep holding until the display turns green. This means the timer is ready to start.",
+          "Keep holding until the display turns green (0.3 seconds by default; change it under Hold to Start in Timer settings). This means the timer is ready to start.",
       },
       {
         stepNumber: 4,
@@ -649,9 +649,9 @@ const TIMER_ARTICLES = [
     title: "How do I enable and use inspection time?",
     slug: "enable-inspection-time",
     summary:
-      "Turn on Inspection Time in Timer settings to use a 15-second pre-solve countdown.",
+      "Turn on Inspection Time in Timer settings for a 15-second WCA inspection: starting at 15 seconds or later is +2, at 17 seconds it is a DNF.",
     content:
-      "Inspection mode adds a 15-second countdown before your solve begins. This helps you practice WCA-style starts.",
+      "Inspection mode adds a 15-second countdown before your solve begins, with calls at 8 and 12 seconds, following the WCA Regulations: if you start the solve at 15 seconds or later you get a +2, and at 17 seconds the attempt is a DNF. Every event gets inspection by default. Turn on WCA Event Rules in Timer settings for a competition feel: blindfolded events then have no inspection, and Multi-Blind gets its time limit.",
     steps: [
       {
         stepNumber: 1,
@@ -673,7 +673,7 @@ const TIMER_ARTICLES = [
         stepNumber: 4,
         title: "Begin Solving",
         description:
-          "Start solving before inspection expires and stop as usual when finished.",
+          "Hold the timer again and release to start solving before 15 seconds. The countdown shows +2 and then DNF if you run over.",
       },
     ],
     searchTags: [

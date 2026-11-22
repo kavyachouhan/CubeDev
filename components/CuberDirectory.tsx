@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useQuery } from "convex/react";
@@ -13,46 +13,48 @@ import {
   MapPin,
   ExternalLink,
   User,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { SearchInput } from "@/components/ui/Field";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PaginationFooter } from "@/components/ui/Pagination";
+import { LoadingState } from "@/components/ui/Spinner";
 
 const USERS_PER_PAGE = 12;
 
 export default function CuberDirectory() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageCursors, setPageCursors] = useState<(string | null)[]>([null]);
   const { user } = useUser();
+  const search = searchTerm.trim();
 
+  // Totals come from the server over the whole matching listing, never from
+  // the page on screen.
   const directoryPage = useQuery(api.users.getAllUsers, {
     limit: USERS_PER_PAGE,
-    cursor: pageCursors[currentPage - 1] ?? undefined,
-    search: searchTerm.trim() || undefined,
+    page: currentPage,
+    search: search || undefined,
   });
 
-  const cubeDevUsers = (directoryPage?.users ?? []).flatMap((entry) =>
+  const isLoading = directoryPage === undefined;
+  const paginatedUsers = (directoryPage?.users ?? []).flatMap((entry) =>
     entry ? [entry] : [],
   );
-  const hasNextPage = directoryPage ? !directoryPage.isDone : false;
-  const paginatedUsers = cubeDevUsers;
+  const total = directoryPage?.total ?? 0;
+  const totalPages = directoryPage?.totalPages ?? 1;
+  // Paging from the footer scrolls back up to the top of the grid.
+  const gridRef = useRef<HTMLDivElement>(null);
 
+  // The listing can shrink under us (a search, a profile hidden); the server
+  // already clamps the page it returns, so follow it.
   useEffect(() => {
-    if (!directoryPage?.cursor || directoryPage.isDone) {
-      return;
+    if (directoryPage && directoryPage.page !== currentPage) {
+      setCurrentPage(directoryPage.page);
     }
-    setPageCursors((prev) => {
-      const next = [...prev];
-      next[currentPage] = directoryPage.cursor;
-      return next;
-    });
   }, [directoryPage, currentPage]);
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
     setCurrentPage(1);
-    setPageCursors([null]);
   };
 
   // Avatar component for consistent circular display
@@ -135,36 +137,27 @@ export default function CuberDirectory() {
           <div className="timer-card text-center">
             <Users className="w-8 h-8 text-(--primary) mx-auto mb-3" />
             <div className="text-2xl font-bold text-(--text-primary) font-mono">
-              {directoryPage === undefined ? "…" : cubeDevUsers.length}
-              {hasNextPage ? "+" : ""}
+              {isLoading ? "…" : total}
             </div>
             <div className="text-(--text-secondary) font-inter">
-              Active Cubers
+              {search ? "Matching Cubers" : "Cubers"}
             </div>
           </div>
 
           <div className="timer-card text-center">
             <Globe className="w-8 h-8 text-(--primary) mx-auto mb-3" />
             <div className="text-2xl font-bold text-(--text-primary) font-mono">
-              {new Set(cubeDevUsers.map((u) => u.countryIso2)).size || 0}
+              {isLoading ? "…" : directoryPage.countries}
             </div>
             <div className="text-(--text-secondary) font-inter">Countries</div>
           </div>
         </div>
 
-        {/* Results Summary */}
-        {paginatedUsers.length > 0 && (
-          <div className="mb-6">
-            <p className="text-(--text-secondary) font-inter">
-              Showing {paginatedUsers.length} cubers
-              {searchTerm && <span> matching &quot;{searchTerm}&quot;</span>}
-              {hasNextPage && <span> (more available)</span>}
-            </p>
-          </div>
-        )}
-
         {/* User Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div
+          ref={gridRef}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 scroll-mt-24"
+        >
           {paginatedUsers.length > 0 ? (
             paginatedUsers.map((user) => (
               <Link
@@ -201,57 +194,36 @@ export default function CuberDirectory() {
                 </div>
               </Link>
             ))
-          ) : searchTerm ? (
-            <div className="col-span-full timer-card text-center py-8">
-              <Search className="w-12 h-12 text-(--text-muted) mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-(--text-primary) mb-2 font-statement">
-                No cubers found
-              </h3>
-              <p className="text-(--text-secondary) font-inter">
-                Try adjusting your search terms or browse all cubers.
-              </p>
+          ) : isLoading ? (
+            <div className="col-span-full timer-card">
+              <LoadingState label="Loading cubers…" />
             </div>
           ) : (
-            <div className="col-span-full timer-card text-center py-8">
-              <Users className="w-12 h-12 text-(--text-muted) mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-(--text-primary) mb-2 font-statement">
-                Loading cubers...
-              </h3>
-              <p className="text-(--text-secondary) font-inter">
-                Discovering the speedcubing community.
-              </p>
+            <div className="col-span-full timer-card">
+              <EmptyState
+                icon={search ? <Search /> : <Users />}
+                title="No cubers found"
+                description={
+                  search
+                    ? "Try adjusting your search terms or browse all cubers."
+                    : "No public profiles yet."
+                }
+              />
             </div>
           )}
         </div>
 
-        {(currentPage > 1 || hasNextPage) && (
-          <div className="timer-card">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <button
-                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                className="flex items-center gap-2 px-4 py-2 bg-(--surface-elevated) hover:bg-(--surface-elevated)/80 border border-(--border) hover:border-(--primary) text-(--text-primary) rounded-(--radius-control) transition-all duration-200 font-statement font-medium disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto justify-center"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Previous</span>
-                <span className="sm:hidden">PREVIOUS</span>
-              </button>
-
-              <p className="text-sm text-(--text-muted) font-inter">
-                Page {currentPage}
-              </p>
-
-              <button
-                onClick={() => setCurrentPage((prev) => prev + 1)}
-                disabled={!hasNextPage}
-                className="flex items-center gap-2 px-4 py-2 bg-(--surface-elevated) hover:bg-(--surface-elevated)/80 border border-(--border) hover:border-(--primary) text-(--text-primary) rounded-(--radius-control) transition-all duration-200 font-statement font-medium disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto justify-center"
-              >
-                <span className="hidden sm:inline">Next</span>
-                <span className="sm:hidden">NEXT</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        {/* Server-paged: page, total and totalPages all come from Convex. */}
+        {paginatedUsers.length > 0 && (
+          <PaginationFooter
+            page={directoryPage?.page ?? currentPage}
+            totalPages={totalPages}
+            total={total}
+            pageSize={USERS_PER_PAGE}
+            itemLabel={`${total === 1 ? "cuber" : "cubers"}${search ? ` matching "${search}"` : ""}`}
+            onChange={setCurrentPage}
+            scrollTargetRef={gridRef}
+          />
         )}
 
         {/* Call to Action for Non-Users */}

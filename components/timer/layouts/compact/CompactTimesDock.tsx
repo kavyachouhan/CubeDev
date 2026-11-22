@@ -5,7 +5,7 @@ import { cx } from "@/lib/cx";
 import { IconButton } from "@/components/ui/IconButton";
 import { TimeValue } from "@/components/ui/TimeValue";
 import type { TimerRecord } from "@/lib/stats-utils";
-import { formatSolveTime } from "../../SolveDetailsModal";
+import { effectivePenalty, formatSolveRecord } from "@/lib/cubing/penalty";
 import { formatStatMs, type SessionStats } from "../../StatsDisplay";
 
 /** How many solves fit a scroll row before it stops being a glance. */
@@ -104,18 +104,16 @@ export default function CompactTimesDock({
                     type="button"
                     disabled={disabled}
                     onClick={onOpenHistory}
-                    aria-label={`Solve ${eventSolves.length - index}: ${formatSolveTime(
-                      solve.finalTime,
-                      solve.penalty,
+                    aria-label={`Solve ${eventSolves.length - index}: ${formatSolveRecord(
+                      solve,
                     )}. Open solve list`}
                     className="px-2.5 py-1 rounded-(--radius-control) bg-(--surface-elevated) border border-(--border) hover:border-(--border-hover) transition-colors disabled:opacity-50"
                   >
                     <TimeValue
-                      penalty={solve.penalty}
+                      penalty={effectivePenalty(solve)}
                       className="text-sm font-semibold tabular-nums"
                     >
-                      {formatSolveTime(solve.finalTime, solve.penalty)}
-                      {solve.penalty === "+2" && "+"}
+                      {formatSolveRecord(solve)}
                     </TimeValue>
                   </button>
                 </li>

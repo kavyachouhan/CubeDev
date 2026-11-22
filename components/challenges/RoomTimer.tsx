@@ -1,341 +1,95 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useMemo, useState } from "react";
 import type { SyntheticEvent } from "react";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import PenaltyButtons from "@/components/timer/PenaltyButtons";
+import TimerCore from "@/components/timer/TimerCore";
+import {
+  markPenalty,
+  resolveResult,
+  type AttemptFacts,
+  type Penalty,
+} from "@/lib/cubing/penalty";
+import { resolveTimerConfig, timerStatusText } from "@/lib/cubing/timer-presets";
+import { useHoldDelaySetting } from "@/lib/cubing/timer-settings";
+import { useCubeTimer } from "@/lib/cubing/use-cube-timer";
 
 // The card arms the timer on pointer events, so controls inside it must not
 // let those bubble or tapping Save would start the next solve.
 const stopTimerEvent = (e: SyntheticEvent) => e.stopPropagation();
 
 interface RoomTimerProps {
-  onSolveComplete: (time: number, penalty: "none" | "+2" | "DNF") => void;
+  /** Raw time plus the manual and inspection penalties, kept separate. */
+  onSolveComplete: (
+    time: number,
+    penalty: Penalty,
+    inspectionPenalty: Penalty,
+  ) => void;
+  /** The room's event: WCA event rules always apply in rooms. */
+  event: string;
   scramble: string;
   solveNumber: number;
   totalSolves: number;
   isDisabled?: boolean;
 }
 
-type TimerState =
-  | "idle"
-  | "holding"
-  | "inspection"
-  | "ready"
-  | "running"
-  | "stopped";
-
+/**
+ * The Challenge Room timer: the shared timer engine with the room preset.
+ * WCA event rules always apply here (15s inspection with +2/DNF, none for
+ * blindfolded events) so every participant plays by the same rules. The
+ * room-specific part is the confirm-and-save step.
+ */
 export default function RoomTimer({
   onSolveComplete,
+  event,
   solveNumber,
   totalSolves,
   isDisabled = false,
 }: RoomTimerProps) {
-  const [state, setState] = useState<TimerState>("idle");
-  const [time, setTime] = useState(0);
-  const [inspectionTime, setInspectionTime] = useState(15);
-  const [isSpacePressed, setIsSpacePressed] = useState(false);
-  const [showPenaltySelection, setShowPenaltySelection] = useState(false);
-  const [currentPenalty, setCurrentPenalty] = useState<"none" | "+2" | "DNF">(
-    "none"
-  );
-  const [finalTime, setFinalTime] = useState(0);
-  const [liveTime, setLiveTime] = useState(0);
-  const [isCompleted, setIsCompleted] = useState(false);
+  const [holdMs] = useHoldDelaySetting();
+  // The finished attempt waiting to be saved
+  const [attempt, setAttempt] = useState<AttemptFacts | null>(null);
 
-  const startTimeRef = useRef<number>(0);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const inspectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const timerContentRef = useRef<HTMLDivElement>(null);
-  const touchStartTimeRef = useRef<number>(0);
-  const isTouchActiveRef = useRef<boolean>(false);
-
-  // Play beep sound
-  const playBeep = useCallback(() => {
-    try {
-      const audioContext = new (window.AudioContext ||
-        (window as any).webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      oscillator.frequency.value = 800;
-      oscillator.type = "sine";
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContext.currentTime + 0.1
-      );
-
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.1);
-    } catch (error) {
-      console.log("Audio not available");
-    }
-  }, []);
-
-  const playAlert = useCallback(() => {
-    try {
-      const audioContext = new (window.AudioContext ||
-        (window as any).webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      oscillator.frequency.value = 1200;
-      oscillator.type = "sine";
-      gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContext.currentTime + 0.2
-      );
-
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.2);
-    } catch (error) {
-      console.log("Audio not available");
-    }
-  }, []);
-
-  // Timer logic
-  useEffect(() => {
-    if (state === "inspection") {
-      inspectionIntervalRef.current = setInterval(() => {
-        setInspectionTime((prev) => {
-          const newTime = prev - 0.01;
-
-          // Play alert at 8s and 3s
-          if (Math.abs(newTime - 7) < 0.02 || Math.abs(newTime - 3) < 0.02) {
-            playAlert();
-          }
-
-          if (newTime <= 0) {
-            setState("running");
-            setTime(0);
-            setCurrentPenalty("none");
-            startTimeRef.current = Date.now();
-            playBeep();
-            return 15;
-          }
-          return newTime;
-        });
-      }, 10);
-    } else if (state === "running") {
-      intervalRef.current = setInterval(() => {
-        const currentTime = Date.now() - startTimeRef.current;
-        setTime(currentTime);
-        setLiveTime(currentTime); // Update live time for display
-      }, 10);
-    }
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (inspectionIntervalRef.current)
-        clearInterval(inspectionIntervalRef.current);
-    };
-  }, [state, playBeep, playAlert]);
-
-  // Keyboard handling
-  useEffect(() => {
-    if (isDisabled) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space") {
-        e.preventDefault();
-        if (!isSpacePressed && !isCompleted) {
-          setIsSpacePressed(true);
-          if (state === "idle" || state === "stopped") {
-            setState("holding");
-          } else if (state === "inspection") {
-            setState("ready");
-          } else if (state === "running") {
-            // Allow spacebar to stop timer
-            setState("stopped");
-            const finalTime = Date.now() - startTimeRef.current;
-            setTime(finalTime);
-            setFinalTime(finalTime);
-            setIsCompleted(true);
-            playBeep();
-            setShowPenaltySelection(true);
-          }
-        }
-      } else if (state === "running" && !isCompleted) {
-        e.preventDefault();
-        setState("stopped");
-        const finalTime = Date.now() - startTimeRef.current;
-        setTime(finalTime);
-        setFinalTime(finalTime);
-        setIsCompleted(true);
-        playBeep();
-        setShowPenaltySelection(true);
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === "Space") {
-        e.preventDefault();
-        setIsSpacePressed(false);
-        if (state === "holding" && !isCompleted) {
-          setState("inspection");
-          setInspectionTime(15);
-        } else if (state === "ready" && !isCompleted) {
-          setState("running");
-          setTime(0);
-          setCurrentPenalty("none");
-          startTimeRef.current = Date.now();
-          playBeep();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-    };
-  }, [state, isSpacePressed, playBeep, isDisabled]);
-
-  // Touch and mouse handling
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent | React.MouseEvent) => {
-      if (isDisabled || isCompleted) return;
-      e.preventDefault();
-      if (!isTouchActiveRef.current) {
-        isTouchActiveRef.current = true;
-        touchStartTimeRef.current = Date.now();
-
-        if (state === "idle" || state === "stopped") {
-          setState("holding");
-        } else if (state === "inspection") {
-          setState("ready");
-        } else if (state === "running") {
-          setState("stopped");
-          const finalTime = Date.now() - startTimeRef.current;
-          setTime(finalTime);
-          setFinalTime(finalTime);
-          setIsCompleted(true);
-          playBeep();
-          setShowPenaltySelection(true);
-        }
-      }
-    },
-    [state, playBeep, isDisabled, isCompleted]
+  const config = useMemo(
+    () => resolveTimerConfig("room", event, { holdMs }),
+    [event, holdMs],
   );
 
-  const handleTouchEnd = useCallback(
-    (e: React.TouchEvent | React.MouseEvent) => {
-      if (isDisabled || isCompleted) return;
-      e.preventDefault();
-      if (isTouchActiveRef.current) {
-        isTouchActiveRef.current = false;
+  const timer = useCubeTimer({
+    config,
+    enabled: !isDisabled && !attempt,
+    keyboard: !isDisabled,
+    onStop: (result) =>
+      setAttempt({
+        rawMs: result.rawMs,
+        penalty: "none",
+        inspectionPenalty: result.inspectionPenalty,
+      }),
+  });
 
-        if (state === "holding") {
-          setState("inspection");
-          setInspectionTime(15);
-        } else if (state === "ready") {
-          setState("running");
-          setTime(0);
-          setCurrentPenalty("none");
-          startTimeRef.current = Date.now();
-          playBeep();
-        }
-      }
-    },
-    [state, playBeep, isDisabled, isCompleted]
-  );
-
-  // Handle penalty selection
-  const handlePenalty = (penalty: "none" | "+2" | "DNF") => {
-    setCurrentPenalty(penalty);
-  };
+  const result = attempt ? resolveResult(attempt) : null;
 
   // Confirm and submit solve
   const handleConfirmSolve = () => {
-    // Apply penalty
-    onSolveComplete(finalTime, currentPenalty);
-
-    // Reset everything for next solve
-    setShowPenaltySelection(false);
-    setIsCompleted(false);
-    setState("idle");
-    setTime(0);
-    setLiveTime(0);
-    setFinalTime(0);
-    setCurrentPenalty("none");
+    if (!attempt) return;
+    onSolveComplete(
+      attempt.rawMs,
+      attempt.penalty,
+      attempt.inspectionPenalty ?? "none",
+    );
+    setAttempt(null);
+    timer.reset();
   };
 
-  // Format time
-  const formatTime = (timeMs: number) => {
-    if (timeMs === Infinity) return "DNF";
-    const seconds = timeMs / 1000;
-    const mins = Math.floor(seconds / 60);
-    const secs = (seconds % 60).toFixed(2);
-    return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
-  };
-
-  // Get display time based on state and penalty
-  const getDisplayTime = () => {
-    if (currentPenalty === "DNF") {
-      return "DNF";
-    } else if (currentPenalty === "+2") {
-      return formatTime(time + 2000);
-    } else {
-      return formatTime(time);
-    }
-  };
-
-  // Get timer color based on state
-  const getTimerColor = () => {
-    if (isDisabled) return "text-(--text-muted)";
-
-    switch (state) {
-      case "holding":
-        return "text-(--warning)";
-      case "inspection":
-        if (inspectionTime <= 3) return "text-(--error)";
-        if (inspectionTime <= 8) return "text-(--warning)";
-        return "text-(--success)";
-      case "ready":
-        return "text-(--success)";
-      case "running":
-        return "text-(--error)";
-      case "stopped":
-        return "text-(--primary)";
-      default:
-        return "text-(--text-muted)";
-    }
-  };
-
-  // Get status text based on state
-  const getStatusText = () => {
-    if (isDisabled) return "Timer disabled - complete current solve first";
-
-    if (isCompleted) {
-      return "Select penalty and click OK to save solve";
-    }
-
-    switch (state) {
-      case "idle":
-        return "Hold SPACE or touch and hold timer, then release to start inspection";
-      case "holding":
-        return "Release to start inspection";
-      case "inspection":
-        return "Get ready... (Hold SPACE/touch for timer)";
-      case "ready":
-        return "Release to start";
-      case "running":
-        return "Solving... (any key or touch to stop)";
-      case "stopped":
-        return "Select penalty and click OK to save solve";
-    }
-  };
+  const statusText = isDisabled
+    ? "Timer disabled - complete current solve first"
+    : attempt
+      ? "Select penalty and click Save to record this solve"
+      : timerStatusText(timer.phase, {
+          inspection: config.inspection !== null,
+          inspecting: timer.inspecting,
+        });
 
   return (
     <div className="timer-card">
@@ -346,53 +100,37 @@ export default function RoomTimer({
       </div>
 
       <div
-        ref={timerContentRef}
-        className={`text-center space-y-6 ${isDisabled || isCompleted ? "opacity-50 pointer-events-none" : ""}`}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        onMouseDown={handleTouchStart}
-        onMouseUp={handleTouchEnd}
-        onContextMenu={(e) => e.preventDefault()}
-        style={{
-          userSelect: "none",
-          WebkitUserSelect: "none",
-          touchAction: "none",
-        }}
+        className={
+          isDisabled || attempt ? "opacity-50 pointer-events-none" : undefined
+        }
       >
-        <div
-          className={`font-bold timer-text ${getTimerColor()} transition-all duration-300 font-mono cursor-pointer select-none`}
-        >
-          {state === "inspection"
-            ? `${inspectionTime.toFixed(2)}`
-            : getDisplayTime()}
-        </div>
-
-        {/* Penalty Indicator */}
-        {currentPenalty !== "none" && state === "stopped" && (
-          <Badge
-            tone={currentPenalty === "+2" ? "warning" : "danger"}
-            shape="pill"
-            size="md"
-          >
-            {currentPenalty === "+2" ? "+2 penalty applied" : "DNF applied"}
-          </Badge>
-        )}
-
-        <div className="text-sm text-(--text-secondary) font-inter select-none">
-          {getStatusText()}
-        </div>
+        <TimerCore
+          phase={timer.phase}
+          inspecting={timer.inspecting}
+          time={timer.displayMs}
+          inspectionText={timer.inspectionText}
+          inspectionRemainingMs={timer.inspectionRemainingMs}
+          result={result}
+          statusText={statusText}
+          className="space-y-6 min-h-50"
+          {...timer.pointerHandlers}
+        />
       </div>
 
       {/* Penalty Selection */}
-      {state === "stopped" && showPenaltySelection && (
+      {attempt && result && (
         <div className="space-y-4 mt-6">
           <div className="text-center">
             <p className="type-caption mb-3">Select penalty for this solve:</p>
           </div>
           <PenaltyButtons
             showPenaltyButtons
-            currentPenalty={currentPenalty}
-            onPenaltyChange={handlePenalty}
+            currentPenalty={attempt.penalty}
+            inspectionPenalty={attempt.inspectionPenalty}
+            resultText={result.display}
+            onPenaltyChange={(command) =>
+              setAttempt((prev) => (prev ? markPenalty(prev, command) : prev))
+            }
           />
 
           {/* Save */}

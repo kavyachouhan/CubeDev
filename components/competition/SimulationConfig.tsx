@@ -21,12 +21,14 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { WCA_CONFIG } from "@/lib/wca-config";
 import { getFromCache, saveToCache } from "@/lib/wca-cache";
-import { WCA_EVENTS, WCACompetition } from "./CompetitionBrowser";
+import type { WCACompetition } from "./CompetitionBrowser";
+import { getEvent } from "@/lib/cubing/events";
 import { useUser } from "@/components/UserProvider";
 import { SimulationConfigSkeleton } from "@/components/SkeletonLoaders";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Slider } from "@/components/ui/Field";
 import { BackLink } from "@/components/ui/PageHeader";
+import { defaultRoundCount } from "./constants";
 
 export interface AtmosphereSettings {
   crowdNoise: number; // 0-100
@@ -155,16 +157,7 @@ export default function SimulationConfig() {
           // For any events without WCIF data, use fallback
           eventIds.forEach((eventId) => {
             if (!rounds[eventId]) {
-              // Fallback: major events get 3 rounds, others get 2
-              const majorEvents = [
-                "333",
-                "222",
-                "444",
-                "333oh",
-                "pyram",
-                "skewb",
-              ];
-              rounds[eventId] = majorEvents.includes(eventId) ? 3 : 2;
+              rounds[eventId] = defaultRoundCount(eventId);
             }
           });
 
@@ -174,15 +167,7 @@ export default function SimulationConfig() {
           // Fallback if WCIF fetch fails
           const fallbackRounds: Record<string, number> = {};
           eventIds.forEach((eventId) => {
-            const majorEvents = [
-              "333",
-              "222",
-              "444",
-              "333oh",
-              "pyram",
-              "skewb",
-            ];
-            fallbackRounds[eventId] = majorEvents.includes(eventId) ? 3 : 2;
+            fallbackRounds[eventId] = defaultRoundCount(eventId);
           });
           setEventRounds(fallbackRounds);
         }
@@ -194,8 +179,7 @@ export default function SimulationConfig() {
         // Fallback if WCIF fetch fails
         const fallbackRounds: Record<string, number> = {};
         eventIds.forEach((eventId) => {
-          const majorEvents = ["333", "222", "444", "333oh", "pyram", "skewb"];
-          fallbackRounds[eventId] = majorEvents.includes(eventId) ? 3 : 2;
+          fallbackRounds[eventId] = defaultRoundCount(eventId);
         });
         setEventRounds(fallbackRounds);
       }
@@ -346,7 +330,7 @@ export default function SimulationConfig() {
 
           <div className="grid grid-cols-3 xs:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 gap-2 sm:gap-3">
             {competition.event_ids.map((eventId) => {
-              const event = WCA_EVENTS.find((e) => e.id === eventId);
+              const event = getEvent(eventId);
               const isSelected = selectedEvents.includes(eventId);
 
               return event ? (

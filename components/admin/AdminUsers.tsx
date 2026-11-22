@@ -49,6 +49,8 @@ import {
 import { Table } from "@/components/ui/Table";
 import { Checkbox, SearchInput } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { PaginationFooter } from "@/components/ui/Pagination";
+import { usePagination } from "@/components/ui/usePagination";
 import { AdminStatCard } from "./AdminStatCard";
 import { AdminCollapsibleCard } from "./AdminCollapsibleCard";
 import { useEffectiveTheme, useThemeColors } from "@/lib/hooks/useThemeColors";
@@ -448,6 +450,9 @@ function UserDetailsModal({
 
 // User Analytics Overview Component
 // Export helper function
+/** Rows per page in the admin user list (table and mobile cards alike). */
+const ADMIN_USERS_PER_PAGE = 25;
+
 function exportToCSV(data: Record<string, unknown>[], filename: string) {
   if (data.length === 0) return;
 
@@ -1155,6 +1160,14 @@ export default function AdminUsers() {
     searchQuery: searchQuery.trim() || undefined,
   });
 
+  // Export still covers every user; only the on-screen list is paged.
+  const usersPager = usePagination({
+    total: users?.length ?? 0,
+    pageSize: ADMIN_USERS_PER_PAGE,
+    resetKeys: [searchQuery, includeDeleted],
+  });
+  const pagedUsers = users ? usersPager.slice(users) : [];
+
   const formatDate = (ts: number) => {
     return new Date(ts).toLocaleDateString("en-US", {
       year: "numeric",
@@ -1281,7 +1294,7 @@ export default function AdminUsers() {
                   </Table.Row>
                 </Table.Head>
                 <Table.Body>
-                  {users.map((user) => (
+                  {pagedUsers.map((user) => (
                     <Table.Row
                       key={user._id}
                       className={`hover:bg-(--surface-elevated) transition-colors ${user.isDeleted ? "opacity-50" : ""}`}
@@ -1361,7 +1374,7 @@ export default function AdminUsers() {
 
             {/* Mobile Card List */}
             <div className="md:hidden space-y-3">
-              {users.map((user) => (
+              {pagedUsers.map((user) => (
                 <div
                   key={user._id}
                   className={`bg-(--surface-elevated) rounded-(--radius-control) p-3 border border-(--border) ${user.isDeleted ? "opacity-50" : ""}`}
@@ -1431,6 +1444,12 @@ export default function AdminUsers() {
                 </div>
               ))}
             </div>
+
+            <PaginationFooter
+              {...usersPager.footerProps}
+              total={users.length}
+              itemLabel={users.length === 1 ? "user" : "users"}
+            />
           </>
         )}
       </AdminCollapsibleCard>

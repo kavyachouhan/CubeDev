@@ -21,6 +21,7 @@ import { Field, Input, Textarea } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { SelectMenu } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
+import { officialEvents } from "@/lib/cubing/events";
 
 interface CoachVolunteerModalProps {
   isOpen: boolean;
@@ -51,25 +52,10 @@ interface FormData {
   socialLinks: SocialLinks;
 }
 
-const EVENTS = [
-  { value: "333", label: "3x3 Cube" },
-  { value: "222", label: "2x2 Cube" },
-  { value: "444", label: "4x4 Cube" },
-  { value: "555", label: "5x5 Cube" },
-  { value: "666", label: "6x6 Cube" },
-  { value: "777", label: "7x7 Cube" },
-  { value: "333bf", label: "3x3 Blindfolded" },
-  { value: "333oh", label: "3x3 One-Handed" },
-  { value: "333fm", label: "Fewest Moves" },
-  { value: "clock", label: "Clock" },
-  { value: "minx", label: "Megaminx" },
-  { value: "pyram", label: "Pyraminx" },
-  { value: "skewb", label: "Skewb" },
-  { value: "sq1", label: "Square-1" },
-  { value: "444bf", label: "4x4 Blindfolded" },
-  { value: "555bf", label: "5x5 Blindfolded" },
-  { value: "333mbf", label: "Multi-Blind" },
-];
+const EVENTS = officialEvents().map((event) => ({
+  value: event.id,
+  label: event.longName,
+}));
 
 const SKILL_LEVELS = [
   { value: "beginner", label: "Beginner (sub-60)" },

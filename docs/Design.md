@@ -237,7 +237,9 @@ than inline.
 
 `Field` (label, required marker, hint, error wired through `aria-describedby`
 and `aria-invalid`) wrapping `Input`, `Textarea`, `Select`, `SearchInput`,
-`Checkbox` or `Slider`. `Switch` / `SwitchRow` for on-off settings — never a
+`Checkbox` or `Slider`. `NumberStepper` for a bounded whole number (− / field
+/ +, arrow and PageUp/PageDown keys) — never `<Input type="number">`, whose
+native spinner cannot be styled. `Switch` / `SwitchRow` for on-off settings — never a
 `<div>` with a click handler. `SettingRow` and `OptionTiles` for settings
 screens.
 
@@ -247,6 +249,21 @@ screens.
 `Tabs` (underline, `role="tablist"`, scrolls rather than wraps on mobile) ·
 `SelectMenu` (rich single-select with optional search; becomes a sheet on
 mobile) · `Stepper` (wizard progress) · `Pagination`.
+
+Paginated lists always end in `PaginationFooter` ("Showing X–Y of Z" on the
+left, the pager on the right, stacked on phones) and, when the list is already
+in memory, take their page state from `usePagination` (clamps on shrink,
+resets on filter change). Server-paged lists pass the server's `page`, `total`
+and `totalPages` straight to the footer. Use bare `Pagination` only where a
+summary cannot fit. Infinite scroll (timer history) and fixed "recent N"
+widgets are not pagination and keep their own patterns.
+
+### Cube previews
+
+Every scramble preview and trainer visualizer floats its controls (3D/2D
+toggle, plus the eye-off hide button on scramble previews) in the top-right
+corner inside the cube box via `PreviewOverlayControls`. Never put them in a
+header or a row outside the box.
 
 ### Surfaces
 

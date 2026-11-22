@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import { normalizeEventId } from "@/lib/cubing/events";
+import { reviveSolve } from "@/lib/cubing/solve-io";
 
 export const useLocalStorageManager = (userId?: string) => {
   // Manage localStorage size to avoid exceeding browser limits
@@ -50,14 +52,16 @@ export const useLocalStorageManager = (userId?: string) => {
           const parsed = JSON.parse(cached);
           // Revive Date objects
           if (suffix === "history" && Array.isArray(parsed)) {
+            // Legacy event ids and null (JSON) DNF times are revived
             return parsed.map((record: any) => ({
-              ...record,
+              ...reviveSolve(record),
               timestamp: new Date(record.timestamp),
             })) as T;
           }
           if (suffix === "sessions" && Array.isArray(parsed)) {
             return parsed.map((session: any) => ({
               ...session,
+              event: normalizeEventId(session.event),
               createdAt: new Date(session.createdAt),
             })) as T;
           }

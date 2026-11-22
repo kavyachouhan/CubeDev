@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { WCACompetition } from "./CompetitionBrowser";
-import { RoundResult } from "./CompetitionDetail";
+import { RoundResult, solveFacts } from "./CompetitionDetail";
+import { formatResult, resolveResult } from "@/lib/cubing/penalty";
 import { useUser } from "@/components/UserProvider";
 import { useToast } from "@/components/ui/Toast";
 import ShareMenu from "./ShareMenu";
@@ -57,41 +58,17 @@ export default function WCAScorecard({
 
   const competitorInitials = getUserInitials(displayName);
 
-  // Format time for display
-  const formatTime = (ms: number): string => {
-    if (ms === Infinity || ms === 0 || isNaN(ms)) return "DNF";
-    const seconds = Math.floor(ms / 1000);
-    const centiseconds = Math.floor((ms % 1000) / 10);
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
+  const formatTime = (ms: number): string =>
+    ms === 0 || !isFinite(ms) || isNaN(ms) ? "DNF" : formatResult(ms);
 
-    if (minutes > 0) {
-      return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}.${centiseconds.toString().padStart(2, "0")}`;
-    }
-    return `${remainingSeconds}.${centiseconds.toString().padStart(2, "0")}`;
-  };
-
-  // Get display time with penalties - shows DNF(time) for DNF solves
+  // Display time with all penalties, written like a scorecard: DNF(time)
+  // for a DNF, "14.34+" when any +2 applies (inspection +2 and +2 is +4)
   const getDisplayTime = (solve: (typeof result.solves)[0]): string => {
-    if (solve.penalty === "DNF") {
-      // Show DNF with the actual time in parentheses
-      const timeStr = formatTime(solve.time);
-      return `DNF(${timeStr})`;
-    }
-
-    let time = solve.time;
-    let suffix = "";
-
-    if (solve.penalty === "+2") {
-      time += 2000;
-      suffix = "+";
-    }
-    if (solve.inspectionViolation === "+2") {
-      time += 2000;
-      suffix = "+";
-    }
-
-    return formatTime(time) + suffix;
+    const resolved = resolveResult(solveFacts(solve));
+    if (resolved.isDnf) return `DNF(${formatTime(solve.time)})`;
+    return resolved.plusTwoMs > 0
+      ? `${formatTime(resolved.finalMs)}+`
+      : formatTime(solve.time);
   };
 
   // Handle download as image using modern-screenshot
@@ -281,10 +258,9 @@ export default function WCAScorecard({
               <div className="p-2 sm:p-3 border-r border-(--border) bg-(--surface) flex items-center justify-center">
                 <span
                   className={`font-mono text-lg sm:text-xl font-semibold ${
-                    solve.penalty === "DNF"
+                    resolveResult(solveFacts(solve)).isDnf
                       ? "text-(--error)"
-                      : solve.penalty === "+2" ||
-                          solve.inspectionViolation === "+2"
+                      : resolveResult(solveFacts(solve)).plusTwoMs > 0
                         ? "text-(--warning)"
                         : "text-(--primary)"
                   }`}

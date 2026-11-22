@@ -59,7 +59,8 @@ export default function PhaseAverages({ solves }: PhaseAveragesProps) {
       if (!solve.splits || !solve.splitMethod || solve.splits.length === 0)
         return;
 
-      const phaseTimes = calculatePhaseTimes(solve.splits, solve.finalTime);
+      // Raw time: a penalty is not part of the last phase
+      const phaseTimes = calculatePhaseTimes(solve.splits, solve.time);
 
       if (!methodStats.has(solve.splitMethod)) {
         methodStats.set(solve.splitMethod, new Map());

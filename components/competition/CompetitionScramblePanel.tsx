@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { LoadingState, Spinner } from "@/components/ui/Spinner";
+import { splitScrambles } from "@/lib/cubing/scramble";
 
 // Dynamically import ScramblePreview for 3D visualization
 const ScramblePreview = dynamic(
@@ -45,9 +46,18 @@ export default function CompetitionScramblePanel({
           {isLoading ? (
             <LoadingState label="Generating scramble…" className="py-4" />
           ) : (
-            <div className="font-mono text-base sm:text-lg text-(--text-primary) wrap-break-word text-center leading-relaxed">
-              {scramble}
-            </div>
+            splitScrambles(scramble).length > 1 ? (
+              // Multi-Blind: one scramble per cube
+              <ol className="font-mono text-sm sm:text-base text-(--text-primary) wrap-break-word leading-relaxed space-y-1 list-decimal list-inside">
+                {splitScrambles(scramble).map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ol>
+            ) : (
+              <div className="font-mono text-base sm:text-lg text-(--text-primary) wrap-break-word text-center leading-relaxed">
+                {scramble}
+              </div>
+            )
           )}
         </div>
       </div>

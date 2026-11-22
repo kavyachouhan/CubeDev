@@ -7,6 +7,7 @@ import { CardIcon } from "@/components/ui/Card";
 import { EventIcon } from "@/components/ui/EventIcon";
 import VirtualCompetitionList from "../VirtualCompetitionList";
 import { CompetitionListSkeleton, HeatmapSkeleton } from "../SkeletonLoaders";
+import { getEventName } from "@/lib/cubing/events";
 
 interface WCAPersonalRecord {
   event_id: string;
@@ -73,25 +74,6 @@ interface CompetitionHeatmapData {
   formattedDate: string;
 }
 
-const EVENT_NAMES = {
-  "333": "3×3×3 Cube",
-  "222": "2×2×2 Cube",
-  "444": "4×4×4 Cube",
-  "555": "5×5×5 Cube",
-  "666": "6×6×6 Cube",
-  "777": "7×7×7 Cube",
-  "333bf": "3×3×3 Blindfolded",
-  "333fm": "3×3×3 Fewest Moves",
-  "333oh": "3×3×3 One-Handed",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  "444bf": "4×4×4 Blindfolded",
-  "555bf": "5×5×5 Blindfolded",
-  "333mbf": "3×3×3 Multi-Blind",
-};
 
 const MONTHS = [
   "Jan",
@@ -621,9 +603,7 @@ export default function WCAStats({
                       <span className="flex items-center gap-2 min-w-0">
                         <EventIcon size="sm" eventId={record.event_id} />
                         <span className="truncate text-(--text-primary)">
-                          {EVENT_NAMES[
-                            record.event_id as keyof typeof EVENT_NAMES
-                          ] || record.event_id}
+                          {getEventName(record.event_id, "long")}
                         </span>
                       </span>
                     </td>
@@ -670,9 +650,7 @@ export default function WCAStats({
                 <div className="flex items-center gap-2 mb-3 min-w-0">
                   <EventIcon size="sm" eventId={record.event_id} />
                   <span className="type-label truncate">
-                    {EVENT_NAMES[
-                      record.event_id as keyof typeof EVENT_NAMES
-                    ] || record.event_id}
+                    {getEventName(record.event_id, "long")}
                   </span>
                 </div>
 

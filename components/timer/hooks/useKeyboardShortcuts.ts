@@ -1,39 +1,16 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 
-// Shortcut action types
-export type ShortcutAction =
-  | "scramble_222"
-  | "scramble_333"
-  | "scramble_444"
-  | "scramble_555"
-  | "scramble_666"
-  | "scramble_777"
-  | "scramble_sq1"
-  | "scramble_pyram"
-  | "scramble_minx"
-  | "scramble_clock"
-  | "scramble_skewb"
-  | "toggle_manual_timer"
-  | "clear_session"
-  | "delete_last_solve"
-  | "next_session"
-  | "prev_session"
-  | "next_scramble"
-  | "prev_scramble"
-  | "mark_dnf"
-  | "mark_plus2"
-  | "mark_ok";
+import { isTypingTarget } from "@/lib/dom/is-typing-target";
+import {
+  OPEN_LAYER_SELECTOR,
+  SHORTCUT_EVENTS,
+  findMatchingShortcut,
+  mergeStoredShortcuts,
+  type ShortcutAction,
+  type ShortcutConfig,
+} from "@/lib/timer-shortcuts";
 
-// Shortcut configuration interface
-export interface ShortcutConfig {
-  key: string;
-  ctrl: boolean;
-  alt: boolean;
-  shift: boolean;
-  action: ShortcutAction;
-  label: string;
-  description: string;
-}
+export type { ShortcutAction, ShortcutConfig };
 
 // Default shortcuts based on csTimer
 export const DEFAULT_SHORTCUTS: ShortcutConfig[] = [
@@ -392,11 +369,7 @@ export function useKeyboardShortcuts(
       if (stored) {
         const parsed = JSON.parse(stored) as ShortcutConfig[];
         // Merge with defaults to handle new shortcuts
-        const merged = DEFAULT_SHORTCUTS.map((defaultShortcut) => {
-          const custom = parsed.find((s) => s.action === defaultShortcut.action);
-          return custom ? { ...defaultShortcut, ...custom } : defaultShortcut;
-        });
-        setShortcuts(merged);
+        setShortcuts(mergeStoredShortcuts(DEFAULT_SHORTCUTS, parsed));
       }
     } catch (error) {
       console.error("Failed to load keyboard shortcuts:", error);
@@ -463,26 +436,12 @@ export function useKeyboardShortcuts(
     [updateShortcut]
   );
 
-  // Map action to event code
-  const actionToEvent: Record<string, string> = {
-    scramble_222: "222",
-    scramble_333: "333",
-    scramble_444: "444",
-    scramble_555: "555",
-    scramble_666: "666",
-    scramble_777: "777",
-    scramble_sq1: "sq1",
-    scramble_pyram: "pyram",
-    scramble_minx: "minx",
-    scramble_clock: "clock",
-    scramble_skewb: "skewb",
-  };
-
   // Execute shortcut action
   const executeAction = useCallback((action: ShortcutAction) => {
     // Event changes
-    if (action in actionToEvent) {
-      onEventChangeRef.current?.(actionToEvent[action]);
+    const event = SHORTCUT_EVENTS[action];
+    if (event) {
+      onEventChangeRef.current?.(event);
       return;
     }
 
@@ -531,36 +490,18 @@ export function useKeyboardShortcuts(
       // Don't intercept when timer is running (let timer handle its own keys)
       if (timerRunningRef.current) return;
 
-      // Don't intercept when typing in inputs, textareas, or contenteditable
+      // Don't intercept when typing (inputs, textareas, selects, contenteditable)
+      if (isTypingTarget(e)) return;
+
+      // Don't intercept while a dialog, alert dialog or menu is open
+      if (document.querySelector(OPEN_LAYER_SELECTOR) !== null) return;
+
+      // Don't intercept inside a listbox
       const target = e.target as HTMLElement;
-      if (
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.isContentEditable
-      ) {
-        return;
-      }
-
-      // Don't intercept when a modal/dialog is open
-      const hasOpenDialog = document.querySelector('[role="dialog"]') !== null;
-      const hasOpenModal = document.querySelector('.modal-open, [data-modal-open="true"]') !== null;
-      if (hasOpenDialog || hasOpenModal) {
-        return;
-      }
-
-      // Don't intercept if user is in a select/dropdown
-      if (target.tagName === "SELECT" || target.closest('[role="listbox"]')) {
-        return;
-      }
+      if (target.closest?.('[role="listbox"]')) return;
 
       // Find matching shortcut
-      const matchingShortcut = shortcuts.find(
-        (s) =>
-          s.key.toLowerCase() === e.key.toLowerCase() &&
-          s.ctrl === (e.ctrlKey || e.metaKey) &&
-          s.alt === e.altKey &&
-          s.shift === e.shiftKey
-      );
+      const matchingShortcut = findMatchingShortcut(shortcuts, e);
 
       if (matchingShortcut) {
         // Check if the corresponding handler exists

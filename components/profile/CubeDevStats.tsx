@@ -23,28 +23,13 @@ import SolveHeatmap from "../stats/SolveHeatmap";
 import { EventStatsSkeleton, PlatformStatsSkeleton } from "../SkeletonLoaders";
 import { useUser } from "@/components/UserProvider";
 import { formatTime as formatMs } from "@/lib/stats-utils";
+import { getEventName } from "@/lib/cubing/events";
 
 interface CubeDevStatsProps {
   wcaId: string;
   cubeDevUserId?: string;
 }
 
-const EVENT_NAMES = {
-  "333": "3×3",
-  "222": "2×2",
-  "444": "4×4",
-  "555": "5×5",
-  "666": "6×6",
-  "777": "7×7",
-  "333bf": "3×3 BLD",
-  "333fm": "3×3 FM",
-  "333oh": "3×3 OH",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-};
 
 export default function CubeDevStats({
   wcaId,
@@ -300,7 +285,7 @@ export default function CubeDevStats({
                 options={attemptedEvents.map((event) => ({
                   value: event,
                   label:
-                    EVENT_NAMES[event as keyof typeof EVENT_NAMES] || event,
+                    getEventName(event),
                 }))}
               />
             </div>
@@ -511,16 +496,12 @@ export default function CubeDevStats({
                                   Incomplete
                                 </span>{" "}
                                 •{" "}
-                                {EVENT_NAMES[
-                                  participation.event as keyof typeof EVENT_NAMES
-                                ] || participation.event}
+                                {getEventName(participation.event)}
                               </>
                             ) : (
                               <>
                                 Rank #{participation.finalRank || "TBD"} •{" "}
-                                {EVENT_NAMES[
-                                  participation.event as keyof typeof EVENT_NAMES
-                                ] || participation.event}
+                                {getEventName(participation.event)}
                               </>
                             )}
                           </div>

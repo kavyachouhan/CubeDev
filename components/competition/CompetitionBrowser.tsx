@@ -35,32 +35,16 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { Field, SearchInput } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
+import { PaginationFooter } from "@/components/ui/Pagination";
+import { usePagination } from "@/components/ui/usePagination";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tabs } from "@/components/ui/Tabs";
 import CompetitionWalkthrough from "./CompetitionWalkthrough";
 import { useTheme } from "@/lib/theme-context";
+import { getEvent, officialEvents } from "@/lib/cubing/events";
 
-// WCA Events with icons
-export const WCA_EVENTS = [
-  { id: "333", name: "3x3x3", icon: "/cube-icons/333.svg" },
-  { id: "222", name: "2x2x2", icon: "/cube-icons/222.svg" },
-  { id: "444", name: "4x4x4", icon: "/cube-icons/444.svg" },
-  { id: "555", name: "5x5x5", icon: "/cube-icons/555.svg" },
-  { id: "666", name: "6x6x6", icon: "/cube-icons/666.svg" },
-  { id: "777", name: "7x7x7", icon: "/cube-icons/777.svg" },
-  { id: "333bf", name: "3x3 BLD", icon: "/cube-icons/333bf.svg" },
-  { id: "333fm", name: "FMC", icon: "/cube-icons/333fm.svg" },
-  { id: "333oh", name: "3x3 OH", icon: "/cube-icons/333oh.svg" },
-  { id: "clock", name: "Clock", icon: "/cube-icons/clock.svg" },
-  { id: "minx", name: "Megaminx", icon: "/cube-icons/minx.svg" },
-  { id: "pyram", name: "Pyraminx", icon: "/cube-icons/pyram.svg" },
-  { id: "skewb", name: "Skewb", icon: "/cube-icons/skewb.svg" },
-  { id: "sq1", name: "Square-1", icon: "/cube-icons/sq1.svg" },
-  { id: "444bf", name: "4x4 BLD", icon: "/cube-icons/444bf.svg" },
-  { id: "555bf", name: "5x5 BLD", icon: "/cube-icons/555bf.svg" },
-  { id: "333mbf", name: "MBLD", icon: "/cube-icons/333mbf.svg" },
-];
+/** Competitions per page in the browser list. */
+const COMPETITIONS_PER_PAGE = 15;
 
 export interface WCACompetition {
   id: string;
@@ -153,9 +137,6 @@ export default function CompetitionBrowser() {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("upcoming");
   const [showFilters, setShowFilters] = useState(true);
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 15;
 
   // Fetch competitions with caching
   const fetchCompetitions = useCallback(
@@ -333,15 +314,16 @@ export default function CompetitionBrowser() {
     });
 
     setFilteredCompetitions(filtered);
-    setCurrentPage(1);
   }, [competitions, searchQuery, selectedEvents, timeFilter]);
 
-  const paginatedCompetitions = filteredCompetitions.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage,
-  );
-
-  const totalPages = Math.ceil(filteredCompetitions.length / itemsPerPage);
+  // A filter change goes back to page 1; a background cache refresh keeps
+  // the user's page (clamped by the hook if the list shrank).
+  const pager = usePagination({
+    total: filteredCompetitions.length,
+    pageSize: COMPETITIONS_PER_PAGE,
+    resetKeys: [searchQuery, selectedEvents, timeFilter],
+  });
+  const paginatedCompetitions = pager.slice(filteredCompetitions);
   const isDarkTheme = effectiveTheme === "dark";
 
   const toggleEvent = (eventId: string) => {
@@ -435,7 +417,7 @@ export default function CompetitionBrowser() {
                       )}
                     </div>
                     <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                      {WCA_EVENTS.map((event) => (
+                      {officialEvents().map((event) => (
                         <button
                           key={event.id}
                           onClick={() => toggleEvent(event.id)}
@@ -523,11 +505,6 @@ export default function CompetitionBrowser() {
                   </span>
                 )}
               </span>
-              {totalPages > 1 && (
-                <span>
-                  Page {currentPage}/{totalPages}
-                </span>
-              )}
             </div>
 
             {/* Competition List */}
@@ -600,9 +577,7 @@ export default function CompetitionBrowser() {
 
                         <div className="flex flex-wrap gap-1.5 border-t border-(--border) pt-3 sm:gap-2 sm:pt-4">
                           {comp.event_ids.slice(0, 12).map((eventId) => {
-                            const event = WCA_EVENTS.find(
-                              (e) => e.id === eventId,
-                            );
+                            const event = getEvent(eventId,);
                             return event ? (
                               <div
                                 key={eventId}
@@ -636,12 +611,17 @@ export default function CompetitionBrowser() {
               </div>
             )}
 
-            {/* Pagination */}
-            <Pagination
-              page={currentPage}
-              totalPages={totalPages}
-              onChange={setCurrentPage}
-            />
+            {!isLoading && !error && filteredCompetitions.length > 0 && (
+              <PaginationFooter
+                {...pager.footerProps}
+                total={filteredCompetitions.length}
+                itemLabel={
+                  filteredCompetitions.length === 1
+                    ? "competition"
+                    : "competitions"
+                }
+              />
+            )}
           </>
         )}
       </div>

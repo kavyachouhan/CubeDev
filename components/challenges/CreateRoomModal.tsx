@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Check, Clock12, Clock5 } from "lucide-react";
-import { scrambleGenerator } from "@/components/timer/ScrambleGenerator";
 import { useUser } from "@/components/UserProvider";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -16,30 +15,19 @@ import { SelectMenu } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
 import { OptionTiles } from "@/components/ui/OptionTiles";
 import { SwitchRow } from "@/components/ui/Switch";
-import { getTimerEvent } from "@/lib/timer-events";
+import { EVENTS, getEventName } from "@/lib/cubing/events";
+import { generateScrambles } from "@/lib/cubing/scramble";
 import RoomShareMenu from "./RoomShareMenu";
 
 interface CreateRoomModalProps {
   onClose: () => void;
 }
 
-const EVENTS = [
-  { id: "333", name: "3x3" },
-  { id: "222", name: "2x2" },
-  { id: "444", name: "4x4" },
-  { id: "555", name: "5x5" },
-  { id: "666", name: "6x6" },
-  { id: "777", name: "7x7" },
-  { id: "333oh", name: "3x3 OH" },
-  { id: "333bf", name: "3x3 BLD" },
-  { id: "pyram", name: "Pyraminx" },
-  { id: "minx", name: "Megaminx" },
-  { id: "skewb", name: "Skewb" },
-  { id: "sq1", name: "Square-1" },
-  { id: "clock", name: "Clock" },
-];
-
-const eventIcon = (id: string) => `/cube-icons/${id}.svg`;
+/**
+ * Rooms time single solves, so they offer every timed event. Fewest Moves
+ * and Multi-Blind are scored differently and are not offered.
+ */
+const ROOM_EVENTS = EVENTS.filter((event) => event.result === "time");
 
 export default function CreateRoomModal({ onClose }: CreateRoomModalProps) {
   const [formData, setFormData] = useState({
@@ -72,10 +60,7 @@ export default function CreateRoomModal({ onClose }: CreateRoomModalProps) {
 
     try {
       const scrambleCount = formData.format === "ao5" ? 5 : 12;
-      const scrambles: string[] = [];
-      for (let i = 0; i < scrambleCount; i++) {
-        scrambles.push(await scrambleGenerator.generateScramble(formData.event));
-      }
+      const scrambles = await generateScrambles(formData.event, scrambleCount);
 
       const result = await createRoom({
         userId: user.convexId,
@@ -129,7 +114,7 @@ export default function CreateRoomModal({ onClose }: CreateRoomModalProps) {
           <RoomShareMenu
             roomId={roomCreated.roomId}
             roomName={roomCreated.name}
-            eventName={getTimerEvent(roomCreated.event).name}
+            eventName={getEventName(roomCreated.event)}
             format={roomCreated.format}
           />
           <Button onClick={goToRoom} data-autofocus>
@@ -167,10 +152,10 @@ export default function CreateRoomModal({ onClose }: CreateRoomModalProps) {
               searchable
               value={formData.event}
               onChange={(event) => setFormData({ ...formData, event })}
-              options={EVENTS.map((event) => ({
+              options={ROOM_EVENTS.map((event) => ({
                 value: event.id,
                 label: event.name,
-                icon: <EventIcon eventId={event.id} size="sm" src={eventIcon(event.id)} alt={event.name} />,
+                icon: <EventIcon eventId={event.id} size="sm" alt={event.name} />,
               }))}
             />
           </Field>

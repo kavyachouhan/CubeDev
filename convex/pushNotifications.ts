@@ -3,6 +3,7 @@ import { query, mutation, action, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireMatchingUser } from "./auth";
 import { convexConfig } from "./config";
+import { isDnfSolve } from "../lib/cubing/penalty";
 
 const GOAL_TIMES: Record<string, number> = {
   "sub-60": 60000,
@@ -665,7 +666,7 @@ export const getWeeklyCoachSummaryData = internalMutation({
       .take(1500);
 
     const recent3x3Solves = recentSolves.filter(
-      (s) => s.event === "333" && isFinite(s.finalTime) && s.penalty !== "DNF",
+      (s) => s.event === "333" && isFinite(s.finalTime) && !isDnfSolve(s),
     );
 
     const sessionSolveMap = new Map<string, typeof recent3x3Solves>();

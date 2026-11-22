@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Eye, Clock, Search, Check, X, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/Field";
 import CubeVisualizer3D from "./CubeVisualizer3D";
+import { formatResult } from "@/lib/cubing/penalty";
 
 interface BlindRecognitionCardProps {
   caseName: string;
@@ -312,7 +313,7 @@ export default function BlindRecognitionCard({
                   </h3>
                   {recognitionTime && (
                     <p className="text-sm text-(--text-muted) mt-2">
-                      Recognition time: {(recognitionTime / 1000).toFixed(2)}s
+                      Recognition time: {formatResult(recognitionTime)}s
                     </p>
                   )}
                 </div>

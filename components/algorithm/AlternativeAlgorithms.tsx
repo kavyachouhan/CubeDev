@@ -5,19 +5,9 @@ import { CheckCircle2, TrendingUp, Users, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import CubeVisualizer3D from "./CubeVisualizer3D";
+import type { PuzzleID } from "@/lib/cubing/events";
 
-type PuzzleType =
-  | "3x3x3"
-  | "2x2x2"
-  | "4x4x4"
-  | "5x5x5"
-  | "6x6x6"
-  | "7x7x7"
-  | "pyraminx"
-  | "megaminx"
-  | "skewb"
-  | "square1"
-  | "clock";
+type PuzzleType = PuzzleID;
 
 interface Algorithm {
   _id: string;
