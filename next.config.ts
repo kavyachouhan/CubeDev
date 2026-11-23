@@ -136,7 +136,24 @@ const nextConfig: NextConfig = {
         source: "/contribute",
         destination: "/cube-lab/coach/contribute",
         permanent: true,
-      }
+      },
+      // The old single-page WCA Stats tabs moved to their own WCA Tools pages.
+      ...[
+        ["birthdays", "wca-birthday"],
+        ["kinch", "kinch"],
+        ["sum-of-ranks", "sum-of-ranks"],
+        ["record-streak", "record-streak"],
+      ].map(([tab, slug]) => ({
+        source: "/wca-stats",
+        has: [{ type: "query" as const, key: "tab", value: tab }],
+        destination: `/wca-tools/${slug}`,
+        permanent: true,
+      })),
+      {
+        source: "/wca-stats",
+        destination: "/wca-tools",
+        permanent: true,
+      },
     ];
   },
 };

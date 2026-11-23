@@ -33,7 +33,7 @@ Sign-in is **WCA OAuth only**. Every authenticated user therefore has (or create
 | Landing | `/` | Marketing page: hero timer, feature showcase, testimonials, value props, CTA |
 | Cuber directory | `/cuber` | Browse and search platform users |
 | Public profile | `/cuber/[wcaId]` | A cuber's WCA stats, CubeDev stats, and training activity. Resolves **either** a WCA ID or a CubeDev ID |
-| WCA stats explorer | `/wca-stats` | Records and rankings browser backed by WCA data |
+| WCA Tools | `/wca-tools` | Public competition toolkit (average & target calculator, Kinch, Sum of Ranks, comparison, WCA birthday, record streak). See [WcaTools.md](WcaTools.md) |
 | Help center | `/help`, `/help/[categorySlug]/[articleSlug]` | Convex-backed FAQ/articles, admin-editable |
 | Legal & info | `/about`, `/contact`, `/credits`, `/privacy`, `/terms` | Static pages; `/contact` writes to Convex and triggers an email |
 

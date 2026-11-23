@@ -112,7 +112,7 @@ Before writing anything new, look for it. In order:
 
 1. The domain folder — `components/<domain>/` and its `index.ts`.
 2. `globals.css` utility classes — `.timer-card`, `.btn-primary`, `.btn-secondary`, `.container-responsive`, `.stats-grid`, `.skeleton-box`, `.font-statement`. Most "primitives" here are classes, not components.
-3. [lib/](../lib/) — `stats-utils.ts`, `date-utils.ts`, `identifier-utils.ts`, `notation-utils.ts`, `phase-splits.ts`, `wca-stats-utils.ts`, the `*-cache.ts` modules.
+3. [lib/](../lib/) — `stats-utils.ts`, `date-utils.ts`, `identifier-utils.ts`, `notation-utils.ts`, `phase-splits.ts`, `wca-tools/` (WCA Tools calculations, see [WcaTools.md](WcaTools.md)), the `*-cache.ts` modules.
 4. [components/timer/hooks/](../components/timer/hooks/) — `useTimerState`, `useSessionState`, `useSolveOperations`, `useDatabaseSync`, `useKeyboardShortcuts`, `usePersonalBestDetector` and friends. Anything timer-adjacent probably already has a hook.
 5. Convex — the query you want likely already exists in `users.ts`, `algorithms.ts`, or `coach.ts`.
 

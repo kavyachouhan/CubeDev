@@ -618,7 +618,7 @@ function SendChallengeNotificationModal({
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setNotificationType("single")}
-                className={`flex-1 min-w-[100px] px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
+                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
                   notificationType === "single"
                     ? "bg-(--primary) text-(--on-primary)"
                     : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
@@ -628,7 +628,7 @@ function SendChallengeNotificationModal({
               </button>
               <button
                 onClick={() => setNotificationType("challenge-users")}
-                className={`flex-1 min-w-[100px] px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
+                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
                   notificationType === "challenge-users"
                     ? "bg-(--primary) text-(--on-primary)"
                     : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
@@ -638,7 +638,7 @@ function SendChallengeNotificationModal({
               </button>
               <button
                 onClick={() => setNotificationType("broadcast")}
-                className={`flex-1 min-w-[100px] px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
+                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
                   notificationType === "broadcast"
                     ? "bg-(--primary) text-(--on-primary)"
                     : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"

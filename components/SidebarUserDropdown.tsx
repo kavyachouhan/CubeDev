@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  Calculator,
   ChevronDown,
   ChevronUp,
   HelpCircle,
@@ -49,6 +50,7 @@ export default function SidebarUserDropdown({
         ]
       : []),
     { label: "Cubers", icon: <Users />, onSelect: () => router.push("/cuber") },
+    { label: "WCA Tools", icon: <Calculator />, onSelect: () => router.push("/wca-tools") },
     { type: "separator" },
     { label: "Settings", icon: <Settings />, onSelect: () => router.push("/me") },
     { label: "Help center", icon: <HelpCircle />, onSelect: () => router.push("/help") },

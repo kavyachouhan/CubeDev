@@ -1395,7 +1395,7 @@ export default function AdminCompetitions() {
               ))}
             </div>
           ) : userActivity.length > 0 ? (
-            <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            <div className="space-y-3 max-h-100 overflow-y-auto">
               {userActivity.slice(0, 10).map((user) => (
                 <UserActivityItem key={user.userId} user={user} />
               ))}
@@ -1423,7 +1423,7 @@ export default function AdminCompetitions() {
               ))}
             </div>
           ) : recentSimulations.length > 0 ? (
-            <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            <div className="space-y-3 max-h-100 overflow-y-auto">
               {recentSimulations.slice(0, 10).map((sim) => (
                 <RecentSimulationItem key={sim.id} simulation={sim} />
               ))}

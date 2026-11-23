@@ -1,4 +1,16 @@
-import { ExternalLink, Heart, Code, Box, Grid3x3, Volume2, Lock } from "lucide-react";
+import {
+  BookOpen,
+  Box,
+  Code,
+  Database,
+  ExternalLink,
+  Grid3x3,
+  Heart,
+  Lock,
+  Scale,
+  Trophy,
+  Volume2,
+} from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ButtonLink } from "@/components/ui/Button";
@@ -74,6 +86,93 @@ export default function CreditsPage() {
     },
   ];
 
+  // Data and methods behind the WCA Tools (/wca-tools).
+  const wcaToolsCredits: CreditItem[] = [
+    {
+      name: "WCA API and results export",
+      description:
+        "Official World Cube Association data: personal records, rankings, records, competitions and results",
+      maintainer: "World Cube Association",
+      website: "https://www.worldcubeassociation.org/export/results",
+      usage: "All WCA Tools lookups, and how results are encoded and formatted",
+      icon: <Database />,
+    },
+    {
+      name: "WCA Regulations",
+      description:
+        "The official rules of WCA competitions, including how attempts are truncated and averages are rounded",
+      maintainer: "World Cube Association",
+      website: "https://www.worldcubeassociation.org/regulations/",
+      usage: "Average & Target Calculator rules (article 9f)",
+      icon: <Scale />,
+    },
+    {
+      name: "Unofficial WCA REST API",
+      description:
+        "Static JSON rankings rebuilt daily from the official WCA results export",
+      maintainer: "robiningelbrecht on GitHub",
+      website: "https://github.com/robiningelbrecht/wca-rest-api",
+      usage: "Number of people ranked per event, for Sum of Ranks",
+      icon: <Code />,
+    },
+    {
+      name: "KinchRanks",
+      description:
+        "The all-round ranking system that scores each event against the record",
+      maintainer: "kinch2002 on Speedsolving.com",
+      website: "https://www.speedsolving.com/threads/all-round-rankings-kinchranks.53353/",
+      usage: "Kinch Rank method",
+      icon: <Trophy />,
+    },
+    {
+      name: "cubingapp",
+      description:
+        "Open-source speedcubing tools, used as the reference implementation for several calculations",
+      maintainer: "spencerchubb on GitHub",
+      website: "https://github.com/spencerchubb/cubingapp",
+      usage: "Reference for Kinch, Sum of Ranks and Record Streak",
+      icon: <BookOpen />,
+    },
+  ];
+
+  const renderCredits = (items: CreditItem[]) => (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {items.map((credit) => (
+        <Card
+          key={credit.name}
+          className="flex flex-col gap-3 hover:border-(--primary)/30 transition-colors"
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <CardIcon>{credit.icon}</CardIcon>
+            <div className="min-w-0">
+              <h3 className="type-card-title wrap-break-word">{credit.name}</h3>
+              <p className="type-caption">{credit.maintainer}</p>
+            </div>
+          </div>
+
+          <p className="type-body">{credit.description}</p>
+
+          <div className="rounded-(--radius-panel) border border-(--border) bg-(--surface-elevated) p-3">
+            <p className="type-overline">Used for</p>
+            <p className="type-caption mt-0.5">{credit.usage}</p>
+          </div>
+
+          <ButtonLink
+            size="sm"
+            variant="secondary"
+            href={credit.website}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start mt-auto"
+            iconRight={<ExternalLink className="w-4 h-4" />}
+          >
+            Visit Project
+          </ButtonLink>
+        </Card>
+      ))}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-(--background)">
       <Header />
@@ -94,43 +193,18 @@ export default function CreditsPage() {
         <div className="space-y-4 mb-10 sm:mb-16">
           <h2 className="type-section-title">Core Dependencies</h2>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {credits.map((credit) => (
-              <Card
-                key={credit.name}
-                className="flex flex-col gap-3 hover:border-(--primary)/30 transition-colors"
-              >
-                <div className="flex items-start gap-3 min-w-0">
-                  <CardIcon>{credit.icon}</CardIcon>
-                  <div className="min-w-0">
-                    <h3 className="type-card-title wrap-break-word">
-                      {credit.name}
-                    </h3>
-                    <p className="type-caption">{credit.maintainer}</p>
-                  </div>
-                </div>
+          {renderCredits(credits)}
+        </div>
 
-                <p className="type-body">{credit.description}</p>
-
-                <div className="rounded-(--radius-panel) border border-(--border) bg-(--surface-elevated) p-3">
-                  <p className="type-overline">Used for</p>
-                  <p className="type-caption mt-0.5">{credit.usage}</p>
-                </div>
-
-                <ButtonLink
-                  size="sm"
-                  variant="secondary"
-                  href={credit.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="self-start mt-auto"
-                  iconRight={<ExternalLink className="w-4 h-4" />}
-                >
-                  Visit Project
-                </ButtonLink>
-              </Card>
-            ))}
+        {/* WCA Tools */}
+        <div id="wca-tools" className="space-y-4 mb-10 sm:mb-16 scroll-mt-24">
+          <div>
+            <h2 className="type-section-title">WCA Tools Data and Methods</h2>
+            <p className="type-caption mt-0.5">
+              Where the WCA Tools get their data, and the references behind each calculation.
+            </p>
           </div>
+          {renderCredits(wcaToolsCredits)}
         </div>
 
         {/* Special Thanks */}

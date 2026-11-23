@@ -1,4 +1,5 @@
 import { MetadataRoute } from "next";
+import { TOOLS, toolHref } from "@/lib/wca-tools/registry";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://cubedev.xyz";
@@ -122,14 +123,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  // WCA Stats pages
-  const wcaStatsPages = [
+  // WCA Tools hub and every tool in the registry
+  const wcaToolsPages = [
     {
-      url: `${baseUrl}/wca-stats`,
+      url: `${baseUrl}/wca-tools`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.8,
     },
+    ...TOOLS.map((tool) => ({
+      url: `${baseUrl}${toolHref(tool.slug)}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
   ];
 
   // Coach pages
@@ -158,7 +165,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...algorithmTrainerPages,
     ...coachPages,
     ...cuberPages,
-    ...wcaStatsPages,
+    ...wcaToolsPages,
     ...helpPages,
   ];
 }

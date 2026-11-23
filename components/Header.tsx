@@ -57,7 +57,7 @@ export default function Header() {
   const navItems = [
     { name: "Home", href: "/" },
     { name: "Cubers", href: "/cuber" },
-    // { name: "WCA Stats", href: "/wca-stats" },
+    { name: "WCA Tools", href: "/wca-tools" },
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
   ];
