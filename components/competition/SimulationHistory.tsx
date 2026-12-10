@@ -18,10 +18,11 @@ import { ButtonLink } from "@/components/ui/Button";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
-import { WCA_EVENTS } from "./CompetitionBrowser";
+import { getEvent } from "@/lib/cubing/events";
 import { formatTime } from "@/lib/stats-utils";
 import { SimulationHistorySkeleton } from "@/components/SkeletonLoaders";
 import { useTheme } from "@/lib/theme-context";
+import { defaultRoundCount } from "./constants";
 
 // Helper to get max rounds for an event, with fallback for older simulations
 const getMaxRoundsWithFallback = (
@@ -36,8 +37,7 @@ const getMaxRoundsWithFallback = (
     }
   }
   // Fallback for older simulations without eventRounds data
-  const majorEvents = ["333", "222", "444", "333oh", "pyram", "skewb"];
-  return majorEvents.includes(eventId) ? 3 : 2;
+  return defaultRoundCount(eventId);
 };
 
 // Calculate total rounds for a simulation using stored eventRounds or fallback
@@ -281,7 +281,7 @@ export default function SimulationHistory({
                   {(sim.selectedEvents as string[])
                     .slice(0, 6)
                     .map((eventId: string) => {
-                      const event = WCA_EVENTS.find((e) => e.id === eventId);
+                      const event = getEvent(eventId);
                       const isCompleted =
                         sim.completedEvents?.includes(eventId);
                       return event ? (

@@ -4,6 +4,7 @@ import { Box } from "lucide-react";
 import { cx } from "@/lib/cx";
 import { IconButton } from "@/components/ui/IconButton";
 import {
+  MbldCubeCounter,
   ScrambleBody,
   ScrambleNavActions,
   type ScrambleController,
@@ -17,6 +18,8 @@ interface CompactScrambleBarProps {
   onOpenPreview: () => void;
   disabled?: boolean;
   className?: string;
+  /** Multi-Blind cube counter; omit for other events. */
+  mbld?: { cubes: number; onCubesChange: (cubes: number) => void };
 }
 
 /**
@@ -27,9 +30,12 @@ interface CompactScrambleBarProps {
  * forces an extra wrap on every 4x4 and above.
  *
  * Moves stay individually tappable for the partial preview, so the preview
- * button is separate rather than making the whole panel a tap target. Long
- * scrambles (7x7, Megaminx) scroll inside the panel so the timer keeps its
- * height.
+ * button is separate rather than making the whole panel a tap target.
+ *
+ * Long scrambles (7x7, Megaminx, a Multi-Blind set) scroll inside the panel,
+ * which is capped at a share of the viewport, so the timer keeps its height
+ * and the scramble stays readable: it never shrinks below its natural height
+ * or that cap, whichever is smaller.
  */
 export default function CompactScrambleBar({
   controller,
@@ -37,6 +43,7 @@ export default function CompactScrambleBar({
   onOpenPreview,
   disabled = false,
   className,
+  mbld,
 }: CompactScrambleBarProps) {
   return (
     <div
@@ -45,7 +52,7 @@ export default function CompactScrambleBar({
     >
       <div
         className={
-          "max-h-[20vh] overflow-y-auto bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)"
+          "max-h-[min(24dvh,13rem)] overflow-y-auto overscroll-contain bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)"
         }
       >
         <ScrambleBody
@@ -55,7 +62,18 @@ export default function CompactScrambleBar({
         />
       </div>
 
-      <div className="flex items-center justify-center gap-2">
+      <div className="shrink-0 flex items-center justify-center gap-1 sm:gap-2">
+        {mbld && (
+          <MbldCubeCounter
+            cubes={mbld.cubes}
+            onCubesChange={mbld.onCubesChange}
+            generated={
+              controller.isAtCurrent && !controller.error
+                ? controller.lines.length
+                : undefined
+            }
+          />
+        )}
         {showNav && <ScrambleNavActions controller={controller} />}
         <IconButton
           size="sm"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Settings,
   BarChart3,
@@ -13,24 +13,33 @@ import { wcaSignInHref } from "@/lib/wca-config";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { SwitchRow } from "@/components/ui/Switch";
 import { TimeValue } from "@/components/ui/TimeValue";
+import {
+  averageOfN,
+  effectivePenalty,
+  formatResult,
+  formatSolveRecord,
+  markPenalty,
+  solveFinalTime,
+  type Penalty,
+} from "@/lib/cubing/penalty";
+import { resolveTimerConfig, timerStatusText } from "@/lib/cubing/timer-presets";
+import { useHoldDelaySetting } from "@/lib/cubing/timer-settings";
+import { useCubeTimer } from "@/lib/cubing/use-cube-timer";
 
 interface TimerRecord {
   id: string;
   time: number;
   timestamp: Date;
   scramble: string;
-  penalty: "none" | "+2" | "DNF";
+  penalty: Penalty;
+  inspectionPenalty?: Penalty;
   finalTime: number;
 }
 
-type TimerState = "idle" | "inspection" | "ready" | "running" | "stopped";
+const HISTORY_KEY = "cubedev-timer-history";
 
 export default function TimerHero() {
   const { user } = useUser();
-  const [state, setState] = useState<TimerState>("idle");
-  const [time, setTime] = useState(0);
-  const [inspectionTime, setInspectionTime] = useState(15);
-  const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [history, setHistory] = useState<TimerRecord[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -38,239 +47,87 @@ export default function TimerHero() {
   const [inspectionEnabled, setInspectionEnabled] = useState(true);
   const [lastSolveId, setLastSolveId] = useState<string | null>(null);
   const [showPenaltyButtons, setShowPenaltyButtons] = useState(false);
-  const [currentPenalty, setCurrentPenalty] = useState<"none" | "+2" | "DNF">(
-    "none"
-  );
-
-  const startTimeRef = useRef<number>(0);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const inspectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const [holdMs] = useHoldDelaySetting();
 
   const handleWCASignIn = () => {
     window.location.href = wcaSignInHref();
   };
 
-  // Sound effects
-  const playBeep = useCallback(() => {
+  const persist = (records: TimerRecord[]) => {
     try {
-      const audioContext = new (window.AudioContext ||
-        (window as any).webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(records));
+    } catch {}
+  };
 
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      oscillator.frequency.value = 800;
-      oscillator.type = "sine";
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContext.currentTime + 0.1
-      );
-
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.1);
-    } catch (error) {
-      console.log("Audio not available");
-    }
-  }, []);
-
-  const playAlert = useCallback(() => {
-    try {
-      const audioContext = new (window.AudioContext ||
-        (window as any).webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      oscillator.frequency.value = 1200;
-      oscillator.type = "sine";
-      gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContext.currentTime + 0.2
-      );
-
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.2);
-    } catch (error) {
-      console.log("Audio not available");
-    }
-  }, []);
-
-  // Save time to history
-  const saveTime = useCallback((timeMs: number) => {
+  // Save a finished attempt to history
+  const saveTime = (timeMs: number, inspectionPenalty: Penalty) => {
     const record: TimerRecord = {
       id: Date.now().toString(),
       time: timeMs,
       timestamp: new Date(),
       scramble: "R U R' U' F R F'",
       penalty: "none",
-      finalTime: timeMs,
+      inspectionPenalty,
+      finalTime: solveFinalTime({ time: timeMs, penalty: "none", inspectionPenalty }),
     };
 
     setHistory((prev) => {
       const newHistory = [record, ...prev].slice(0, 50);
-      localStorage.setItem("cubedev-timer-history", JSON.stringify(newHistory));
+      persist(newHistory);
       return newHistory;
     });
     setLastSolveId(record.id);
-    setShowPenaltyButtons(true); // Show penalty buttons after a solve
-    setCurrentPenalty("none"); // Reset penalty for new solve
-  }, []);
-
-  // Timer logic
-  useEffect(() => {
-    if (state === "inspection") {
-      inspectionIntervalRef.current = setInterval(() => {
-        setInspectionTime((prev) => {
-          const newTime = prev - 0.01;
-
-          // Play alert at 8 and 3 seconds
-          if (Math.abs(newTime - 7) < 0.02 || Math.abs(newTime - 3) < 0.02) {
-            playAlert();
-          }
-
-          if (newTime <= 0) {
-            setState("running");
-            setTime(0);
-            startTimeRef.current = Date.now();
-            playBeep();
-            return 15;
-          }
-          return newTime;
-        });
-      }, 10);
-    } else if (state === "running") {
-      intervalRef.current = setInterval(() => {
-        setTime(Date.now() - startTimeRef.current);
-      }, 10);
-    }
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (inspectionIntervalRef.current)
-        clearInterval(inspectionIntervalRef.current);
-    };
-  }, [state, playBeep, playAlert]);
-
-  // Keyboard handling
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space") {
-        e.preventDefault();
-        if (!isSpacePressed) {
-          setIsSpacePressed(true);
-          if (state === "idle" || state === "stopped") {
-            setShowPenaltyButtons(false); // Hide penalty buttons when starting new solve
-            if (inspectionEnabled) {
-              setState("inspection");
-              setInspectionTime(15);
-            } else {
-              setState("ready");
-            }
-          } else if (state === "inspection") {
-            setState("ready");
-          }
-        }
-      } else if (state === "running") {
-        // Any key to stop the timer
-        e.preventDefault();
-        setState("stopped");
-        const finalTime = Date.now() - startTimeRef.current;
-        setTime(finalTime);
-        playBeep();
-        saveTime(finalTime);
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === "Space") {
-        e.preventDefault();
-        setIsSpacePressed(false);
-        if (state === "ready") {
-          setState("running");
-          setTime(0);
-          startTimeRef.current = Date.now();
-          playBeep();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-    };
-  }, [state, isSpacePressed, inspectionEnabled, playBeep, saveTime]);
-
-  // Mouse handling
-  const handleMouseDown = () => {
-    if (state === "idle" || state === "stopped") {
-      if (inspectionEnabled) {
-        setState("inspection");
-        setInspectionTime(15);
-      } else {
-        setState("ready");
-      }
-    } else if (state === "inspection") {
-      setState("ready");
-    }
+    setShowPenaltyButtons(true);
   };
 
-  const handleMouseUp = () => {
-    if (state === "ready") {
-      setState("running");
-      setTime(0);
-      startTimeRef.current = Date.now();
-      playBeep();
-    } else if (state === "running") {
-      setState("stopped");
-      const finalTime = Date.now() - startTimeRef.current;
-      setTime(finalTime);
-      playBeep();
-      saveTime(finalTime);
-    }
-  };
+  // The same timer engine and Timer rules as the Cube Lab timer
+  const config = useMemo(
+    () => resolveTimerConfig("timer", "333", { holdMs, inspectionEnabled }),
+    [holdMs, inspectionEnabled]
+  );
+  const timer = useCubeTimer({
+    config,
+    blockKeys: () => showSettings,
+    onStart: () => setShowPenaltyButtons(false),
+    onStop: (result) => saveTime(result.rawMs, result.inspectionPenalty),
+  });
 
-  // Apply penalty
+  // Apply a penalty to the last solve with the shared penalty rules
   const applyPenalty = (penalty: "+2" | "DNF") => {
     if (!lastSolveId) return;
 
     const newHistory = history.map((record) => {
-      if (record.id === lastSolveId) {
-        return {
-          ...record,
-          penalty,
-          finalTime:
-            penalty === "+2"
-              ? record.time + 2000
-              : penalty === "DNF"
-                ? Infinity
-                : record.time,
-        };
-      }
-      return record;
+      if (record.id !== lastSolveId) return record;
+      const facts = markPenalty(
+        {
+          rawMs: record.time,
+          penalty: record.penalty,
+          inspectionPenalty: record.inspectionPenalty ?? "none",
+        },
+        penalty
+      );
+      return {
+        ...record,
+        penalty: facts.penalty,
+        finalTime: solveFinalTime({ ...record, penalty: facts.penalty }),
+      };
     });
 
     setHistory(newHistory);
-    localStorage.setItem("cubedev-timer-history", JSON.stringify(newHistory));
-    setShowPenaltyButtons(false); // Hide penalty buttons after applying
+    persist(newHistory);
+    setShowPenaltyButtons(false);
   };
 
-  // Load history from localStorage on mount
+  // Load history from localStorage on mount. finalTime is recomputed from
+  // the raw facts: JSON turns a DNF's Infinity into null.
   useEffect(() => {
-    const saved = localStorage.getItem("cubedev-timer-history");
+    const saved = localStorage.getItem(HISTORY_KEY);
     if (saved) {
       try {
-        const parsedHistory = JSON.parse(saved).map((record: any) => ({
+        const parsedHistory = JSON.parse(saved).map((record: TimerRecord) => ({
           ...record,
           timestamp: new Date(record.timestamp),
+          finalTime: solveFinalTime(record),
         }));
         setHistory(parsedHistory);
       } catch (e) {
@@ -279,22 +136,15 @@ export default function TimerHero() {
     }
   }, []);
 
-  // Format time in ms to mm:ss.SS
-  const formatTime = (timeMs: number) => {
-    if (timeMs === Infinity) return "DNF";
-    const seconds = timeMs / 1000;
-    const mins = Math.floor(seconds / 60);
-    const secs = (seconds % 60).toFixed(2);
-    return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
-  };
-
-  // Get timer color based on state
   const getTimerColor = () => {
-    switch (state) {
-      case "inspection":
-        if (inspectionTime <= 3) return "text-(--timer-running)";
-        if (inspectionTime <= 8) return "text-(--timer-inspection)";
-        return "text-(--timer-ready)";
+    if (timer.inspecting && timer.phase === "inspection") {
+      if (timer.inspectionRemainingMs <= 3_000) return "text-(--timer-running)";
+      if (timer.inspectionRemainingMs <= 8_000) return "text-(--timer-inspection)";
+      return "text-(--timer-ready)";
+    }
+    switch (timer.phase) {
+      case "holding":
+        return "text-(--timer-inspection)";
       case "ready":
         return "text-(--timer-ready)";
       case "running":
@@ -306,37 +156,17 @@ export default function TimerHero() {
     }
   };
 
-  // Get status text
-  const getStatusText = () => {
-    switch (state) {
-      case "idle":
-        return inspectionEnabled
-          ? "Press SPACE for inspection"
-          : "Press SPACE to start";
-      case "inspection":
-        return "Get ready...";
-      case "ready":
-        return "Release SPACE to start";
-      case "running":
-        return "Solving... (any key to stop)";
-      case "stopped":
-        return "Great solve! (SPACE for next)";
-    }
-  };
+  const lastRecord = history.find((r) => r.id === lastSolveId);
+  const shownTime =
+    timer.phase === "stopped" && lastRecord
+      ? formatSolveRecord(lastRecord)
+      : formatResult(timer.displayMs);
 
-  // Calculate stats
-  const validTimes = history
-    .filter((r) => r.finalTime !== Infinity)
-    .map((r) => r.finalTime);
+  // Calculate stats (history is newest first)
+  const finals = history.map((r) => r.finalTime);
+  const validTimes = finals.filter((t) => isFinite(t));
   const bestTime = validTimes.length > 0 ? Math.min(...validTimes) : null;
-  const ao5 =
-    validTimes.length >= 5
-      ? validTimes
-          .slice(0, 5)
-          .sort((a, b) => a - b)
-          .slice(1, 4)
-          .reduce((a, b) => a + b, 0) / 3
-      : null;
+  const ao5 = averageOfN([...finals].slice(0, 5).reverse(), 5);
 
   return (
     <section className="min-h-screen bg-(--background) flex items-center">
@@ -393,12 +223,16 @@ export default function TimerHero() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => setShowSettings(!showSettings)}
+                      aria-label="Timer settings"
+                      aria-expanded={showSettings}
                       className="p-2 text-(--text-secondary) hover:text-(--primary) transition-colors"
                     >
                       <Settings className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setShowStats(!showStats)}
+                      aria-label={showStats ? "Hide stats" : "Show stats"}
+                      aria-pressed={showStats}
                       className="p-2 text-(--text-secondary) hover:text-(--primary) transition-colors"
                     >
                       <BarChart3 className="w-4 h-4" />
@@ -423,10 +257,10 @@ export default function TimerHero() {
                 {/* Timer Display */}
                 <div
                   className="text-center space-y-6 cursor-pointer select-none"
-                  onMouseDown={handleMouseDown}
-                  onMouseUp={handleMouseUp}
+                  {...timer.pointerHandlers}
+                  style={{ touchAction: "none" }}
                 >
-                  {state === "inspection" && (
+                  {timer.inspecting && (
                     <div className="text-sm font-semibold text-(--text-secondary) uppercase tracking-wider font-statement">
                       Inspection
                     </div>
@@ -435,18 +269,19 @@ export default function TimerHero() {
                   <div
                     className={`font-bold timer-text ${getTimerColor()} transition-all duration-300 font-mono`}
                   >
-                    {state === "inspection"
-                      ? `${inspectionTime.toFixed(2).padStart(5, "0")}`
-                      : formatTime(time)}
+                    {timer.inspecting ? timer.inspectionText : shownTime}
                   </div>
 
                   <div className="text-sm text-(--text-secondary) font-inter">
-                    {getStatusText()}
+                    {timerStatusText(timer.phase, {
+                      inspection: config.inspection !== null,
+                      inspecting: timer.inspecting,
+                    })}
                   </div>
                 </div>
 
                 {/* Penalty Buttons */}
-                {state === "stopped" && lastSolveId && showPenaltyButtons && (
+                {timer.phase === "stopped" && lastSolveId && showPenaltyButtons && (
                   <div className="mt-6 flex justify-center gap-3">
                     <Button
                       variant="warning"
@@ -468,7 +303,7 @@ export default function TimerHero() {
                         Best
                       </div>
                       <div className="text-xl font-bold text-(--primary) font-mono">
-                        {bestTime ? formatTime(bestTime) : "-"}
+                        {bestTime ? formatResult(bestTime) : "-"}
                       </div>
                     </div>
                     <div className="text-center">
@@ -476,7 +311,7 @@ export default function TimerHero() {
                         AO5
                       </div>
                       <div className="text-xl font-bold text-(--primary) font-mono">
-                        {ao5 ? formatTime(ao5) : "-"}
+                        {ao5 !== null ? formatResult(ao5, { average: true }) : "-"}
                       </div>
                     </div>
                     <div className="text-center">
@@ -508,8 +343,9 @@ export default function TimerHero() {
                       <button
                         onClick={() => {
                           setHistory([]);
-                          localStorage.removeItem("cubedev-timer-history");
+                          localStorage.removeItem(HISTORY_KEY);
                         }}
+                        aria-label="Clear recent times"
                         className="p-1 text-(--text-muted) hover:text-(--error) transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -527,9 +363,8 @@ export default function TimerHero() {
                           <span className="text-sm text-(--text-muted) font-inter">
                             #{index + 1}
                           </span>
-                          <TimeValue penalty={record.penalty}>
-                            {formatTime(record.finalTime)}
-                            {record.penalty === "+2" && "+"}
+                          <TimeValue penalty={effectivePenalty(record)}>
+                            {formatSolveRecord(record)}
                           </TimeValue>
                           <span className="text-xs text-(--text-muted) font-inter">
                             {record.timestamp.toLocaleTimeString()}

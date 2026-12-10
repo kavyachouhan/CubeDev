@@ -7,20 +7,19 @@ import { useTheme } from "@/lib/theme-context";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import {
-  makeStaticCardShell,
+  makeInsetCardShell,
   type PanelShellComponent,
 } from "./TimerShell";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/Spinner";
 import CubeViewSelector from "@/components/settings/CubeViewSelector";
+import { getEventOrDefault } from "@/lib/cubing/events";
+import { splitScrambles } from "@/lib/cubing/scramble";
+import { applyTwistyInteractionStyles } from "@/lib/cubing/twisty-player";
 
-// Apply interaction styles based on whether the view is 2D or 3D
-const applyInteractionStyles = (player: any, is2D: boolean) => {
-  player.style.touchAction = is2D ? "auto" : "none";
-  player.style.cursor = is2D ? "default" : "grab";
-};
-
-const PreviewCardShell = makeStaticCardShell("Scramble Preview");
+// Titled card whose 3D/2D toggle and hide button float over the cube box,
+// matching the compact layout's inset preview.
+const PreviewCardShell = makeInsetCardShell("Scramble Preview");
 
 /** Default player box: 180px on phones, 200px above 640px. */
 const DEFAULT_PREVIEW_HEIGHT = "h-45 sm:h-50";
@@ -29,17 +28,16 @@ interface ScramblePreviewProps {
   scramble: string;
   event: string;
   partialScramble?: string;
-  /** Chrome the preview renders inside. Defaults to a static card. */
+  /**
+   * Chrome the preview renders inside. Defaults to a titled card. Whatever the
+   * shell, the controls are the same overlay set (3D/2D toggle + hide icon),
+   * so the preview looks identical across layouts and modules.
+   */
   shell?: PanelShellComponent;
   /** Tailwind height for the player box; the player fills it. */
   heightClassName?: string;
   /** Skip the "Load Preview" gate (a sheet opened on purpose is already a yes). */
   autoLoad?: boolean;
-  /**
-   * Controls sized to float over the player: an intrinsically sized 2D/3D
-   * toggle and an icon-only hide button.
-   */
-  compactControls?: boolean;
 }
 
 export default function ScramblePreview({
@@ -49,7 +47,6 @@ export default function ScramblePreview({
   shell,
   heightClassName = DEFAULT_PREVIEW_HEIGHT,
   autoLoad = false,
-  compactControls = false,
 }: ScramblePreviewProps) {
   const Shell = shell ?? PreviewCardShell;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,34 +62,15 @@ export default function ScramblePreview({
   const [loadFailed, setLoadFailed] = useState(false);
   const { cubeViewMode } = useTheme();
 
-  // Determine which scramble to display (partial or full)
-  const displayScramble = partialScramble || scramble;
+  // Determine which scramble to display (partial or full). A Multi-Blind
+  // scramble holds one scramble per cube; the preview shows one cube.
+  const displayScramble = splitScrambles(partialScramble || scramble)[0] ?? "";
+
+  // The registry decides the puzzle for every event id, legacy ids included
+  // (e.g. "444bld" previews a 4x4x4, not a 3x3x3).
+  const puzzleId = getEventOrDefault(event).puzzleId;
 
   const is2D = cubeViewMode === "2d";
-
-  // Map event codes to puzzle IDs
-  const getPuzzleId = (eventCode: string) => {
-    const eventMap = {
-      "222": "2x2x2" as const,
-      "333": "3x3x3" as const,
-      "444": "4x4x4" as const,
-      "555": "5x5x5" as const,
-      "666": "6x6x6" as const,
-      "777": "7x7x7" as const,
-      pyram: "pyraminx" as const,
-      minx: "megaminx" as const,
-      skewb: "skewb" as const,
-      sq1: "square1" as const,
-      clock: "clock" as const,
-      "333bf": "3x3x3" as const,
-      "444bf": "4x4x4" as const,
-      "555bf": "5x5x5" as const,
-      "333oh": "3x3x3" as const,
-      "333fm": "3x3x3" as const,
-      "333ft": "3x3x3" as const,
-    };
-    return eventMap[eventCode as keyof typeof eventMap] || ("3x3x3" as const);
-  };
 
   const loadTwisty = async () => {
     const container = containerRef.current;
@@ -108,8 +86,6 @@ export default function ScramblePreview({
 
       // Clear previous content right before mounting, after the await
       container.innerHTML = "";
-
-      const puzzleId = getPuzzleId(event);
 
       // Create player with config
       // Use experimentalSetupAlg to show the scrambled state
@@ -131,7 +107,7 @@ export default function ScramblePreview({
 
       player.style.userSelect = "none";
       // The 2D net is a flat diagram - only the 3D view is draggable
-      applyInteractionStyles(player, is2D);
+      applyTwistyInteractionStyles(player, is2D);
 
       container.appendChild(player);
       playerRef.current = player;
@@ -181,7 +157,7 @@ export default function ScramblePreview({
 
     try {
       playerRef.current.visualization = is2D ? "2D" : "3D";
-      applyInteractionStyles(playerRef.current, is2D);
+      applyTwistyInteractionStyles(playerRef.current, is2D);
     } catch (error) {
       console.error("Failed to update cube view mode:", error);
     }
@@ -196,14 +172,15 @@ export default function ScramblePreview({
     };
   }, [showPreview, isLoaded]);
 
-  // Reload player when event changes
+  // Rebuild the player when the puzzle changes
   useEffect(() => {
     if (showPreview && isLoaded) {
       // Unload current player
       setIsLoaded(false);
       playerRef.current = null;
     }
-  }, [event]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puzzleId]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -223,26 +200,16 @@ export default function ScramblePreview({
       actions={
         showPreview ? (
           <>
-            <CubeViewSelector compact stretch={!compactControls} />
-            {!autoLoad &&
-              (compactControls ? (
-                <IconButton
-                  size="md"
-                  variant="subtle"
-                  aria-label="Hide preview"
-                  icon={<EyeOff />}
-                  onClick={hidePreview}
-                />
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={hidePreview}
-                >
-                  Hide
-                </Button>
-              ))}
+            <CubeViewSelector compact stretch={false} />
+            {!autoLoad && (
+              <IconButton
+                size="md"
+                variant="subtle"
+                aria-label="Hide preview"
+                icon={<EyeOff />}
+                onClick={hidePreview}
+              />
+            )}
           </>
         ) : undefined
       }

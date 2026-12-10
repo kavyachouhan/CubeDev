@@ -11,12 +11,12 @@ import {
   formatDuration,
   formatTime,
   formatTimeShort,
-  getEventDisplayName,
   getTimeOfDayDistribution,
   groupSolvesByPeriod,
   secondsToCentisMs,
   truncToCentisMs,
 } from "@/lib/stats-utils";
+import { getEventName } from "@/lib/cubing/events";
 import { makeSolve, ao5CleanTimes, ao5TwoDnf, ao5WithDnf } from "../fixtures/solves";
 
 describe("truncToCentisMs", () => {
@@ -172,8 +172,9 @@ describe("calculateImprovementRate / consistency", () => {
 
 describe("event names, duration, time-of-day, streaks", () => {
   it("maps known events and falls back to the code", () => {
-    expect(getEventDisplayName("333")).toBe("3×3");
-    expect(getEventDisplayName("unknown")).toBe("unknown");
+    expect(getEventName("333")).toBe("3x3");
+    expect(getEventName("333bld")).toBe("3x3 BLD");
+    expect(getEventName("unknown")).toBe("unknown");
   });
 
   it("returns 0 duration for empty sessions", () => {

@@ -63,7 +63,6 @@ export default function RoomHeader({
             <EventIcon
               eventId={room.event}
               size="lg"
-              src={event.icon}
               alt={event.name}
               className="mt-0.5"
             />

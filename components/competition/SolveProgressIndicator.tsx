@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, X, AlertTriangle } from "lucide-react";
-import { SolveResult } from "./CompetitionDetail";
+import { SolveResult, solveFacts, solveFinal } from "./CompetitionDetail";
+import { formatSolveRecord, isDnfSolve, plusTwoMs } from "@/lib/cubing/penalty";
 
 interface SolveProgressIndicatorProps {
   currentSolve: number;
@@ -20,32 +21,14 @@ export default function SolveProgressIndicator({
   size = "md",
   variant = "dots",
 }: SolveProgressIndicatorProps) {
-  // Format time display
-  const formatTime = (ms: number): string => {
-    if (ms === Infinity) return "DNF";
-    const seconds = Math.floor(ms / 1000);
-    const centiseconds = Math.floor((ms % 1000) / 10);
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    if (minutes > 0) {
-      return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}.${centiseconds.toString().padStart(2, "0")}`;
-    }
-    return `${remainingSeconds}.${centiseconds.toString().padStart(2, "0")}`;
-  };
-
-  // Get display time with penalty
-  const getDisplayTime = (solve: SolveResult): string => {
-    if (solve.penalty === "DNF") return "DNF";
-    let time = solve.time;
-    if (solve.penalty === "+2" || solve.inspectionViolation === "+2") {
-      time += 2000;
-    }
-    return (
-      formatTime(time) +
-      (solve.penalty === "+2" || solve.inspectionViolation === "+2" ? "+" : "")
-    );
-  };
+  // Display time with every penalty applied ("14.34+", "DNF", MBLD result)
+  const getDisplayTime = (solve: SolveResult): string =>
+    formatSolveRecord({
+      ...solveFacts(solve),
+      time: solve.time,
+      finalTime: solveFinal(solve),
+      mbld: solve.mbld,
+    });
 
   // Get dot size classes
   const getDotSize = () => {
@@ -83,11 +66,10 @@ export default function SolveProgressIndicator({
 
         let bgColor = "bg-(--surface-elevated)";
         if (isCompleted) {
-          if (solve?.penalty === "DNF") {
+          if (solve && isDnfSolve(solveFacts(solve))) {
             bgColor = "bg-(--error)";
           } else if (
-            solve?.penalty === "+2" ||
-            solve?.inspectionViolation === "+2"
+            solve && plusTwoMs(solveFacts(solve)) > 0
           ) {
             bgColor = "bg-(--warning)";
           } else {
@@ -126,12 +108,11 @@ export default function SolveProgressIndicator({
         let textStyles = "text-(--text-muted)";
 
         if (isCompleted) {
-          if (solve?.penalty === "DNF") {
+          if (solve && isDnfSolve(solveFacts(solve))) {
             cardStyles = "bg-(--error)/10 border-(--error)/30";
             textStyles = "text-(--error)";
           } else if (
-            solve?.penalty === "+2" ||
-            solve?.inspectionViolation === "+2"
+            solve && plusTwoMs(solveFacts(solve)) > 0
           ) {
             cardStyles = "bg-(--warning)/10 border-(--warning)/30";
             textStyles = "text-(--warning)";
@@ -180,13 +161,12 @@ export default function SolveProgressIndicator({
         let Icon = null;
 
         if (isCompleted) {
-          if (solve?.penalty === "DNF") {
+          if (solve && isDnfSolve(solveFacts(solve))) {
             bgColor = "bg-(--error)/10 border-(--error)/30";
             iconColor = "text-(--error)";
             Icon = X;
           } else if (
-            solve?.penalty === "+2" ||
-            solve?.inspectionViolation === "+2"
+            solve && plusTwoMs(solveFacts(solve)) > 0
           ) {
             bgColor = "bg-(--warning)/10 border-(--warning)/30";
             iconColor = "text-(--warning)";

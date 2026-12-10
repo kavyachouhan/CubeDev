@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, FolderOpen, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronDown, FolderOpen, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { cx } from "@/lib/cx";
 import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { IconButton } from "@/components/ui/IconButton";
@@ -90,27 +90,21 @@ export default function CompactToolbar({
 
   return (
     <>
-      {/* Three columns so the selectors stay centred whatever the actions weigh */}
+      {/* From sm, three columns so the selectors stay centred whatever the
+          actions weigh. On a phone the empty spacer would take a third of the
+          width, so it becomes one row: the session name truncates first, and
+          the event name (at most ~8 characters) is always shown in full. */}
       <div
         className={cx(
-          "grid grid-cols-[1fr_auto_1fr] items-center gap-2",
+          "flex sm:grid sm:grid-cols-[1fr_auto_1fr] items-center gap-2",
           className,
         )}
         onTouchStart={(e) => e.stopPropagation()}
         onTouchEnd={(e) => e.stopPropagation()}
       >
-        <div />
+        <div className="hidden sm:block" />
 
-        <div className="flex items-center justify-center gap-2 min-w-0">
-          <EventSelectMenu
-            variant="chip"
-            chipClassName={CHIP}
-            selectedEvent={selectedEvent}
-            onEventChange={handleEventChange}
-            solveHistory={history}
-            currentSessionId={currentSession.id}
-          />
-
+        <div className="flex-1 sm:flex-initial flex items-center justify-center gap-2 min-w-0">
           <Popover
             title="Sessions"
             className="w-[min(24rem,calc(100vw-1rem))]"
@@ -119,13 +113,13 @@ export default function CompactToolbar({
                 {...props}
                 type="button"
                 disabled={disabled}
-                className={CHIP}
+                className={cx(CHIP, "flex-1 sm:flex-initial")}
               >
                 <FolderOpen
                   className="w-4 h-4 shrink-0 text-(--primary)"
                   aria-hidden
                 />
-                <span className="type-label text-(--text-primary) truncate max-w-24 sm:max-w-40">
+                <span className="flex-1 sm:flex-initial text-left type-label text-(--text-primary) truncate sm:max-w-40">
                   {currentSession.name}
                 </span>
                 <span className="type-caption shrink-0 tabular-nums">
@@ -154,9 +148,18 @@ export default function CompactToolbar({
               />
             )}
           </Popover>
+          
+          <EventSelectMenu
+            variant="chip"
+            chipClassName={cx(CHIP, "shrink-0")}
+            selectedEvent={selectedEvent}
+            onEventChange={handleEventChange}
+            solveHistory={history}
+            currentSessionId={currentSession.id}
+          />
         </div>
 
-        <div className="flex items-center justify-end gap-0.5">
+        <div className="shrink-0 flex items-center justify-end gap-0.5">
           {/* The timer's own settings button arrives here by portal */}
           <div ref={actionsSlotRef} className="flex items-center gap-0.5" />
           <Menu
@@ -166,7 +169,7 @@ export default function CompactToolbar({
               ...panelItems,
               { type: "separator" },
               ...extraMenuItems,
-              { label: "Reset layout", onSelect: onResetPanels },
+              { icon: <RotateCcw />, label: "Reset layout", onSelect: onResetPanels },
             ]}
             trigger={(props) => (
               <IconButton

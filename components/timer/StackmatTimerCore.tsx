@@ -5,7 +5,10 @@ import { cx } from "@/lib/cx";
 import { Mic, MicOff, AlertCircle, Info, Wifi } from "lucide-react";
 import { useStackmatAudio } from "./hooks/useStackmatAudio";
 import ConfettiCelebration from "./ConfettiCelebration";
-import { formatTime as formatMs } from "@/lib/stats-utils";
+import { isTypingTarget } from "@/lib/dom/is-typing-target";
+import { formatResult, resolveResult, type Penalty } from "@/lib/cubing/penalty";
+import { playBeep } from "@/lib/cubing/timer-audio";
+import { useInspection } from "@/lib/cubing/use-inspection";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -13,15 +16,19 @@ import { CardIcon } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 
 interface StackmatTimerCoreProps {
-  onSolveComplete: (time: number, penalty: "none" | "+2" | "DNF") => void;
+  onSolveComplete: (
+    time: number,
+    penalty: Penalty,
+    inspectionPenalty?: Penalty
+  ) => void;
   inspectionEnabled: boolean;
-  playBeep: () => void;
-  playAlert: () => void;
   children?: ReactNode;
   showCelebration?: boolean;
   celebrationType?: "single" | "ao5" | "ao12" | "ao100";
   celebrationTime?: string;
   onCelebrationComplete?: () => void;
+  /** Mutes the PB sound, as in the normal timer. */
+  celebrationMuted?: boolean;
   /** Replaces the default sizing; the compact layout fills its grid row. */
   className?: string;
   /** Sizing for the outer wrapper, including the connection banner. */
@@ -31,13 +38,12 @@ interface StackmatTimerCoreProps {
 export default function StackmatTimerCore({
   onSolveComplete,
   inspectionEnabled,
-  playBeep,
-  playAlert,
   children,
   showCelebration = false,
   celebrationType = "single",
   celebrationTime = "",
   onCelebrationComplete,
+  celebrationMuted,
   className,
   rootClassName,
 }: StackmatTimerCoreProps) {
@@ -52,98 +58,42 @@ export default function StackmatTimerCore({
   } = useStackmatAudio();
 
   const [isActive, setIsActive] = useState(false);
-  const [currentPenalty, setCurrentPenalty] = useState<"none" | "+2" | "DNF">(
-    "none"
-  );
+  const [currentPenalty, setCurrentPenalty] = useState<Penalty>("none");
+  // Penalty from inspection, fixed when the hardware timer starts
+  const [inspectionResult, setInspectionResult] = useState<Penalty>("none");
   const [showPenaltyButtons, setShowPenaltyButtons] = useState(false);
-  const [inspectionTime, setInspectionTime] = useState(15);
-  const [isInspecting, setIsInspecting] = useState(false);
   const [solveStartTime, setSolveStartTime] = useState<number>(0);
   const [displayTime, setDisplayTime] = useState<number>(0);
 
-  const inspectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastStateRef = useRef<string>("idle");
   const solveCompletedRef = useRef<boolean>(false);
+
+  const inspection = useInspection({
+    // 17s of inspection: the attempt is a DNF (WCA A4d2)
+    onOverrun: () => {
+      onSolveComplete(0, "none", "DNF");
+      setInspectionResult("none");
+    },
+  });
+  const isInspecting = inspection.isInspecting;
 
   // Start inspection manually
   const handleStartInspection = () => {
     if (!isActive) return; // Cannot start if not active
-
-    setIsInspecting(true);
-    setInspectionTime(15);
-    playBeep();
-
-    inspectionIntervalRef.current = setInterval(() => {
-      setInspectionTime((prev) => {
-        const newTime = prev - 0.01;
-
-        // Play alert at 8s and 3s
-        if (Math.abs(newTime - 7) < 0.02 || Math.abs(newTime - 3) < 0.02) {
-          playAlert();
-        }
-
-        if (newTime <= 0) {
-          setIsInspecting(false);
-          playAlert();
-          return 15;
-        }
-        return newTime;
-      });
-    }, 10);
+    setInspectionResult("none");
+    inspection.start();
   };
 
-  // Stop inspection
+  // Abandon inspection without starting a solve
   const handleStopInspection = () => {
-    setIsInspecting(false);
-    if (inspectionIntervalRef.current) {
-      clearInterval(inspectionIntervalRef.current);
-      inspectionIntervalRef.current = null;
-    }
-    setInspectionTime(15);
+    inspection.cancel();
   };
-
-  // Format time
-  const formatTime = (timeMs: number) => formatMs(timeMs);
-
-  // Handle inspection
-  useEffect(() => {
-    if (isInspecting) {
-      inspectionIntervalRef.current = setInterval(() => {
-        setInspectionTime((prev) => {
-          const newTime = prev - 0.01;
-
-          // Play alert at 8s and 3s
-          if (Math.abs(newTime - 7) < 0.02 || Math.abs(newTime - 3) < 0.02) {
-            playAlert();
-          }
-
-          if (newTime <= 0) {
-            setIsInspecting(false);
-            playAlert();
-            return 15;
-          }
-          return newTime;
-        });
-      }, 10);
-    } else {
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-        inspectionIntervalRef.current = null;
-      }
-    }
-
-    return () => {
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-      }
-    };
-  }, [isInspecting, playAlert]);
 
   // Keyboard handler for spacebar inspection
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Only handle spacebar for starting inspection
-      if (e.code === "Space") {
+      // Only handle spacebar for starting inspection, never while typing
+      if (e.code === "Space" && !e.repeat && !isTypingTarget(e)) {
         e.preventDefault();
         if (inspectionEnabled && !isInspecting && isActive) {
           handleStartInspection();
@@ -166,19 +116,15 @@ export default function StackmatTimerCore({
       // Hands placed on timer
       if (inspectionEnabled && !isInspecting && solveStartTime === 0) {
         // Start inspection
-        setIsInspecting(true);
-        setInspectionTime(15);
-        playBeep();
+        setInspectionResult("none");
+        inspection.start();
       }
     } else if (lastStateRef.current === "ready" && currentState === "running") {
       // Timer started - only if we're not already timing
       if (solveStartTime === 0 && !solveCompletedRef.current) {
+        // The solve starts now: fix the inspection penalty (+2 / DNF)
         if (isInspecting) {
-          setIsInspecting(false);
-          if (inspectionIntervalRef.current) {
-            clearInterval(inspectionIntervalRef.current);
-            inspectionIntervalRef.current = null;
-          }
+          setInspectionResult(inspection.stop());
         }
         setSolveStartTime(Date.now());
         setDisplayTime(0);
@@ -236,23 +182,17 @@ export default function StackmatTimerCore({
     solveStartTime,
     displayTime,
     playBeep,
-    playAlert,
+    inspection,
   ]);
 
   // Handle penalty button clicks
-  const handlePenalty = (penalty: "none" | "+2" | "DNF") => {
+  const handlePenalty = (penalty: Penalty) => {
     try {
       setCurrentPenalty(penalty);
 
-      // Finalize solve based on penalty
-      let finalTime = displayTime;
-      if (penalty === "DNF") {
-        finalTime = 0; // Will be treated as DNF in the system
-      }
-      // Note: For +2, we pass the raw time and penalty separately
-      // The parent handler will calculate finalTime = displayTime + 2000
-
-      onSolveComplete(displayTime, penalty);
+      // Raw time and both penalties go to the parent separately; the shared
+      // result logic combines them (inspection +2 and +2 is +4).
+      onSolveComplete(displayTime, penalty, inspectionResult);
       setShowPenaltyButtons(false);
 
       // Reset for next solve
@@ -261,6 +201,7 @@ export default function StackmatTimerCore({
         setSolveStartTime(0);
         setDisplayTime(0);
         setCurrentPenalty("none");
+        setInspectionResult("none");
         solveCompletedRef.current = false;
       }, 500);
     } catch (error) {
@@ -282,26 +223,21 @@ export default function StackmatTimerCore({
     if (isActive) {
       stopListening();
       setIsActive(false);
-      setIsInspecting(false);
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-      }
+      inspection.cancel();
     } else {
       await startListening();
       setIsActive(true);
     }
   };
 
-  // Get display time with penalty
-  const getDisplayTime = () => {
-    if (currentPenalty === "DNF") {
-      return "DNF";
-    } else if (currentPenalty === "+2") {
-      return formatTime(displayTime + 2000);
-    } else {
-      return formatTime(displayTime);
-    }
-  };
+  // Display time with every penalty applied
+  const result = resolveResult({
+    rawMs: displayTime,
+    penalty: currentPenalty,
+    inspectionPenalty: inspectionResult,
+  });
+  const getDisplayTime = () =>
+    result.isDnf ? "DNF" : formatResult(result.finalMs);
 
   // Get status text
   const getStatusText = () => {
@@ -332,8 +268,8 @@ export default function StackmatTimerCore({
   // Get timer color based on state
   const getTimerColor = () => {
     if (isInspecting) {
-      if (inspectionTime <= 3) return "text-(--timer-running)";
-      if (inspectionTime <= 8) return "text-(--warning)";
+      if (inspection.remainingMs <= 3_000) return "text-(--timer-running)";
+      if (inspection.remainingMs <= 8_000) return "text-(--warning)";
       return "text-(--timer-ready)";
     }
     if (stackmatData.state === "ready") return "text-(--timer-ready)";
@@ -350,6 +286,7 @@ export default function StackmatTimerCore({
         achievementType={celebrationType}
         timeValue={celebrationTime}
         onComplete={onCelebrationComplete}
+        muted={celebrationMuted}
       />
 
       {/* Connection Status */}
@@ -399,16 +336,18 @@ export default function StackmatTimerCore({
             role="timer"
             aria-live="off"
             className={`text-5xl sm:text-6xl font-bold type-time mb-2 transition-colors ${
-              inspectionTime <= 3
+              inspection.remainingMs <= 3_000
                 ? "text-(--error)"
-                : inspectionTime <= 8
+                : inspection.remainingMs <= 8_000
                   ? "text-(--warning)"
                   : "text-(--success)"
             }`}
           >
-            {inspectionTime.toFixed(2)}
+            {inspection.text}
           </div>
-          <p className="type-caption mb-4">Place hands on timer when ready</p>
+          <p className="type-caption mb-4">
+            Place hands on timer when ready (+2 from 15s, DNF at 17s)
+          </p>
           <Button variant="danger" onClick={handleStopInspection}>
             Stop Inspection
           </Button>
@@ -459,14 +398,25 @@ export default function StackmatTimerCore({
             </div>
           )}
 
-          {currentPenalty !== "none" && !showPenaltyButtons && (
+          {inspectionResult !== "none" && showPenaltyButtons && (
             <Badge
-              tone={currentPenalty === "+2" ? "warning" : "danger"}
+              tone={inspectionResult === "+2" ? "warning" : "danger"}
               shape="pill"
               size="md"
               className="self-center"
             >
-              {currentPenalty === "+2" ? "+2 penalty applied" : "DNF applied"}
+              Inspection {inspectionResult}
+            </Badge>
+          )}
+
+          {result.penalty !== "none" && !showPenaltyButtons && (
+            <Badge
+              tone={result.penalty === "+2" ? "warning" : "danger"}
+              shape="pill"
+              size="md"
+              className="self-center"
+            >
+              {result.isDnf ? "DNF applied" : `+${result.plusTwoMs / 1000} penalty applied`}
             </Badge>
           )}
 

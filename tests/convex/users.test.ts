@@ -278,3 +278,84 @@ describe("concurrent saves", () => {
     expect(session?.solveCount).toBe(10);
   });
 });
+
+describe("getAllUsers (cubers directory)", () => {
+  const countries = ["US", "US", "IN", "DE", "IN", "FR", "US"];
+
+  async function seedDirectory(t: ReturnType<typeof makeConvex>) {
+    for (const [i, countryIso2] of countries.entries()) {
+      await seedUser(t, {
+        wcaId: `2020DIR${String(i).padStart(3, "0")}`,
+        wcaUserId: 5000 + i,
+        name: i % 2 === 0 ? `Even Cuber ${i}` : `Odd Cuber ${i}`,
+        countryIso2,
+      });
+    }
+  }
+
+  it("reports totals and distinct countries for the whole listing, not the page", async () => {
+    const t = makeConvex();
+    await seedDirectory(t);
+
+    const first = await t.query(api.users.getAllUsers, { limit: 3, page: 1 });
+    expect(first.users).toHaveLength(3);
+    expect(first.total).toBe(7);
+    expect(first.totalPages).toBe(3);
+    expect(first.countries).toBe(4);
+    expect(first.isDone).toBe(false);
+
+    const last = await t.query(api.users.getAllUsers, { limit: 3, page: 3 });
+    expect(last.users).toHaveLength(1);
+    expect(last.total).toBe(7);
+    expect(last.countries).toBe(4);
+    expect(last.isDone).toBe(true);
+
+    // Pages partition the listing: no repeats, nothing missing.
+    const middle = await t.query(api.users.getAllUsers, { limit: 3, page: 2 });
+    const ids = [...first.users, ...middle.users, ...last.users].map(
+      (u) => u?.wcaId,
+    );
+    expect(new Set(ids).size).toBe(7);
+  });
+
+  it("counts and paginates search results across pages", async () => {
+    const t = makeConvex();
+    await seedDirectory(t);
+
+    // Even indices 0, 2, 4, 6: US, IN, IN, US
+    const first = await t.query(api.users.getAllUsers, {
+      limit: 2,
+      page: 1,
+      search: "even",
+    });
+    expect(first.total).toBe(4);
+    expect(first.totalPages).toBe(2);
+    expect(first.countries).toBe(2);
+
+    const second = await t.query(api.users.getAllUsers, {
+      limit: 2,
+      page: 2,
+      search: "even",
+    });
+    expect(second.users).toHaveLength(2);
+    expect(
+      second.users.some((u) => first.users.some((f) => f?._id === u?._id)),
+    ).toBe(false);
+  });
+
+  it("clamps an out-of-range page and leaves hidden profiles out of the counts", async () => {
+    const t = makeConvex();
+    await seedDirectory(t);
+    const hiddenId = await seedUser(t, privateProfile);
+    await asUser(t, hiddenId, { email: privateProfile.email }).mutation(
+      api.users.updatePrivacySettings,
+      { userId: hiddenId, hideProfile: true },
+    );
+
+    const result = await t.query(api.users.getAllUsers, { limit: 3, page: 99 });
+    expect(result.page).toBe(3);
+    expect(result.total).toBe(7);
+    // The hidden profile is the only GB cuber.
+    expect(result.countries).toBe(4);
+  });
+});

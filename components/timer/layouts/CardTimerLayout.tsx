@@ -39,6 +39,9 @@ export default function CardTimerLayout() {
     sessions,
     selectedEvent,
     currentScramble,
+    scrambleError,
+    isMultiScramble,
+    mbldCubes,
     activeScramble,
     partialScramble,
     history,
@@ -52,14 +55,14 @@ export default function CardTimerLayout() {
   const {
     handleNewScramble,
     handleEventChange,
+    setMbldCubes,
     setPartialScramble,
     setActiveScramble,
     handleSessionChangeWithEvent,
     handleCreateSession,
     handleRenameSession,
     handleDeleteSession,
-    handleSolveComplete,
-    handleSolveCompleteWithPenalty,
+    handleRecordSolve,
     handleApplyPenalty,
     handleLastSolvePenalty,
     handleDeleteSolve,
@@ -69,6 +72,8 @@ export default function CardTimerLayout() {
     handleImportSolves,
     setIsImportModalOpen,
     handleTimerFocusChange,
+    handleTimerActiveChange,
+    registerShortcutHandler,
     toggleExtendedStat,
   } = useTimerActions();
 
@@ -115,20 +120,31 @@ export default function CardTimerLayout() {
           <div className={focusDim(isTimerFocusMode)}>
             <ScrambleDisplay
               scramble={currentScramble}
+              resetKey={selectedEvent}
+              error={scrambleError}
               onNewScramble={handleNewScramble}
               onPartialScrambleHover={setPartialScramble}
               onActiveScrambleChange={setActiveScramble}
+              registerShortcutHandler={registerShortcutHandler}
+              mbld={
+                isMultiScramble
+                  ? { cubes: mbldCubes, onCubesChange: setMbldCubes }
+                  : undefined
+              }
             />
           </div>
 
           {/* Timer */}
           <div className="xl:mb-0">
             <MemoTimerDisplay
-              onSolveComplete={handleSolveComplete}
-              onSolveCompleteWithPenalty={handleSolveCompleteWithPenalty}
+              event={selectedEvent}
+              mbldCubes={mbldCubes}
+              onRecordSolve={handleRecordSolve}
               onApplyPenalty={handleLastSolvePenalty}
               lastSolveId={lastSolveId}
               onTimerStateChange={handleTimerFocusChange}
+              onTimerActiveChange={handleTimerActiveChange}
+              registerShortcutHandler={registerShortcutHandler}
               history={sessionSolves}
               extendedStatsVisibility={extendedStatsVisibility}
               onToggleExtendedStat={toggleExtendedStat}

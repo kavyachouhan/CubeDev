@@ -2,22 +2,13 @@ import { useCallback } from "react";
 import { useDatabaseSync } from "./useDatabaseSync";
 import { useLocalStorageManager } from "./useLocalStorageManager";
 import { Id } from "../../../convex/_generated/dataModel";
-
-interface TimerRecord {
-  id: string;
-  time: number;
-  timestamp: Date;
-  scramble: string;
-  penalty: "none" | "+2" | "DNF";
-  finalTime: number;
-  event: string;
-  sessionId: string;
-  notes?: string;
-  tags?: string[];
-  splits?: Array<{ phase: string; time: number }>;
-  splitMethod?: string;
-  timerMode?: "normal" | "manual" | "stackmat";
-}
+import type { TimerRecord } from "@/lib/stats-utils";
+import {
+  markPenalty,
+  solveFinalTime,
+  type Penalty,
+  type PenaltyCommand,
+} from "@/lib/cubing/penalty";
 
 interface Session {
   id: string;
@@ -35,16 +26,6 @@ export const useSolveOperations = (
   const { saveDbSolve, deleteDbSolve, updateDbSolve } = useDatabaseSync(userId);
 
   const { saveToCache } = useLocalStorageManager(userId);
-
-  // Calculate final time with penalty
-  const calculateFinalTime = useCallback(
-    (time: number, penalty: "none" | "+2" | "DNF"): number => {
-      if (penalty === "DNF") return Infinity;
-      if (penalty === "+2") return time + 2000; // add 2 seconds
-      return time;
-    },
-    []
-  );
 
   // Save new solve
   const saveSolve = useCallback(
@@ -86,29 +67,47 @@ export const useSolveOperations = (
     [saveDbSolve, updateSessionSolveCount, saveToCache]
   );
 
-  // Apply penalty to solve
+  // Apply a penalty command to a solve. The penalty buttons, keyboard
+  // shortcuts and the edit modal all land here (via markPenalty), so +2 on
+  // top of an inspection +2 is +4 and OK clears both, everywhere.
   const applyPenalty = useCallback(
     async (
-      solveId: string,
-      penalty: "none" | "+2" | "DNF",
-      originalTime: number,
+      solve: TimerRecord,
+      command: PenaltyCommand,
       updateSolveInHistory: (
         solveId: string,
         updates: Partial<TimerRecord>
       ) => void
     ) => {
-      const finalTime = calculateFinalTime(originalTime, penalty);
+      const facts = markPenalty(
+        {
+          rawMs: solve.time,
+          penalty: solve.penalty,
+          inspectionPenalty: solve.inspectionPenalty ?? "none",
+        },
+        command
+      );
+      const updates = {
+        penalty: facts.penalty,
+        inspectionPenalty: facts.inspectionPenalty ?? "none",
+        finalTime: solveFinalTime({
+          time: solve.time,
+          penalty: facts.penalty,
+          inspectionPenalty: facts.inspectionPenalty,
+          mbld: solve.mbld,
+        }),
+      };
 
-      // Update database
-      const success = await updateDbSolve(solveId, { penalty, finalTime });
+      // Update database (the server recomputes finalTime the same way)
+      const success = await updateDbSolve(solve.id, updates);
       if (!success) return false;
 
       // Update local history
-      updateSolveInHistory(solveId, { penalty, finalTime });
+      updateSolveInHistory(solve.id, updates);
 
       return true;
     },
-    [calculateFinalTime, updateDbSolve]
+    [updateDbSolve]
   );
 
   // Delete solve
@@ -187,7 +186,8 @@ export const useSolveOperations = (
         notes?: string;
         tags?: string[];
         time?: number;
-        penalty?: "none" | "+2" | "DNF";
+        penalty?: Penalty;
+        inspectionPenalty?: Penalty;
         finalTime?: number;
       },
       updateSolveInHistory: (
@@ -213,6 +213,5 @@ export const useSolveOperations = (
     deleteSolve,
     clearSessionSolves,
     updateSolve,
-    calculateFinalTime,
   };
 };

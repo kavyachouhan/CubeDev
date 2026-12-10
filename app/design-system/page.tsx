@@ -35,7 +35,9 @@ import {
   Modal,
   OptionTiles,
   PageHeader,
+  NumberStepper,
   Pagination,
+  PaginationFooter,
   Popover,
   SearchInput,
   SegmentedControl,
@@ -389,6 +391,7 @@ function SelectionShowcase() {
   const [tile, setTile] = useState("cfop");
   const [page, setPage] = useState(3);
   const [step, setStep] = useState(2);
+  const [cubes, setCubes] = useState(4);
 
   return (
     <div className="space-y-6">
@@ -444,7 +447,35 @@ function SelectionShowcase() {
         current={step}
         onStepClick={setStep}
       />
+      <div className="flex flex-wrap items-center gap-3">
+        <NumberStepper
+          aria-label="Cubes"
+          value={cubes}
+          onChange={setCubes}
+          min={2}
+          max={100}
+          suffix="cubes"
+        />
+        <NumberStepper
+          size="sm"
+          aria-label="Cubes solved"
+          value={Math.min(cubes, 3)}
+          onChange={() => {}}
+          min={0}
+          max={cubes}
+          suffix={`/ ${cubes}`}
+        />
+      </div>
       <Pagination page={page} totalPages={12} onChange={setPage} />
+      {/* The standard for lists: summary + pager under a hairline. */}
+      <PaginationFooter
+        page={page}
+        totalPages={12}
+        pageSize={15}
+        total={176}
+        itemLabel="competitions"
+        onChange={setPage}
+      />
     </div>
   );
 }

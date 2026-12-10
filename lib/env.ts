@@ -13,8 +13,7 @@ export function assertServerEnv() {
 export function sessionIssuer() {
   return (
     process.env.CONVEX_JWT_ISSUER ||
-    process.env.SITE_URL ||
-    "https://cubedev.xyz"
+    process.env.SITE_URL
   );
 }
 

@@ -29,6 +29,7 @@ import {
   invalidateTrainingPlan,
   invalidateProgressStats,
 } from "@/lib/coach-cache";
+import { formatResult } from "@/lib/cubing/penalty";
 
 type GoalType =
   | "sub-60"
@@ -194,11 +195,8 @@ function formatTimeSimple(ms: number): string {
 }
 
 function formatTime(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) return "-";
-  const seconds = ms / 1000;
-  const mins = Math.floor(seconds / 60);
-  const secs = (seconds % 60).toFixed(2);
-  return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
+  // Shared WCA result formatting
+  return ms === null || ms === undefined ? "-" : formatResult(ms);
 }
 
 function determineSkillLevel(avgMs: number): SkillLevel {

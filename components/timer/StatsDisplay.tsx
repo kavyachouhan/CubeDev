@@ -6,6 +6,13 @@ import { cx } from "@/lib/cx";
 import { CollapsibleCard, useCollapsed } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import { TimerRecord } from "../../lib/stats-utils";
+import {
+  averageOfN,
+  formatResult,
+  meanOfN,
+  roundToCentisMs,
+  truncToCentisMs,
+} from "@/lib/cubing/penalty";
 import SessionStatsModal from "./SessionStatsModal";
 import {
   ExtendedStatsVisibility,
@@ -18,18 +25,8 @@ interface StatsDisplayProps {
   extendedStatsVisibility?: ExtendedStatsVisibility;
 }
 
-// Helpers to truncate/round to nearest centisecond (10 ms)
-const truncToCentisMs = (ms: number) => Math.floor(ms / 10) * 10; // singles: truncate
-const roundToCentisMs = (ms: number) => Math.round(ms / 10) * 10; // averages: round
-
-// Format milliseconds to string (M:SS.ss or SS.ss)
-export const formatStatMs = (ms: number) => {
-  if (!isFinite(ms)) return "DNF";
-  const total = ms / 1000;
-  const m = Math.floor(total / 60);
-  const s = (total % 60).toFixed(2);
-  return m > 0 ? `${m}:${s.padStart(5, "0")}` : s;
-};
+// Statistic formatting: the shared WCA result formatting
+export const formatStatMs = (ms: number) => formatResult(ms);
 
 const METRIC_TONE = {
   primary: "text-(--primary)",
@@ -104,64 +101,15 @@ export function useSessionStats(
     ? Math.max(...truncatedSingles)
     : null;
 
-  // WCA Average of N calculation (N=5 or 12)
-  const wcaAverageN = (n: number): number | null => {
-    if (ordered.length < n) return null;
-
-    // Last N consecutive results (DNFs included)
-    const lastN = ordered.slice(-n);
-
-    // Use truncated singles for calculation
-    const values = lastN.map((r) =>
-      isFinite(r.finalTime) ? truncToCentisMs(r.finalTime) : Infinity
-    );
-
-    const dnfs = values.filter((v) => !isFinite(v)).length;
-    if (dnfs >= 2) return Infinity; // average is DNF if 2 or more DNFs
-
-    // Sort values to drop best and worst
-    const sorted = [...values].sort((a, b) => a - b);
-
-    // Drop best and worst
-    sorted.shift(); // drop best
-    sorted.pop(); // drop worst
-
-    // Calculate average of remaining
-    const sum = sorted.reduce((acc, v) => acc + (isFinite(v) ? v : 0), 0);
-    const avg = sum / (n - 2);
-
-    // Average of N is rounded to 0.01 s
-    return roundToCentisMs(avg);
-  };
-
-  const ao5 = wcaAverageN(5);
-  const ao12 = wcaAverageN(12);
-  const ao25 = wcaAverageN(25);
-  const ao50 = wcaAverageN(50);
-  const ao100 = wcaAverageN(100);
-
-  // Current mean of 3 (rounded to 0.01 s for display)
-  const mo3 = (() => {
-    if (ordered.length < 3) return null;
-
-    // Last 3 consecutive results (DNFs included)
-    const last3 = ordered.slice(-3);
-
-    // Use truncated singles for calculation
-    const values = last3.map((r) =>
-      isFinite(r.finalTime) ? truncToCentisMs(r.finalTime) : Infinity
-    );
-
-    // If any DNF, mean of 3 is DNF
-    if (values.some((v) => !isFinite(v))) return Infinity;
-
-    // Calculate mean of 3
-    const sum = values.reduce((acc, v) => acc + v, 0);
-    const mean = sum / 3;
-
-    // Mean of 3 is rounded to 0.01 s
-    return roundToCentisMs(mean);
-  })();
+  // WCA averages and the mean of 3, from the shared result logic
+  // (averageOfN trims 5% each side; any DNF makes a mean of 3 DNF)
+  const finals = ordered.map((r) => truncToCentisMs(r.finalTime));
+  const ao5 = averageOfN(finals, 5);
+  const ao12 = averageOfN(finals, 12);
+  const ao25 = averageOfN(finals, 25);
+  const ao50 = averageOfN(finals, 50);
+  const ao100 = averageOfN(finals, 100);
+  const mo3 = meanOfN(finals, 3);
 
   // Session mean (rounded to 0.01 s for display)
   const mean = truncatedSingles.length

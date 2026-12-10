@@ -3,10 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useLogo } from "@/lib/use-logo";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const logoSrc = useLogo();
+  const { entryFor, openFeedback } = useFeedback();
+  const feedbackEntry = entryFor("footer");
 
   const links = [
     { name: "Help", href: "/help" },
@@ -50,6 +53,15 @@ export default function Footer() {
                 {link.name}
               </Link>
             ))}
+            {feedbackEntry && (
+              <button
+                type="button"
+                onClick={() => openFeedback(feedbackEntry.form.slug)}
+                className="text-(--text-secondary) hover:text-(--primary) text-base transition-colors font-button hover:underline decoration-(--primary) underline-offset-4"
+              >
+                {feedbackEntry.label}
+              </button>
+            )}
           </div>
         </div>
 

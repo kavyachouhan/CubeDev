@@ -19,6 +19,7 @@ import { useThemeColors, withAlpha } from "@/lib/hooks/useThemeColors";
 import { CollapsibleCard } from "@/components/ui/Card";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatTile } from "@/components/ui/StatTile";
+import { formatResult } from "@/lib/cubing/penalty";
 
 // Register ChartJS components
 ChartJS.register(
@@ -68,19 +69,8 @@ function usePersistentBool(key: string, defaultValue: boolean) {
   return [state, setState] as const;
 }
 
-const formatTime = (ms: number): string => {
-  if (ms === Infinity) return "DNF";
-
-  const totalSeconds = ms / 1000;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  if (minutes > 0) {
-    return `${minutes}:${seconds.toFixed(2).padStart(5, "0")}`;
-  }
-
-  return seconds.toFixed(2);
-};
+// Shared WCA result formatting
+const formatTime = (ms: number): string => formatResult(ms);
 
 const calculateAverage = (times: number[], count: number): number | null => {
   if (times.length < count) return null;

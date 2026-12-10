@@ -11,25 +11,19 @@ import {
 import { Spinner } from "@/components/ui/Spinner";
 import { useTheme } from "@/lib/theme-context";
 import CubeViewSelector from "@/components/settings/CubeViewSelector";
+import { PreviewOverlayControls } from "@/components/timer/TimerShell";
+import type { PuzzleID } from "@/lib/cubing/events";
+import { applyTwistyInteractionStyles } from "@/lib/cubing/twisty-player";
 
-type PuzzleType =
-  | "3x3x3"
-  | "2x2x2"
-  | "4x4x4"
-  | "5x5x5"
-  | "6x6x6"
-  | "7x7x7"
-  | "pyraminx"
-  | "megaminx"
-  | "skewb"
-  | "square1"
-  | "clock";
+type PuzzleType = PuzzleID;
 
-// Apply interaction styles to the Twisty Player based on whether it's in 2D or 3D mode. In 2D mode, allow touch interactions and use the default cursor. In 3D mode, disable touch interactions and use a grab cursor for better user experience.
-const applyInteractionStyles = (player: any, is2D: boolean) => {
-  player.style.touchAction = is2D ? "auto" : "none";
-  player.style.cursor = is2D ? "default" : "grab";
-};
+/**
+ * Height of the strip reserved above the player for the overlaid 3D/2D toggle.
+ * cubing.js can only draw its back-view inset in the player's top-right corner,
+ * exactly where every cube preview in the app floats its controls; the strip
+ * keeps both visible instead of the toggle covering the inset.
+ */
+const CONTROLS_STRIP = "2.75rem";
 
 interface CubeVisualizer3DProps {
   algorithm: string;
@@ -103,7 +97,7 @@ export default function CubeVisualizer3D({
         currentPlayer.style.width = "100%";
         currentPlayer.style.height = height;
         currentPlayer.style.userSelect = "none";
-        applyInteractionStyles(currentPlayer, startIn2D);
+        applyTwistyInteractionStyles(currentPlayer, startIn2D);
 
         if (!mounted || !containerRef.current) return;
 
@@ -176,7 +170,7 @@ export default function CubeVisualizer3D({
     try {
       player.visualization = is2D ? "2D" : "3D";
       player.backView = is2D ? "none" : "top-right";
-      applyInteractionStyles(player, is2D);
+      applyTwistyInteractionStyles(player, is2D);
     } catch (error) {
       console.error("Failed to update cube view mode:", error);
     }
@@ -245,16 +239,20 @@ export default function CubeVisualizer3D({
         )}
 
         {showViewToggle && !isLoading && !loadError && (
-          // Overlay the CubeViewSelector in the top-left corner of the cube container. This allows users to switch between 2D and 3D views without interfering with the cube's interaction.
-          <div className="absolute top-2 left-2 z-20">
-            <CubeViewSelector compact />
-          </div>
+          // Same top-right overlay as every scramble preview in the app.
+          <PreviewOverlayControls>
+            <CubeViewSelector compact stretch={false} />
+          </PreviewOverlayControls>
         )}
         <div
           ref={containerRef}
           className="w-full"
           style={{
             height,
+            // Reserve the controls strip even while loading so the box does
+            // not jump when the toggle appears.
+            boxSizing: "content-box",
+            paddingTop: showViewToggle ? CONTROLS_STRIP : undefined,
             touchAction: is2D ? "auto" : "none",
             WebkitUserSelect: "none",
             userSelect: "none",

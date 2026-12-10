@@ -16,6 +16,10 @@ import AppWalkthrough, {
   useWalkthrough,
   WalkthroughStep,
 } from "@/components/AppWalkthrough";
+import { EVENTS } from "@/lib/cubing/events";
+
+// Rooms time single solves: every timed event (not FMC or Multi-Blind)
+const ROOM_EVENT_NAMES = EVENTS.filter((e) => e.result === "time").map((e) => e.name);
 
 const CHALLENGE_ROOM_STEPS: WalkthroughStep[] = [
   {
@@ -36,7 +40,7 @@ const CHALLENGE_ROOM_STEPS: WalkthroughStep[] = [
     id: "events",
     title: "Multiple Puzzle Events",
     description:
-      "Challenge Rooms support 13 different events: 3x3, 2x2, 4x4, 5x5, 6x6, 7x7, 3x3 OH, 3x3 BLD, Pyraminx, Megaminx, Skewb, Square-1, and Clock.",
+      `Challenge Rooms support ${ROOM_EVENT_NAMES.length} events: ${ROOM_EVENT_NAMES.join(", ")}. Rooms always use WCA rules: 15-second inspection with +2/DNF, and none for blindfolded events.`,
     icon: <Timer className="w-6 h-6" />,
   },
   {

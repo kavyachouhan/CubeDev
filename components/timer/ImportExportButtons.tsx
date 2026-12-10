@@ -8,19 +8,9 @@ import {
   type PanelShellComponent,
 } from "./TimerShell";
 import ImportModal from "./ImportModal";
+import type { TimerRecord } from "@/lib/stats-utils";
+import { serializeSolve } from "@/lib/cubing/solve-io";
 
-interface TimerRecord {
-  id: string;
-  time: number;
-  timestamp: Date;
-  scramble: string;
-  penalty: "none" | "+2" | "DNF";
-  finalTime: number;
-  event: string;
-  sessionId: string;
-  notes?: string;
-  tags?: string[];
-}
 
 interface Session {
   id: string;
@@ -85,7 +75,9 @@ export default function ImportExportButtons({
     // Create export object
     const exportData = {
       exportedAt: new Date().toISOString(),
-      format: "cubedev-v1",
+      // v2 adds inspectionPenalty/mbld and writes DNF final times as "DNF"
+      // (v1 had JSON null); the importer reads both
+      format: "cubedev-v2",
       sessions: sessions.map((session) => ({
         id: session.id,
         name: session.name,
@@ -93,18 +85,22 @@ export default function ImportExportButtons({
         createdAt: session.createdAt.toISOString(),
         solveCount: sessionSolveMap.get(session.id)?.length || 0,
       })),
-      solves: history.map((solve) => ({
-        id: solve.id,
-        time: solve.time,
-        timestamp: solve.timestamp.toISOString(),
-        scramble: solve.scramble,
-        penalty: solve.penalty,
-        finalTime: solve.finalTime,
-        event: solve.event,
-        sessionId: solve.sessionId,
-        notes: solve.notes,
-        tags: solve.tags,
-      })),
+      solves: history.map((solve) =>
+        serializeSolve({
+          id: solve.id,
+          time: solve.time,
+          timestamp: solve.timestamp.toISOString(),
+          scramble: solve.scramble,
+          penalty: solve.penalty,
+          inspectionPenalty: solve.inspectionPenalty,
+          mbld: solve.mbld,
+          finalTime: solve.finalTime,
+          event: solve.event,
+          sessionId: solve.sessionId,
+          notes: solve.notes,
+          tags: solve.tags,
+        }),
+      ),
     };
 
     // Create and download the file

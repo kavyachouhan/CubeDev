@@ -17,7 +17,10 @@ export interface NavSection {
   name: string;
   description: string;
   icon: LucideIcon;
-  href: string;
+  /** Navigates to a page. Omit for an action item and pass `onClick`. */
+  href?: string;
+  /** Action items (e.g. open a dialog) render as a button instead of a link. */
+  onClick?: () => void;
   /** Decoration rendered on the item (feature ribbon) when expanded. */
   badge?: ReactNode;
   /** Small dot shown on the icon when the sidebar is collapsed. */
@@ -190,14 +193,9 @@ export function AppShell({
           {sections.map((section) => {
             const Icon = section.icon;
             const active = activeSection === section.id;
-            return (
-              <Link
-                key={section.id}
-                href={section.href}
-                onClick={() => setDrawerOpen(false)}
-                aria-current={active ? "page" : undefined}
-                title={collapsed ? section.name : undefined}
-                className={cx(
+            const itemProps = {
+              title: collapsed ? section.name : undefined,
+              className: cx(
                   "sidebar-nav-item group relative flex items-center rounded-(--radius-control)",
                   collapsed
                     ? "justify-center h-11 overflow-hidden"
@@ -205,8 +203,11 @@ export function AppShell({
                   active
                     ? "active bg-(--primary) text-(--on-primary)"
                     : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--primary)",
-                )}
-              >
+                !section.href && "w-full text-left",
+              ),
+            };
+            const content = (
+              <>
                 <span className="relative shrink-0">
                   <Icon
                     className={cx("w-5 h-5", active ? "text-(--on-primary)" : "text-(--primary)")}
@@ -242,7 +243,30 @@ export function AppShell({
                   </span>
                 )}
                 {!collapsed && section.badge}
+              </>
+            );
+            return section.href ? (
+              <Link
+                key={section.id}
+                href={section.href}
+                onClick={() => setDrawerOpen(false)}
+                aria-current={active ? "page" : undefined}
+                {...itemProps}
+              >
+                {content}
               </Link>
+            ) : (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  section.onClick?.();
+                }}
+                {...itemProps}
+              >
+                {content}
+              </button>
             );
           })}
         </nav>

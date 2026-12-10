@@ -61,27 +61,9 @@ ChartJS.register(
 );
 
 import { StatCardSkeleton, CollapsibleCardSkeleton } from "./AdminSkeletons";
+import { formatResult } from "@/lib/cubing/penalty";
 
 // WCA Event names mapping
-const WCA_EVENTS: Record<string, string> = {
-  "333": "3x3",
-  "222": "2x2",
-  "444": "4x4",
-  "555": "5x5",
-  "666": "6x6",
-  "777": "7x7",
-  "333oh": "3x3 OH",
-  "333bf": "3x3 BLD",
-  "444bf": "4x4 BLD",
-  "555bf": "5x5 BLD",
-  "333mbf": "Multi-BLD",
-  "333fm": "FMC",
-  sq1: "Square-1",
-  clock: "Clock",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  minx: "Megaminx",
-};
 
 // Export utilities
 function exportToCSV(data: Record<string, unknown>[], filename: string) {
@@ -1148,9 +1130,6 @@ export default function AdminTimerStats() {
 
 // Helper to format time for display (from milliseconds)
 function formatTimeDisplay(ms: number): string {
-  if (ms < 0) return "DNF";
-  const totalSeconds = ms / 1000;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = (totalSeconds % 60).toFixed(2);
-  return minutes > 0 ? `${minutes}:${seconds.padStart(5, "0")}` : seconds;
+  // Shared WCA result formatting
+  return ms < 0 ? "DNF" : formatResult(ms);
 }

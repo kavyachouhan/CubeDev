@@ -21,6 +21,8 @@ import RoomTimer from "./RoomTimer";
 import EditRoomModal from "./EditRoomModal";
 import RoomClosureReport from "./RoomClosureReport";
 import UserSolvesCard from "./UserSolvesCard";
+import { getEventName, getEventOrDefault } from "@/lib/cubing/events";
+import type { Penalty } from "@/lib/cubing/penalty";
 
 // Dynamically import ScramblePreview
 const ScramblePreview = dynamic(
@@ -39,22 +41,6 @@ const ScramblePreview = dynamic(
 interface ChallengeRoomProps {
   roomId: string;
 }
-
-const EVENTS = {
-  "333": { name: "3x3", icon: "/cube-icons/333.svg" },
-  "222": { name: "2x2", icon: "/cube-icons/222.svg" },
-  "444": { name: "4x4", icon: "/cube-icons/444.svg" },
-  "555": { name: "5x5", icon: "/cube-icons/555.svg" },
-  "666": { name: "6x6", icon: "/cube-icons/666.svg" },
-  "777": { name: "7x7", icon: "/cube-icons/777.svg" },
-  "333oh": { name: "3x3 OH", icon: "/cube-icons/333oh.svg" },
-  "333bf": { name: "3x3 BLD", icon: "/cube-icons/333bf.svg" },
-  pyram: { name: "Pyraminx", icon: "/cube-icons/pyram.svg" },
-  minx: { name: "Megaminx", icon: "/cube-icons/minx.svg" },
-  skewb: { name: "Skewb", icon: "/cube-icons/skewb.svg" },
-  sq1: { name: "Square-1", icon: "/cube-icons/sq1.svg" },
-  clock: { name: "Clock", icon: "/cube-icons/clock.svg" },
-};
 
 function formatTimeRemaining(expiresAt: number): string {
   const now = Date.now();
@@ -116,7 +102,8 @@ export default function ChallengeRoom({ roomId }: ChallengeRoomProps) {
   // Handle solve completion
   const handleSolveComplete = async (
     time: number,
-    penalty: "none" | "+2" | "DNF"
+    penalty: Penalty,
+    inspectionPenalty: Penalty
   ) => {
     if (!user?.convexId || !userParticipation?.participant) return;
 
@@ -127,6 +114,7 @@ export default function ChallengeRoom({ roomId }: ChallengeRoomProps) {
         solveNumber: currentSolveIndex + 1,
         time,
         penalty,
+        inspectionPenalty,
       });
 
       setCurrentSolveIndex((prev) => prev + 1);
@@ -172,9 +160,9 @@ export default function ChallengeRoom({ roomId }: ChallengeRoomProps) {
   }
 
   const { room, participants } = roomDetails;
-  const event = EVENTS[room.event as keyof typeof EVENTS] || {
-    name: room.event,
-    icon: "/cube-icons/333.svg",
+  const event = {
+    name: getEventName(room.event),
+    icon: getEventOrDefault(room.event).icon,
   };
   const timeRemaining = formatTimeRemaining(room.expiresAt);
   const isExpired = room.isExpired || room.expiresAt < Date.now();
@@ -230,6 +218,7 @@ export default function ChallengeRoom({ roomId }: ChallengeRoomProps) {
 
                     <RoomTimer
                       onSolveComplete={handleSolveComplete}
+                      event={room.event}
                       scramble={currentScramble}
                       solveNumber={currentSolveIndex + 1}
                       totalSolves={userHasJoined.totalSolves}

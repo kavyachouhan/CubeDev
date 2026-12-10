@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { formatResult } from "@/lib/cubing/penalty";
 
 // Hook to detect current theme
 export function useEffectiveTheme() {
@@ -58,10 +59,8 @@ export function usePrimaryColor() {
 
 // Format time from milliseconds
 export function formatTime(ms: number): string {
-  const seconds = ms / 1000;
-  const mins = Math.floor(seconds / 60);
-  const secs = (seconds % 60).toFixed(2);
-  return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
+  // Shared WCA result formatting
+  return formatResult(ms);
 }
 
 // Format duration in minutes to readable string

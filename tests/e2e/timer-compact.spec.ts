@@ -47,6 +47,30 @@ test.describe("compact timer layout", () => {
     expect(overflows).toBeLessThanOrEqual(1);
   });
 
+  test("keeps the whole timer card on screen on a small phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await signIn(page);
+    await page.goto("/cube-lab/timer");
+
+    const digits = page.locator(".timer-text").first();
+    await expect(digits).toBeVisible();
+
+    // The timer row is the last thing to give up height: its digits must be
+    // fully inside the viewport, not clipped by the scramble or the dock.
+    const box = await digits.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(667);
+
+    const overflows = await page.evaluate(() => {
+      const el = document.scrollingElement!;
+      return el.scrollHeight - el.clientHeight;
+    });
+    expect(overflows).toBeLessThanOrEqual(1);
+  });
+
   test("honours the cards layout preference", async ({ page }) => {
     await signIn(page);
     await page.addInitScript(() => {

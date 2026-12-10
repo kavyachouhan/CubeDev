@@ -4,7 +4,10 @@ import { ChevronDown } from "lucide-react";
 import { CollapsibleCard, useCollapsed } from "@/components/ui/Card";
 import { EventIcon } from "@/components/ui/EventIcon";
 import { SelectMenu } from "@/components/ui/Menu";
-import { TIMER_EVENTS, getTimerEvent } from "@/lib/timer-events";
+import {
+  getEventOrDefault,
+  groupEventsByStatus,
+} from "@/lib/cubing/events";
 
 interface EventSelectorProps {
   selectedEvent: string;
@@ -33,7 +36,14 @@ export function EventSelectMenu({
     ).length;
   };
 
-  const selected = getTimerEvent(selectedEvent);
+  const selected = getEventOrDefault(selectedEvent);
+  // Official WCA events first, then unofficial ones (e.g. FTO until it
+  // becomes official on 2 January 2027 — derived from the registry's dates)
+  const { official, unofficial } = groupEventsByStatus();
+  const events = [
+    ...official.map((event) => ({ event, group: "WCA" })),
+    ...unofficial.map((event) => ({ event, group: "Unofficial" })),
+  ];
 
   return (
     <SelectMenu
@@ -43,8 +53,9 @@ export function EventSelectMenu({
       size={variant === "chip" ? "sm" : "lg"}
       searchable
       searchPlaceholder="Search events"
-      options={TIMER_EVENTS.map((event) => ({
+      options={events.map(({ event, group }) => ({
         value: event.id,
+        group: unofficial.length > 0 ? group : undefined,
         textLabel: event.name,
         label: <span className="font-statement">{event.name}</span>,
         description: `${getSolveCount(event.id)} solves`,

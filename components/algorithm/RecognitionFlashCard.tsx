@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { AlertTriangle, Check, Clock, Eye, X } from "lucide-react";
 import CubeVisualizer3D from "./CubeVisualizer3D";
+import { formatResult } from "@/lib/cubing/penalty";
 
 interface RecognitionFlashCardProps {
   caseName: string;
@@ -314,7 +315,7 @@ export default function RecognitionFlashCard({
                   </h3>
                   {recognitionTime && (
                     <p className="text-sm text-(--text-muted) mt-2">
-                      Recognition time: {(recognitionTime / 1000).toFixed(2)}s
+                      Recognition time: {formatResult(recognitionTime)}s
                     </p>
                   )}
                 </div>

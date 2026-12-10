@@ -1,11 +1,28 @@
 // Utility functions for statistics calculations and formatting
+import type { MbldResult, Penalty } from "./cubing/penalty";
+
+// Result formatting and WCA truncation live in the shared penalty module.
+export {
+  formatResult as formatTime,
+  secondsToCentisMs,
+  truncToCentisMs,
+} from "./cubing/penalty";
+
 export interface TimerRecord {
   id: string;
+  /** Raw time on the timer, in ms. */
   time: number;
   timestamp: Date;
+  /** One scramble, or one per line for Multi-Blind. */
   scramble: string;
-  penalty: "none" | "+2" | "DNF";
+  /** Manual/judge penalty. */
+  penalty: Penalty;
+  /** Automatic inspection penalty, kept separate from `penalty`. */
+  inspectionPenalty?: Penalty;
+  /** Final time after all penalties (Infinity for DNF). */
   finalTime: number;
+  /** Multi-Blind result. */
+  mbld?: MbldResult;
   event: string;
   sessionId: string;
   notes?: string;
@@ -19,34 +36,6 @@ export interface PhaseSplit {
   phase: string;
   time: number;
 }
-
-// Format time in milliseconds to human-readable string.
-// WCA singles truncate to centiseconds (1.265s -> 1.26, not 1.27).
-export const truncToCentisMs = (ms: number): number => {
-  if (!isFinite(ms)) return ms;
-  return Math.floor(ms / 10) * 10;
-};
-
-export const formatTime = (ms: number): string => {
-  if (!isFinite(ms) || ms === Infinity) return "DNF";
-
-  const totalSeconds = truncToCentisMs(ms) / 1000;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  if (minutes > 0) {
-    return `${minutes}:${seconds.toFixed(2).padStart(5, "0")}`;
-  }
-
-  return seconds.toFixed(2);
-};
-
-/** Convert a seconds value to ms at centisecond resolution.
- *  Avoids `0.29 * 1000 === 289.999...` drifting the stored time. */
-export const secondsToCentisMs = (seconds: number): number => {
-  if (!isFinite(seconds)) return seconds;
-  return Math.round(seconds * 100) * 10;
-};
 
 // Format time in milliseconds to human-readable string
 export const formatTimeShort = (ms: number): string => {
@@ -234,31 +223,6 @@ export const calculateConsistency = (times: number[]): number | null => {
 
   // Coefficient of Variation (CV) as a percentage
   return (standardDeviation / mean) * 100;
-};
-
-// Get display name for WCA event codes
-export const getEventDisplayName = (eventCode: string): string => {
-  const eventNames: Record<string, string> = {
-    "222": "2×2",
-    "333": "3×3",
-    "444": "4×4",
-    "555": "5×5",
-    "666": "6×6",
-    "777": "7×7",
-    "333bf": "3×3 BLD",
-    "333fm": "3×3 FM",
-    "333oh": "3×3 OH",
-    clock: "Clock",
-    minx: "Megaminx",
-    pyram: "Pyraminx",
-    skewb: "Skewb",
-    sq1: "Square-1",
-    "444bf": "4×4 BLD",
-    "555bf": "5×5 BLD",
-    "333mbf": "3×3 MBLD",
-  };
-
-  return eventNames[eventCode] || eventCode;
 };
 
 // Calculate total session duration based on first and last solve timestamps

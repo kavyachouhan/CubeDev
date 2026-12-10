@@ -45,6 +45,8 @@ export function OptionTiles<T extends string>({
   className,
 }: OptionTilesProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  // With nothing chosen yet, the first tile stays reachable by Tab.
+  const hasSelection = options.some((option) => option.value === value);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step =
@@ -75,7 +77,7 @@ export function OptionTiles<T extends string>({
               type="button"
               role="radio"
               aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
+              tabIndex={selected || (!hasSelection && index === 0) ? 0 : -1}
               onClick={() => onChange(option.value)}
               onKeyDown={(e) => onKeyDown(e, index)}
               className={cx(

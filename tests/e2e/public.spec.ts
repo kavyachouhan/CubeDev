@@ -10,6 +10,13 @@ const publicPaths = [
   "/cuber",
   "/contact",
   "/credits",
+  "/wca-tools",
+  "/wca-tools/average-calculator",
+  "/wca-tools/kinch",
+  "/wca-tools/sum-of-ranks",
+  "/wca-tools/compare",
+  "/wca-tools/wca-birthday",
+  "/wca-tools/record-streak",
 ];
 
 for (const path of publicPaths) {
@@ -52,7 +59,14 @@ test("unauthenticated Cube Lab shows authentication required", async ({
 });
 
 test.describe("accessibility", () => {
-  for (const path of ["/", "/help", "/contact"]) {
+  for (const path of [
+    "/",
+    "/help",
+    "/contact",
+    "/wca-tools",
+    "/wca-tools/average-calculator",
+    "/wca-tools/kinch",
+  ]) {
     test(`axe critical issues on ${path}`, async ({ page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page })

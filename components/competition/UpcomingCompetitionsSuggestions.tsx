@@ -21,7 +21,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { EventIcon } from "@/components/ui/EventIcon";
 import { IconButton } from "@/components/ui/IconButton";
 import { useUser } from "@/components/UserProvider";
-import { WCA_EVENTS } from "./CompetitionBrowser";
+import { getEvent } from "@/lib/cubing/events";
 import {
   formatCompetitionDateRange,
   getLocalTodayStart,
@@ -360,13 +360,12 @@ export default function UpcomingCompetitionsSuggestions() {
                 {comp.event_ids && comp.event_ids.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 border-t border-(--border) pt-3 sm:gap-2 sm:pt-4">
                     {comp.event_ids.slice(0, 10).map((eventId) => {
-                      const event = WCA_EVENTS.find((e) => e.id === eventId);
+                      const event = getEvent(eventId);
                       return event ? (
                         <EventIcon
                           key={eventId}
                           size="sm"
                           eventId={eventId}
-                          src={event.icon}
                           alt={event.name}
                           className="shrink-0"
                         />

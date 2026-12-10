@@ -23,6 +23,8 @@ import GoalShareMenu from "../coach/GoalShareMenu";
 import GoalDetailModal from "../coach/progress/GoalDetailModal";
 import { StatTile } from "@/components/ui/StatTile";
 import type { StatTone } from "@/components/ui/StatTile";
+import { getEventName } from "@/lib/cubing/events";
+import { formatResult } from "@/lib/cubing/penalty";
 
 interface ProfileTrainingTabProps {
   wcaId: string;
@@ -39,29 +41,12 @@ const GOAL_TIMES: Record<string, number> = {
   "sub-8": 8000,
 };
 
-const EVENT_NAMES: Record<string, string> = {
-  "333": "3×3",
-  "222": "2×2",
-  "444": "4×4",
-  "555": "5×5",
-  "666": "6×6",
-  "777": "7×7",
-  "333bf": "3×3 BLD",
-  "333oh": "3×3 OH",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-};
 
 type GoalStatus = "achieved" | "expired" | "active";
 
 function formatTime(ms: number): string {
-  const seconds = ms / 1000;
-  const mins = Math.floor(seconds / 60);
-  const secs = (seconds % 60).toFixed(2);
-  return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
+  // Shared WCA result formatting
+  return formatResult(ms);
 }
 
 function getDaysRemaining(targetDate: number): number {
@@ -289,7 +274,7 @@ export default function ProfileTrainingTab({ wcaId }: ProfileTrainingTabProps) {
                 {getGoalDisplay()}
               </div>
               <div className="text-xs sm:text-sm text-(--text-secondary) mt-1">
-                {EVENT_NAMES[coachData.primaryEvent] || coachData.primaryEvent}
+                {getEventName(coachData.primaryEvent)}
               </div>
             </div>
 
@@ -512,7 +497,7 @@ export default function ProfileTrainingTab({ wcaId }: ProfileTrainingTabProps) {
             status={status}
             title={getGoalDisplay()}
             event={
-              EVENT_NAMES[coachData.primaryEvent] || coachData.primaryEvent
+              getEventName(coachData.primaryEvent)
             }
             startDate={coachData.createdAt || Date.now()}
             targetDate={coachData.targetDate}
@@ -558,7 +543,7 @@ export default function ProfileTrainingTab({ wcaId }: ProfileTrainingTabProps) {
                     key={goal._id}
                     status={goalStatus}
                     title={goalTitle}
-                    event={EVENT_NAMES[goal.primaryEvent] || goal.primaryEvent}
+                    event={getEventName(goal.primaryEvent)}
                     startDate={goal.startDate}
                     targetDate={goal.targetDate}
                     endDate={goal.endDate}

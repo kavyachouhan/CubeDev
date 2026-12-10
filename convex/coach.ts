@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 import { resolveUserByIdentifierOrAlias } from "./identifierResolver";
+import { isDnfSolve } from "../lib/cubing/penalty";
 import {
   requireMatchingUser,
   getMatchingUserOrNull,
@@ -1092,7 +1093,7 @@ export const getSessionStats = query({
     }
 
     const validSolves = eventSolves.filter(
-      (s) => s.penalty !== "DNF" && isFinite(s.finalTime),
+      (s) => !isDnfSolve(s) && isFinite(s.finalTime),
     );
 
     if (validSolves.length === 0) {
@@ -1336,7 +1337,7 @@ export const getProgressStats = query({
       .take(1500);
 
     const recent3x3Solves = recentSolves.filter(
-      (s) => s.event === "333" && isFinite(s.finalTime) && s.penalty !== "DNF",
+      (s) => s.event === "333" && isFinite(s.finalTime) && !isDnfSolve(s),
     );
 
     const sessionSolveMap = new Map<string, typeof recent3x3Solves>();

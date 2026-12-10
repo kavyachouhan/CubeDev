@@ -13,37 +13,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { EventIcon } from "@/components/ui/EventIcon";
 import { Modal } from "@/components/ui/Modal";
 import { SkeletonList } from "@/components/ui/Skeleton";
+import { formatRoomTime as formatTime } from "./roomResults";
+import { getEventName } from "@/lib/cubing/events";
 
-const EVENTS = {
-  "333": { name: "3x3", icon: "/cube-icons/333.svg" },
-  "222": { name: "2x2", icon: "/cube-icons/222.svg" },
-  "444": { name: "4x4", icon: "/cube-icons/444.svg" },
-  "555": { name: "5x5", icon: "/cube-icons/555.svg" },
-  "666": { name: "6x6", icon: "/cube-icons/666.svg" },
-  "777": { name: "7x7", icon: "/cube-icons/777.svg" },
-  "333oh": { name: "3x3 OH", icon: "/cube-icons/333oh.svg" },
-  "333bf": { name: "3x3 BLD", icon: "/cube-icons/333bf.svg" },
-  pyram: { name: "Pyraminx", icon: "/cube-icons/pyram.svg" },
-  minx: { name: "Megaminx", icon: "/cube-icons/minx.svg" },
-  skewb: { name: "Skewb", icon: "/cube-icons/skewb.svg" },
-  sq1: { name: "Square-1", icon: "/cube-icons/sq1.svg" },
-  clock: { name: "Clock", icon: "/cube-icons/clock.svg" },
-};
 
-function formatTime(ms: number): string {
-  if (ms === Number.MAX_SAFE_INTEGER || ms === Infinity) return "DNF";
-
-  const totalMs = Math.round(ms);
-  const minutes = Math.floor(totalMs / 60000);
-  const seconds = Math.floor((totalMs % 60000) / 1000);
-  const milliseconds = totalMs % 1000;
-
-  if (minutes > 0) {
-    return `${minutes}:${seconds.toString().padStart(2, "0")}.${milliseconds.toString().padStart(3, "0")}`;
-  } else {
-    return `${seconds}.${milliseconds.toString().padStart(3, "0")}`;
-  }
-}
 
 function formatTimeAgo(timestamp: number): string {
   const now = Date.now();
@@ -110,10 +83,7 @@ export default function RecentRoomsModal({
             {recentRooms.map(({ participation, room }) => {
               if (!room) return null;
 
-              const event = EVENTS[room.event as keyof typeof EVENTS] || {
-                name: room.event,
-                icon: "/cube-icons/333.svg",
-              };
+              const event = { name: getEventName(room.event) };
 
               return (
                 <Card
@@ -125,7 +95,6 @@ export default function RecentRoomsModal({
                   <div className="flex items-start gap-3">
                     <EventIcon
                       eventId={room.event}
-                      src={event.icon}
                       alt={event.name}
                       className="mt-0.5"
                     />

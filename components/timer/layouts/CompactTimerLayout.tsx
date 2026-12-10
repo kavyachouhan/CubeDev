@@ -54,9 +54,16 @@ const focusHide = (active: boolean) =>
 /**
  * The compact timer layout: one screen, no page scroll.
  *
- * Rows 1, 2 and 4 are fixed height and are siblings of the timer, never its
- * ancestors, so a tap on a control can never start a solve. The timer owns the
- * only flexible row, and is the only element with `touch-action: none`.
+ * Rows 1, 2 and 4 are siblings of the timer, never its ancestors, so a tap on
+ * a control can never start a solve. The timer is the only element with
+ * `touch-action: none`.
+ *
+ * Height is shared in a fixed order. The timer row never goes below its
+ * content (digits, result entry, penalty buttons), so none of that is
+ * clipped. The scramble keeps its natural height up to a cap and scrolls
+ * inside it. The phone preview is the optional extra: it shows only on tall
+ * screens, and steps aside while a Multi-Blind result is being entered. If
+ * even that does not fit, the column scrolls rather than cutting anything off.
  */
 export default function CompactTimerLayout() {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -65,6 +72,9 @@ export default function CompactTimerLayout() {
   const {
     selectedEvent,
     currentScramble,
+    scrambleError,
+    isMultiScramble,
+    mbldCubes,
     activeScramble,
     partialScramble,
     sessionSolves,
@@ -76,10 +86,10 @@ export default function CompactTimerLayout() {
 
   const {
     handleNewScramble,
+    setMbldCubes,
     setPartialScramble,
     setActiveScramble,
-    handleSolveComplete,
-    handleSolveCompleteWithPenalty,
+    handleRecordSolve,
     handleLastSolvePenalty,
     handleApplyPenalty,
     handleDeleteSolve,
@@ -87,6 +97,8 @@ export default function CompactTimerLayout() {
     handleEditTime,
     handleClearHistory,
     handleTimerFocusChange,
+    handleTimerActiveChange,
+    registerShortcutHandler,
     toggleExtendedStat,
   } = useTimerActions();
 
@@ -104,9 +116,12 @@ export default function CompactTimerLayout() {
 
   const scramble = useScramble({
     scramble: currentScramble,
+    resetKey: selectedEvent,
+    error: scrambleError,
     onNewScramble: handleNewScramble,
     onPartialScrambleHover: setPartialScramble,
     onActiveScrambleChange: setActiveScramble,
+    registerShortcutHandler,
   });
 
   const stats = useSessionStats(sessionSolves, selectedEvent);
@@ -123,7 +138,7 @@ export default function CompactTimerLayout() {
 
   return (
     <TimerActionsSlotProvider slot={actionsSlot}>
-      <div className="h-full overflow-hidden flex flex-col gap-2 sm:gap-3 p-2 sm:p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] overscroll-none">
+      <div className="group/compact h-full overflow-y-auto flex flex-col gap-2 sm:gap-3 p-2 sm:p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] overscroll-none">
         {/* Row 1 — event, session, options */}
         <CompactToolbar
           panels={panels}
@@ -142,88 +157,102 @@ export default function CompactTimerLayout() {
           onOpenPreview={() => setIsPreviewSheetOpen(true)}
           disabled={isTimerFocusMode}
           className={cx("shrink-0", focusHide(isTimerFocusMode))}
+          mbld={
+            isMultiScramble
+              ? { cubes: mbldCubes, onCubesChange: setMbldCubes }
+              : undefined
+          }
         />
 
-        {/* Row 3 — the timer, plus the desktop aside */}
-        <div className="flex-1 min-h-0 flex gap-3">
-          <div className="flex-1 min-w-0 flex flex-col overflow-hidden p-2 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)">
+        {/* Row 3 — the timer, plus the desktop aside.
+            No min-h-0: the row's automatic minimum is the timer's content. */}
+        <div className="flex-1 flex gap-3">
+          <div className="flex-1 min-w-0 min-h-48 flex flex-col p-2 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)">
             <MemoTimerDisplay
               shell={SlottedPanelShell}
               contentClassName="flex-1 min-h-0 flex flex-col"
               coreClassName="flex-1 min-h-0 gap-3 px-2"
               dense
               hideStatusText={!panels.hints}
-              onSolveComplete={handleSolveComplete}
-              onSolveCompleteWithPenalty={handleSolveCompleteWithPenalty}
+              event={selectedEvent}
+              mbldCubes={mbldCubes}
+              onRecordSolve={handleRecordSolve}
               onApplyPenalty={handleLastSolvePenalty}
               lastSolveId={lastSolveId}
               onTimerStateChange={handleTimerFocusChange}
+              onTimerActiveChange={handleTimerActiveChange}
+              registerShortcutHandler={registerShortcutHandler}
               history={sessionSolves}
               extendedStatsVisibility={extendedStatsVisibility}
               onToggleExtendedStat={toggleExtendedStat}
             />
           </div>
 
+          {/* Positioned so the history list fills the row's height without
+              setting it: otherwise a long session would stretch the row. */}
           <aside
             className={cx(
-              "hidden lg:flex w-76 xl:w-84 shrink-0 flex-col gap-3 overflow-hidden",
+              "hidden lg:block relative w-76 xl:w-84 shrink-0",
               focusHide(isTimerFocusMode),
             )}
           >
-            {panels.scramblePreview && (
-              <div
-                className={
-                  "shrink-0 p-1.5 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)"
-                }
-              >
-                <ScramblePreview
-                  shell={InsetPanelShell}
-                  heightClassName="h-52"
-                  compactControls
-                  scramble={previewScramble}
-                  event={selectedEvent}
-                  partialScramble={partialScramble || previewScramble}
-                />
-              </div>
-            )}
+            <div className="absolute inset-0 flex flex-col gap-3 overflow-hidden">
+              {panels.scramblePreview && (
+                <div
+                  className={
+                    "shrink-0 p-1.5 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)"
+                  }
+                >
+                  <ScramblePreview
+                    shell={InsetPanelShell}
+                    heightClassName="h-52"
+                    scramble={previewScramble}
+                    event={selectedEvent}
+                    partialScramble={partialScramble || previewScramble}
+                  />
+                </div>
+              )}
 
-            {panels.history && (
-              <div
-                className={
-                  "flex-1 min-h-0 flex flex-col p-3 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)"
-                }
-              >
-                <TimerHistory
-                  shell={BarePanelShell}
-                  scrollClassName="flex-1 min-h-0"
-                  history={sessionSolves}
-                  selectedEvent={selectedEvent}
-                  onClearHistory={handleClearHistory}
-                  onApplyPenalty={handleApplyPenalty}
-                  onDeleteSolve={handleDeleteSolve}
-                  onUpdateSolve={handleUpdateSolve}
-                  onEditTime={handleEditTime}
-                />
-              </div>
-            )}
+              {panels.history && (
+                <div
+                  className={
+                    "flex-1 min-h-0 flex flex-col p-3 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)"
+                  }
+                >
+                  <TimerHistory
+                    shell={BarePanelShell}
+                    scrollClassName="flex-1 min-h-0"
+                    history={sessionSolves}
+                    selectedEvent={selectedEvent}
+                    onClearHistory={handleClearHistory}
+                    onApplyPenalty={handleApplyPenalty}
+                    onDeleteSolve={handleDeleteSolve}
+                    onUpdateSolve={handleUpdateSolve}
+                    onEditTime={handleEditTime}
+                  />
+                </div>
+              )}
+            </div>
           </aside>
         </div>
 
-        {/* Optional preview card, phones only — costs the timer height by choice.
-            Gated behind "Load Preview" like the card layout, so the heavy
-            player only loads when asked for. No title: no compact panel has
-            one, and the controls float inside the player instead. */}
+        {/* Optional preview card, phones only — costs the timer height by choice,
+            so it only shows on screens tall enough to afford it, and not while
+            a Multi-Blind result form needs the room (the attempt is over; the
+            scramble matters more). Otherwise the preview button's sheet. Gated behind "Load Preview" like
+            the card layout, so the heavy player only loads when asked for. No
+            title: no compact panel has one, and the controls float inside the
+            player instead. */}
         {panels.scramblePreview && (
           <div
             className={cx(
-              "lg:hidden shrink-0 p-1.5 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)",
+              "hidden max-lg:[@media(min-height:740px)]:block group-has-[[data-mbld-entry]]/compact:hidden! shrink-0 p-1.5 bg-(--surface) border border-(--border) rounded-(--radius-card) shadow-(--shadow-card)",
               focusHide(isTimerFocusMode),
             )}
           >
             <ScramblePreview
               shell={InsetPanelShell}
-              heightClassName="h-40"
-              compactControls
+              heightClassName="h-36"
               scramble={previewScramble}
               event={selectedEvent}
               partialScramble={partialScramble || previewScramble}

@@ -17,42 +17,11 @@ import { api } from "@/convex/_generated/api";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { medalColor } from "@/components/ui/medal";
 import { Modal } from "@/components/ui/Modal";
+import { formatRoomSolve, formatRoomTime as formatTime } from "./roomResults";
+import { getEventName } from "@/lib/cubing/events";
+import { effectivePenalty, isDnfSolve, resolveResult } from "@/lib/cubing/penalty";
 
-function formatTime(ms: number): string {
-  if (ms === Number.MAX_SAFE_INTEGER || ms === Infinity) return "DNF";
 
-  const totalMs = Math.round(ms);
-  const minutes = Math.floor(totalMs / 60000);
-  const seconds = Math.floor((totalMs % 60000) / 1000);
-  const milliseconds = totalMs % 1000;
-
-  if (minutes > 0) {
-    return `${minutes}:${seconds.toString().padStart(2, "0")}.${milliseconds.toString().padStart(3, "0")}`;
-  } else {
-    return `${seconds}.${milliseconds.toString().padStart(3, "0")}`;
-  }
-}
-
-// Map of event IDs to display names
-const eventNames: Record<string, string> = {
-  "333": "3x3",
-  "222": "2x2",
-  "444": "4x4",
-  "555": "5x5",
-  "666": "6x6",
-  "777": "7x7",
-  "333oh": "3x3 OH",
-  pyram: "Pyraminx",
-  minx: "Megaminx",
-  skewb: "Skewb",
-  clock: "Clock",
-  sq1: "Square-1",
-  "333bld": "3x3 BLD",
-  "444bld": "4x4 BLD",
-  "555bld": "5x5 BLD",
-  "333mbld": "3x3 MBLD",
-  "333fm": "3x3 FM",
-};
 
 interface UserSolvesModalProps {
   participant: {
@@ -117,11 +86,11 @@ export default function UserSolvesModal({
 
   // Get room event from roomDetails
   const roomEvent = roomDetails.event;
-  const eventName = eventNames[roomEvent] || "3x3";
+  const eventName = getEventName(roomEvent);
 
   // Calculate statistics from solves
   const validSolves = individualSolves.filter(
-    (solve) => solve.penalty !== "DNF"
+    (solve) => !isDnfSolve(solve)
   );
   const avgTime =
     validSolves.length > 0
@@ -303,15 +272,14 @@ export default function UserSolvesModal({
                             </span>
                             <span
                               className={`font-mono text-lg font-semibold ${
-                                solve.penalty === "+2"
+                                effectivePenalty(solve) === "+2"
                                   ? "text-(--warning)"
-                                  : solve.penalty === "DNF"
+                                  : isDnfSolve(solve)
                                     ? "text-(--error)"
                                     : "text-(--text-primary)"
                               }`}
                             >
-                              {formatTime(solve.finalTime)}
-                              {solve.penalty === "+2" && "+"}
+                              {formatRoomSolve(solve)}
                             </span>
                             <span className="text-xs text-(--text-muted) font-inter">
                               {new Date(solve.solveDate).toLocaleTimeString()}
@@ -320,12 +288,12 @@ export default function UserSolvesModal({
 
                           {/* Penalty indicators */}
                           <div className="flex items-center gap-1 ml-2">
-                            {solve.penalty === "+2" && (
+                            {effectivePenalty(solve) === "+2" && (
                               <span className="px-2 py-1 text-xs rounded font-medium bg-(--warning)/15 text-(--warning) border border-(--warning)/30">
                                 +2
                               </span>
                             )}
-                            {solve.penalty === "DNF" && (
+                            {isDnfSolve(solve) && (
                               <span className="px-2 py-1 text-xs rounded font-medium bg-(--error)/15 text-(--error) border border-(--error)/30">
                                 DNF
                               </span>
@@ -355,16 +323,20 @@ export default function UserSolvesModal({
                                   </span>
                                   <span
                                     className={
-                                      solve.penalty === "+2"
+                                      effectivePenalty(solve) === "+2"
                                         ? "text-(--warning)"
-                                        : solve.penalty === "DNF"
+                                        : isDnfSolve(solve)
                                           ? "text-(--error)"
                                           : "text-(--text-primary)"
                                     }
                                   >
-                                    {solve.penalty === "none"
+                                    {effectivePenalty(solve) === "none"
                                       ? "None"
-                                      : solve.penalty}
+                                      : resolveResult({
+                                          rawMs: solve.time,
+                                          penalty: solve.penalty,
+                                          inspectionPenalty: solve.inspectionPenalty,
+                                        }).display}
                                   </span>
                                 </div>
                                 <div className="flex justify-between pt-2 border-t border-(--border)">

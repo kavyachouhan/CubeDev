@@ -1,6 +1,7 @@
 import { query } from "./adminAuth";
 import { v } from "convex/values";
 import { Id } from "./_generated/dataModel";
+import { isDnfSolve, plusTwoMs } from "../lib/cubing/penalty";
 
 // Comprehensive analytics for admin dashboard
 export const getComprehensiveAnalytics = query({
@@ -37,8 +38,8 @@ export const getComprehensiveAnalytics = query({
 
     // Solve stats
     const totalSolves = allSolves.length;
-    const dnfSolves = allSolves.filter((s) => s.penalty === "DNF").length;
-    const plusTwoSolves = allSolves.filter((s) => s.penalty === "+2").length;
+    const dnfSolves = allSolves.filter((s) => isDnfSolve(s)).length;
+    const plusTwoSolves = allSolves.filter((s) => !isDnfSolve(s) && plusTwoMs(s) > 0).length;
 
     // Event distribution
     const eventCounts: Record<string, number> = {};
@@ -162,7 +163,7 @@ export const getComprehensiveAnalytics = query({
 
     // Average solve time (excluding DNFs and +2s)
     const validSolves = allSolves.filter(
-      (s) => s.penalty !== "DNF" && s.finalTime > 0,
+      (s) => !isDnfSolve(s) && s.finalTime > 0,
     );
     const avgSolveTime =
       validSolves.length > 0
@@ -284,7 +285,7 @@ export const getDetailedRooms = query({
           .collect();
 
         const validSolves = solves.filter(
-          (s) => s.penalty !== "DNF" && s.finalTime > 0,
+          (s) => !isDnfSolve(s) && s.finalTime > 0,
         );
         const avgTime =
           validSolves.length > 0
@@ -307,7 +308,7 @@ export const getDetailedRooms = query({
           totalSolves: solves.length,
           avgTime,
           bestTime,
-          dnfCount: solves.filter((s) => s.penalty === "DNF").length,
+          dnfCount: solves.filter((s) => isDnfSolve(s)).length,
         };
       }),
     );
@@ -359,6 +360,7 @@ export const getRoomParticipants = query({
               solveNumber: s.solveNumber,
               time: s.time,
               penalty: s.penalty,
+              inspectionPenalty: s.inspectionPenalty,
               finalTime: s.finalTime,
             })),
         };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, ReactNode } from "react";
+import { useState, useEffect, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -8,352 +8,113 @@ import { Field, Input } from "@/components/ui/Field";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TimeValue } from "@/components/ui/TimeValue";
 import ConfettiCelebration from "./ConfettiCelebration";
+import { isTypingTarget } from "@/lib/dom/is-typing-target";
+import {
+  formatResult,
+  parseManualTime,
+  resolveResult,
+  type Penalty,
+} from "@/lib/cubing/penalty";
+import { playBeep } from "@/lib/cubing/timer-audio";
+import { useInspection } from "@/lib/cubing/use-inspection";
 
 interface ManualTimerCoreProps {
-  onSolveComplete: (time: number, penalty: "none" | "+2" | "DNF") => void;
+  onSolveComplete: (
+    time: number,
+    penalty: Penalty,
+    inspectionPenalty?: Penalty
+  ) => void;
   inspectionEnabled: boolean;
-  playBeep: () => void;
-  playAlert: () => void;
   children?: ReactNode;
   showCelebration?: boolean;
   celebrationType?: "single" | "ao5" | "ao12" | "ao100";
   celebrationTime?: string;
   onCelebrationComplete?: () => void;
+  /** Mutes the PB sound, as in the normal timer. */
+  celebrationMuted?: boolean;
   /** Replaces the default sizing; the compact layout centres and caps it. */
   className?: string;
+  /** Ignore input (e.g. while the next scramble loads). */
+  isDisabled?: boolean;
+  /** Reports whether the user is inspecting or typing a time. */
+  onStateChange?: (state: "idle" | "input" | "inspecting") => void;
 }
 
 export default function ManualTimerCore({
   onSolveComplete,
   inspectionEnabled,
-  playBeep,
-  playAlert,
   children,
   showCelebration = false,
   celebrationType = "single",
   celebrationTime = "",
   onCelebrationComplete,
+  celebrationMuted,
   className,
+  isDisabled = false,
+  onStateChange,
 }: ManualTimerCoreProps) {
   const [timeInput, setTimeInput] = useState("");
-  const [penalty, setPenalty] = useState<"none" | "+2" | "DNF">("none");
+  const [penalty, setPenalty] = useState<Penalty>("none");
   const [error, setError] = useState("");
   const [parsedTime, setParsedTime] = useState<number | null>(null);
-  const [isInspecting, setIsInspecting] = useState(false);
-  const [inspectionTime, setInspectionTime] = useState(15);
-  const inspectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  // Penalty from the last inspection, applied to the next entered time
+  const [inspectionResult, setInspectionResult] = useState<Penalty>("none");
 
-  // Start inspection
+  const inspection = useInspection({
+    // 17s of inspection: the attempt is a DNF (WCA A4d2)
+    onOverrun: () => {
+      onSolveComplete(0, "none", "DNF");
+      setInspectionResult("none");
+    },
+  });
+
   const handleStartInspection = () => {
-    setIsInspecting(true);
-    setInspectionTime(15);
-    playBeep();
-
-    inspectionIntervalRef.current = setInterval(() => {
-      setInspectionTime((prev) => {
-        const newTime = prev - 0.01;
-
-        // Play alert at 8s and 3s
-        if (Math.abs(newTime - 7) < 0.02 || Math.abs(newTime - 3) < 0.02) {
-          playAlert();
-        }
-
-        if (newTime <= 0) {
-          setIsInspecting(false);
-          playAlert();
-          return 15;
-        }
-        return newTime;
-      });
-    }, 10);
+    if (isDisabled) return;
+    setInspectionResult("none");
+    inspection.start();
   };
 
-  // Stop inspection
-  const handleStopInspection = () => {
-    setIsInspecting(false);
-    if (inspectionIntervalRef.current) {
-      clearInterval(inspectionIntervalRef.current);
-      inspectionIntervalRef.current = null;
-    }
-    setInspectionTime(15);
-  };
-
-  // Clean up on unmount
   useEffect(() => {
-    return () => {
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-      }
-    };
-  }, []);
+    onStateChange?.(
+      inspection.isInspecting ? "inspecting" : timeInput ? "input" : "idle"
+    );
+  }, [inspection.isInspecting, timeInput, onStateChange]);
 
-  // Keyboard handler for spacebar inspection
+  // Stopping inspection is the start of the solve
+  const handleStopInspection = () => {
+    setInspectionResult(inspection.stop());
+  };
+
+  // Space starts inspection, unless typing or a dialog has focus
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Start inspection on spacebar if enabled
-      if (e.code === "Space" && document.activeElement?.tagName !== "INPUT") {
-        e.preventDefault();
-        if (inspectionEnabled && !isInspecting) {
-          handleStartInspection();
-        }
+      if (e.code !== "Space" || e.repeat || isTypingTarget(e)) return;
+      e.preventDefault();
+      if (inspectionEnabled && !inspection.isInspecting) {
+        handleStartInspection();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [inspectionEnabled, isInspecting]);
-
-  // Parse time input
-  const parseTimeInput = (
-    input: string
-  ): {
-    time: number | null;
-    penalty: "none" | "+2" | "DNF";
-    error: string;
-    isDnfOnly: boolean;
-  } => {
-    if (!input.trim()) {
-      return {
-        time: null,
-        penalty: "none",
-        error: "Please enter a time",
-        isDnfOnly: false,
-      };
-    }
-
-    let cleanInput = input.trim().toLowerCase();
-    let detectedPenalty: "none" | "+2" | "DNF" = "none";
-
-    // Check for DNF only input
-    if (cleanInput === "dnf" || cleanInput === "(dnf)") {
-      return { time: null, penalty: "DNF", error: "", isDnfOnly: true };
-    }
-
-    // Check for +2 penalty in various formats
-    if (cleanInput.includes("+2") || cleanInput.includes("+ 2")) {
-      detectedPenalty = "+2";
-      cleanInput = cleanInput.replace(/\+\s*2/g, "").trim();
-    }
-
-    // Check for DNF penalty in various formats
-    if (cleanInput.includes("(dnf)") || cleanInput.includes("dnf")) {
-      detectedPenalty = "DNF";
-      cleanInput = cleanInput.replace(/\(dnf\)|dnf/g, "").trim();
-    }
-
-    // Remove any surrounding parentheses or extra characters
-    cleanInput = cleanInput.replace(/[()]/g, "").trim();
-
-    // If nothing left after removing DNF, it was DNF only
-    if (!cleanInput) {
-      return { time: null, penalty: "DNF", error: "", isDnfOnly: true };
-    }
-
-    // Handle format: M:SS.mm (e.g., 1:23.45)
-    if (cleanInput.includes(":")) {
-      const parts = cleanInput.split(":");
-      if (parts.length !== 2) {
-        return {
-          time: null,
-          penalty: detectedPenalty,
-          error: "Invalid time format. Use MM:SS.mm",
-          isDnfOnly: false,
-        };
-      }
-
-      const minutes = parseFloat(parts[0]);
-      let secondsPart = parts[1];
-
-      // Smart decimal handling for seconds part after colon
-      if (!secondsPart.includes(".")) {
-        if (secondsPart.length === 1) {
-          secondsPart = secondsPart + ".00";
-        } else if (secondsPart.length === 2) {
-          secondsPart = secondsPart + ".00";
-        } else if (secondsPart.length === 3) {
-          secondsPart = secondsPart.slice(0, 2) + "." + secondsPart.slice(2);
-        } else if (secondsPart.length === 4) {
-          secondsPart = secondsPart.slice(0, 2) + "." + secondsPart.slice(2);
-        }
-      }
-
-      const seconds = parseFloat(secondsPart);
-
-      if (
-        isNaN(minutes) ||
-        isNaN(seconds) ||
-        minutes < 0 ||
-        seconds < 0 ||
-        seconds >= 60
-      ) {
-        return {
-          time: null,
-          penalty: detectedPenalty,
-          error: "Invalid time values",
-          isDnfOnly: false,
-        };
-      }
-
-      const timeMs = (minutes * 60 + seconds) * 1000;
-      return {
-        time: timeMs,
-        penalty: detectedPenalty,
-        error: "",
-        isDnfOnly: false,
-      };
-    }
-
-    // Handle format: SS.mm (e.g., 12.34) or SS (e.g., 12) or SSMM (e.g., 1234)
-    if (!cleanInput.includes(".")) {
-      const digitsOnly = cleanInput.replace(/[^\d]/g, "");
-
-      if (digitsOnly.length === 1) {
-        cleanInput = digitsOnly + ".00";
-      } else if (digitsOnly.length === 2) {
-        cleanInput = digitsOnly + ".00";
-      } else if (digitsOnly.length === 3) {
-        cleanInput = digitsOnly.slice(0, 1) + "." + digitsOnly.slice(1);
-      } else if (digitsOnly.length === 4) {
-        cleanInput = digitsOnly.slice(0, 2) + "." + digitsOnly.slice(2);
-      } else if (digitsOnly.length === 5) {
-        const mins = digitsOnly.slice(0, 1);
-        const secs = digitsOnly.slice(1, 3);
-        const ms = digitsOnly.slice(3);
-        const minutes = parseFloat(mins);
-        const seconds = parseFloat(secs + "." + ms);
-
-        if (
-          isNaN(minutes) ||
-          isNaN(seconds) ||
-          minutes < 0 ||
-          seconds < 0 ||
-          seconds >= 60
-        ) {
-          return {
-            time: null,
-            penalty: detectedPenalty,
-            error: "Invalid time values",
-            isDnfOnly: false,
-          };
-        }
-
-        const timeMs = (minutes * 60 + seconds) * 1000;
-        return {
-          time: timeMs,
-          penalty: detectedPenalty,
-          error: "",
-          isDnfOnly: false,
-        };
-      } else if (digitsOnly.length === 6) {
-        const mins = digitsOnly.slice(0, 2);
-        const secs = digitsOnly.slice(2, 4);
-        const ms = digitsOnly.slice(4);
-        const minutes = parseFloat(mins);
-        const seconds = parseFloat(secs + "." + ms);
-
-        if (
-          isNaN(minutes) ||
-          isNaN(seconds) ||
-          minutes < 0 ||
-          seconds < 0 ||
-          seconds >= 60
-        ) {
-          return {
-            time: null,
-            penalty: detectedPenalty,
-            error: "Invalid time values",
-            isDnfOnly: false,
-          };
-        }
-
-        const timeMs = (minutes * 60 + seconds) * 1000;
-        return {
-          time: timeMs,
-          penalty: detectedPenalty,
-          error: "",
-          isDnfOnly: false,
-        };
-      } else if (digitsOnly.length >= 7) {
-        const ms = digitsOnly.slice(-2);
-        const secs = digitsOnly.slice(-4, -2);
-        const mins = digitsOnly.slice(0, -4);
-        const minutes = parseFloat(mins);
-        const seconds = parseFloat(secs + "." + ms);
-
-        if (
-          isNaN(minutes) ||
-          isNaN(seconds) ||
-          minutes < 0 ||
-          seconds < 0 ||
-          seconds >= 60
-        ) {
-          return {
-            time: null,
-            penalty: detectedPenalty,
-            error: "Invalid time values",
-            isDnfOnly: false,
-          };
-        }
-
-        const timeMs = (minutes * 60 + seconds) * 1000;
-        return {
-          time: timeMs,
-          penalty: detectedPenalty,
-          error: "",
-          isDnfOnly: false,
-        };
-      }
-    }
-
-    const seconds = parseFloat(cleanInput);
-    if (isNaN(seconds) || seconds < 0) {
-      return {
-        time: null,
-        penalty: detectedPenalty,
-        error: "Invalid time format. Use SS.mm or MM:SS.mm",
-        isDnfOnly: false,
-      };
-    }
-
-    const timeMs = seconds * 1000;
-    return {
-      time: timeMs,
-      penalty: detectedPenalty,
-      error: "",
-      isDnfOnly: false,
-    };
-  };
-
-  // Format time for display
-  const formatTimeDisplay = (
-    timeMs: number,
-    penalty: "none" | "+2" | "DNF"
-  ): string => {
-    if (penalty === "DNF" || timeMs === Infinity || timeMs === 0) return "DNF";
-
-    const seconds = timeMs / 1000;
-    const mins = Math.floor(seconds / 60);
-    const secs = (seconds % 60).toFixed(2);
-    const formatted = mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
-
-    return penalty === "+2" ? `${formatted}+` : formatted;
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inspectionEnabled, inspection.isInspecting]);
 
   // Handle input change
   const handleInputChange = (value: string) => {
     setTimeInput(value);
-    const result = parseTimeInput(value);
+    const result = parseManualTime(value);
 
     if (result.error) {
       setError(result.error);
       setParsedTime(null);
     } else {
       setError("");
-      if (result.isDnfOnly) {
+      if (result.dnfOnly) {
         setParsedTime(0); // Use 0 to represent DNF-only state
         setPenalty("DNF");
       } else {
-        setParsedTime(result.time);
+        setParsedTime(result.rawMs);
         if (result.penalty !== "none") {
           setPenalty(result.penalty);
         }
@@ -361,42 +122,44 @@ export default function ManualTimerCore({
     }
   };
 
+  const resetForm = () => {
+    setTimeInput("");
+    setPenalty("none");
+    setError("");
+    setParsedTime(null);
+    setInspectionResult("none");
+  };
+
   // Handle submit
   const handleSubmit = () => {
     try {
-      handleStopInspection(); // Stop inspection if running
+      // An inspection still running ends when the time is entered
+      const inspectionPenalty = inspection.isInspecting
+        ? inspection.stop()
+        : inspectionResult;
 
-      const result = parseTimeInput(timeInput);
+      const result = parseManualTime(timeInput);
 
       if (result.error) {
         setError(result.error);
         return;
       }
 
-      if (result.isDnfOnly) {
-        // For DNF-only input, use 0 as the time value
-        onSolveComplete(0, "DNF");
-        setTimeInput("");
-        setPenalty("none");
-        setError("");
-        setParsedTime(null);
+      if (result.dnfOnly) {
+        onSolveComplete(0, "DNF", inspectionPenalty);
+        resetForm();
         playBeep();
         return;
       }
 
-      if (result.time === null || result.time === 0) {
+      if (result.rawMs === null || result.rawMs === 0) {
         setError("Invalid time");
         return;
       }
 
       const finalPenalty = result.penalty !== "none" ? result.penalty : penalty;
-      onSolveComplete(result.time, finalPenalty);
-
-      // Reset form
-      setTimeInput("");
-      setPenalty("none");
-      setError("");
-      setParsedTime(null);
+      onSolveComplete(result.rawMs, finalPenalty, inspectionPenalty);
+      resetForm();
       playBeep();
     } catch (error) {
       console.error("Error submitting manual time:", error);
@@ -418,42 +181,51 @@ export default function ManualTimerCore({
     }
   };
 
-  // Get final time with penalty
-  const getFinalTime = (): number => {
-    if (parsedTime === null) return 0;
-    // If penalty is DNF or parsedTime is 0 (DNF-only input), return Infinity
-    if (penalty === "DNF" || parsedTime === 0) return Infinity;
-    if (penalty === "+2") return parsedTime + 2000;
-    return parsedTime;
-  };
+  const preview =
+    parsedTime === null
+      ? null
+      : resolveResult({
+          rawMs: parsedTime,
+          penalty: parsedTime === 0 ? "DNF" : penalty,
+          inspectionPenalty: inspectionResult,
+        });
 
   return (
-    <div className={cx("relative space-y-4", className)}>
+    <div
+      className={cx(
+        "relative space-y-4",
+        isDisabled && "opacity-50 pointer-events-none",
+        className
+      )}
+    >
       {/* Confetti Celebration */}
       <ConfettiCelebration
         show={showCelebration}
         achievementType={celebrationType}
         timeValue={celebrationTime}
         onComplete={onCelebrationComplete}
+        muted={celebrationMuted}
       />
 
       {/* Inspection Display */}
-      {isInspecting && (
+      {inspection.isInspecting && (
         <div className="text-center p-6 bg-(--surface-elevated) rounded-(--radius-panel) border border-(--border)">
           <div
             role="timer"
             aria-live="off"
             className={`text-6xl font-bold type-time mb-2 transition-colors ${
-              inspectionTime <= 3
+              inspection.remainingMs <= 3_000
                 ? "text-(--error)"
-                : inspectionTime <= 8
+                : inspection.remainingMs <= 8_000
                   ? "text-(--warning)"
                   : "text-(--success)"
             }`}
           >
-            {inspectionTime.toFixed(2)}
+            {inspection.text}
           </div>
-          <p className="type-caption">Inspection time remaining</p>
+          <p className="type-caption">
+            Inspection: stop when you start solving (+2 from 15s, DNF at 17s)
+          </p>
           <Button variant="danger" onClick={handleStopInspection} className="mt-4">
             Stop Inspection
           </Button>
@@ -461,7 +233,7 @@ export default function ManualTimerCore({
       )}
 
       {/* Manual Entry Form */}
-      {!isInspecting && (
+      {!inspection.isInspecting && (
         <div className="space-y-4">
           <Field
             label="Enter Time"
@@ -482,7 +254,7 @@ export default function ManualTimerCore({
             />
           </Field>
 
-          {parsedTime !== null && !error && (
+          {preview && !error && (
             <div
               aria-live="polite"
               className="rounded-(--radius-panel) border border-(--border) bg-(--surface-elevated) p-4"
@@ -492,11 +264,15 @@ export default function ManualTimerCore({
                 <div className="flex justify-between">
                   <span className="text-(--text-secondary)">Raw time</span>
                   <TimeValue>
-                    {parsedTime === 0 && penalty === "DNF"
-                      ? "DNF"
-                      : formatTimeDisplay(parsedTime, "none")}
+                    {parsedTime === 0 ? "DNF" : formatResult(parsedTime ?? 0)}
                   </TimeValue>
                 </div>
+                {inspectionResult !== "none" && (
+                  <div className="flex justify-between">
+                    <span className="text-(--text-secondary)">Inspection penalty</span>
+                    <TimeValue penalty={inspectionResult}>{inspectionResult}</TimeValue>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-(--text-secondary)">Penalty</span>
                   <TimeValue penalty={penalty}>
@@ -505,11 +281,8 @@ export default function ManualTimerCore({
                 </div>
                 <div className="flex justify-between border-t border-(--border) pt-2">
                   <span className="font-semibold text-(--text-primary)">Final time</span>
-                  <TimeValue
-                    penalty={parsedTime === 0 ? "DNF" : penalty}
-                    className="font-semibold"
-                  >
-                    {formatTimeDisplay(getFinalTime(), penalty)}
+                  <TimeValue penalty={preview.penalty} className="font-semibold">
+                    {preview.display}
                   </TimeValue>
                 </div>
               </div>

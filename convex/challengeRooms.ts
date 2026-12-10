@@ -2,6 +2,36 @@ import { mutation, query, internalMutation, MutationCtx } from "./_generated/ser
 import { v } from "convex/values";
 import { getPublicProfileUser, requireMatchingUser, requireUser } from "./auth";
 import { toPublicUser } from "./userProjection";
+import { normalizeEventId } from "../lib/cubing/events";
+import {
+  averageOfN,
+  computeFinalTime,
+  isDnfSolve,
+  truncToCentisMs,
+  type Penalty,
+} from "../lib/cubing/penalty";
+
+const penaltyValidator = v.union(
+  v.literal("none"),
+  v.literal("+2"),
+  v.literal("DNF"),
+);
+
+/**
+ * Room solves store a DNF's final time as MAX_SAFE_INTEGER (not Infinity) so
+ * existing rooms and their leaderboard ordering keep working. This is the
+ * only place that encoding is produced.
+ */
+const ROOM_DNF_SENTINEL = Number.MAX_SAFE_INTEGER;
+
+function toRoomStoredFinal(
+  time: number,
+  penalty: Penalty,
+  inspectionPenalty?: Penalty,
+): number {
+  const finalTime = computeFinalTime(time, penalty, inspectionPenalty);
+  return isFinite(finalTime) ? finalTime : ROOM_DNF_SENTINEL;
+}
 
 // Generate a unique room ID (6-character alphanumeric)
 function generateRoomId(): string {
@@ -45,7 +75,7 @@ export const createRoom = mutation({
     const room = await ctx.db.insert("challengeRooms", {
       roomId,
       name: args.name,
-      event: args.event,
+      event: normalizeEventId(args.event),
       format: args.format,
       createdBy: user._id,
       status: "active",
@@ -127,7 +157,9 @@ export const submitSolve = mutation({
     roomId: v.string(),
     solveNumber: v.number(),
     time: v.number(),
-    penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+    penalty: penaltyValidator,
+    // Applied by the shared timer for overrunning inspection (WCA A4d1/A4d2)
+    inspectionPenalty: v.optional(penaltyValidator),
     comment: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -175,13 +207,11 @@ export const submitSolve = mutation({
       throw new Error("Solve already submitted for this position");
     }
 
-    // Calculate final time
-    let finalTime = args.time;
-    if (args.penalty === "+2") {
-      finalTime += 2000; // Add 2 seconds in milliseconds
-    } else if (args.penalty === "DNF") {
-      finalTime = Number.MAX_SAFE_INTEGER; // DNF represented as max number
-    }
+    const finalTime = toRoomStoredFinal(
+      args.time,
+      args.penalty,
+      args.inspectionPenalty,
+    );
 
     // Get scramble for this solve
     const scramble = room.scrambles[args.solveNumber - 1];
@@ -196,6 +226,7 @@ export const submitSolve = mutation({
       event: room.event,
       time: args.time,
       penalty: args.penalty,
+      inspectionPenalty: args.inspectionPenalty,
       finalTime,
       solveDate: Date.now(),
       createdAt: Date.now(),
@@ -205,7 +236,7 @@ export const submitSolve = mutation({
     // Update participant progress
     const updatedSolvesCompleted = participant.solvesCompleted + 1;
     const updatedDnfCount =
-      participant.dnfCount + (args.penalty === "DNF" ? 1 : 0);
+      participant.dnfCount + (isDnfSolve(args) ? 1 : 0);
     const isCompleted = updatedSolvesCompleted === participant.totalSolves;
 
     // Calculate average if completed (WCA compliant)
@@ -213,71 +244,23 @@ export const submitSolve = mutation({
     let bestSingle: number | undefined;
 
     if (isCompleted) {
-      // WCA calculation helper functions
-      const truncToCentisMs = (ms: number) => Math.floor(ms / 10) * 10; // singles: truncate
-      const roundToCentisMs = (ms: number) => Math.round(ms / 10) * 10; // averages: round
-
-      // Get all participant's solves
       const allSolves = await ctx.db
         .query("roomSolves")
         .filter((q) => q.eq(q.field("participantId"), participant._id))
         .collect();
-
-      // Sort by solve number to maintain order
       allSolves.sort((a, b) => a.solveNumber - b.solveNumber);
 
-      // Convert to WCA format: DNF = Infinity, truncate valid times
+      // DNF = Infinity; singles truncated to centiseconds (WCA 9f1)
       const wcaTimes = allSolves.map((solve) =>
-        solve.penalty === "DNF" ? Infinity : truncToCentisMs(solve.finalTime)
+        isDnfSolve(solve) ? Infinity : truncToCentisMs(solve.finalTime),
       );
 
-      // Best single: find the best non-DNF time
       const validTimes = wcaTimes.filter((t) => isFinite(t));
       bestSingle = validTimes.length > 0 ? Math.min(...validTimes) : undefined;
 
-      // Calculate average based on format (WCA compliant)
-      if (room.format === "ao5") {
-        if (wcaTimes.length === 5) {
-          const dnfCount = wcaTimes.filter((t) => !isFinite(t)).length;
-
-          // Average is DNF if 2+ DNFs
-          if (dnfCount >= 2) {
-            average = Infinity;
-          } else {
-            // Sort times to drop best and worst
-            const sorted = [...wcaTimes].sort((a, b) => a - b);
-            // Remove best (first) and worst (last)
-            const middle = sorted.slice(1, 4);
-
-            // Calculate average of middle 3 times
-            const sum = middle.reduce(
-              (acc, t) => acc + (isFinite(t) ? t : 0),
-              0
-            );
-            average = roundToCentisMs(sum / 3);
-          }
-        }
-      } else if (room.format === "ao12") {
-        if (wcaTimes.length === 12) {
-          const dnfCount = wcaTimes.filter((t) => !isFinite(t)).length;
-
-          // Average is DNF if 2+ DNFs
-          if (dnfCount >= 2) {
-            average = Infinity;
-          } else {
-            // Sort times to drop best and worst
-            const sorted = [...wcaTimes].sort((a, b) => a - b);
-            // Remove best (first) and worst (last)
-            const middle = sorted.slice(1, 11);
-
-            // Calculate average of middle 10 times
-            const sum = middle.reduce(
-              (acc, t) => acc + (isFinite(t) ? t : 0),
-              0
-            );
-            average = roundToCentisMs(sum / 10);
-          }
-        }
+      const n = room.format === "ao5" ? 5 : 12;
+      if (wcaTimes.length === n) {
+        average = averageOfN(wcaTimes, n) ?? undefined;
       }
     }
 

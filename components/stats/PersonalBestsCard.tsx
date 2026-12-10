@@ -4,19 +4,15 @@ import { useMemo, useState, useEffect } from "react";
 import { Trophy, Calendar, Target, TrendingUp } from "lucide-react";
 import { CardIcon, CollapsibleCard } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
-
-interface TimerRecord {
-  id: string;
-  time: number;
-  timestamp: Date;
-  scramble: string;
-  penalty: "none" | "+2" | "DNF";
-  finalTime: number;
-  event: string;
-  sessionId: string;
-  notes?: string;
-  tags?: string[];
-}
+import {
+  averageOfN,
+  compareMbld,
+  formatMbldResult,
+  formatResult,
+  type MbldResult,
+} from "@/lib/cubing/penalty";
+import { isMultiScrambleEvent } from "@/lib/cubing/events";
+import type { TimerRecord } from "@/lib/stats-utils";
 
 // Pre-computed event stats from database
 interface EventStats {
@@ -30,6 +26,8 @@ interface EventStats {
   bestAo12?: number;
   bestAo100?: number;
   overallAverage?: number;
+  /** Best Multi-Blind result, ranked by points then time. */
+  bestMbld?: MbldResult & { timeMs: number };
   firstSolveDate?: number;
   lastSolveDate?: number;
   activeDays?: number;
@@ -42,19 +40,8 @@ interface PersonalBestsCardProps {
   selectedEvent?: string; // Current event filter
 }
 
-const formatTime = (ms: number): string => {
-  if (ms === Infinity) return "DNF";
-
-  const totalSeconds = ms / 1000;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  if (minutes > 0) {
-    return `${minutes}:${seconds.toFixed(2).padStart(5, "0")}`;
-  }
-
-  return seconds.toFixed(2);
-};
+// Shared WCA result formatting
+const formatTime = (ms: number): string => formatResult(ms);
 
 // Persistent boolean that reads/writes localStorage on first render
 function usePersistentBool(key: string, defaultValue: boolean) {
@@ -75,23 +62,11 @@ function usePersistentBool(key: string, defaultValue: boolean) {
   return [state, setState] as const;
 }
 
+// WCA average of N (shared: 5% trimmed each side, rounded); null when too
+// few solves or the average is DNF
 const calculateAverage = (times: number[], count: number): number | null => {
-  if (times.length < count) return null;
-
-  const validTimes = times.filter((time) => time !== Infinity);
-  if (validTimes.length < count - 1) return null;
-
-  if (count <= 3) {
-    return validTimes.reduce((sum, time) => sum + time, 0) / validTimes.length;
-  }
-
-  const sorted = [...validTimes].sort((a, b) => a - b);
-  const toRemove = Math.floor(count * 0.05) || 1;
-  const trimmed = sorted.slice(toRemove, -toRemove);
-
-  if (trimmed.length === 0) return null;
-
-  return trimmed.reduce((sum, time) => sum + time, 0) / trimmed.length;
+  const avg = averageOfN(times, count);
+  return avg !== null && isFinite(avg) ? avg : null;
 };
 
 const findBestAverage = (
@@ -170,6 +145,18 @@ export default function PersonalBestsCard({
         totalSolves > 0 ? (totalNonDnfSolves / totalSolves) * 100 : 0,
     };
   }, [precomputedStats, selectedEvent]);
+
+  // Multi-Blind is ranked by points, then time (WCA 9f12c), not by time
+  const isMulti = selectedEvent ? isMultiScrambleEvent(selectedEvent) : false;
+  const bestMbld = useMemo(() => {
+    if (!isMulti) return null;
+    const fromStats = precomputedStats?.find((s) => s.event === selectedEvent)?.bestMbld;
+    if (fromStats) return fromStats;
+    const results = solves
+      .filter((s) => s.mbld)
+      .map((s) => ({ ...s.mbld!, timeMs: s.time }));
+    return results.length ? [...results].sort(compareMbld)[0] : null;
+  }, [isMulti, precomputedStats, selectedEvent, solves]);
 
   const personalBests = useMemo(() => {
     if (solves.length === 0) return null;
@@ -286,7 +273,24 @@ export default function PersonalBestsCard({
   const displaySuccessRate =
     aggregatedPrecomputedStats?.successRate ?? personalBests?.successRate ?? 0;
 
-  const records = [
+  const records: Array<{
+    label: string;
+    value: number | null | undefined;
+    text?: string;
+    date?: Date;
+    icon: typeof Trophy;
+    tone: "warning" | "primary" | "accent";
+  }> = isMulti
+    ? [
+        {
+          label: "Best Result",
+          value: bestMbld ? bestMbld.timeMs : null,
+          text: bestMbld ? formatMbldResult(bestMbld) : undefined,
+          icon: Trophy,
+          tone: "warning" as const,
+        },
+      ]
+    : [
     {
       label: "Best Single",
       value: displayBestSingle,
@@ -383,13 +387,14 @@ export default function PersonalBestsCard({
                     record.value ? "text-(--text-primary)" : "text-(--text-muted)"
                   }`}
                 >
-                  {record.value ? formatTime(record.value) : "—"}
+                  {record.text ?? (record.value ? formatTime(record.value) : "—")}
                 </span>
               </li>
             ))}
           </ul>
         </section>
 
+        {!isMulti && (
         <section className="pt-4 border-t border-(--border) space-y-2">
           <h4 className="type-label">Current Averages</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
@@ -409,6 +414,7 @@ export default function PersonalBestsCard({
             />
           </div>
         </section>
+        )}
       </div>
     </CollapsibleCard>
   );

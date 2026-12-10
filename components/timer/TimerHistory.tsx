@@ -15,14 +15,19 @@ import { TimeValue } from "@/components/ui/TimeValue";
 import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
 import SolveDetailsModal, {
   TimerModeBadge,
-  formatSolveTime,
   getEventName,
 } from "./SolveDetailsModal";
 import type { TimerRecord } from "./SolveDetailsModal";
+import {
+  effectivePenalty,
+  formatSolveRecord,
+  markPenalty,
+  solveFinalTime,
+  type PenaltyCommand,
+} from "@/lib/cubing/penalty";
+import type { SolveEdit } from "./hooks/useTimerPageController";
 
 const SolveEditModal = dynamic(() => import("./SolveEditModal"), { ssr: false });
-
-type Penalty = "none" | "+2" | "DNF";
 
 const HistoryCardShell = makeCardPanelShell(
   "Recent Times",
@@ -33,10 +38,10 @@ interface TimerHistoryProps {
   history: TimerRecord[];
   selectedEvent: string;
   onClearHistory: () => void;
-  onApplyPenalty: (solveId: string, penalty: Penalty) => void;
+  onApplyPenalty: (solveId: string, command: PenaltyCommand) => void;
   onDeleteSolve: (solveId: string) => void;
   onUpdateSolve?: (solveId: string, notes?: string, tags?: string[]) => void;
-  onEditTime?: (solveId: string, time: number, penalty: Penalty) => void;
+  onEditTime?: (solveId: string, edit: SolveEdit) => void;
   /** Chrome the list renders inside. Defaults to the collapsible card. */
   shell?: PanelShellComponent;
   /** Overrides the scroll container sizing (card caps height, sheets do not). */
@@ -123,15 +128,25 @@ export default function TimerHistory({
     setIsModalOpen(true);
   };
 
-  // Keep the open details dialog in sync with changes made from it.
-  const handlePenaltyChange = (solveId: string, penalty: Penalty) => {
-    onApplyPenalty(solveId, penalty);
+  // Keep the open details dialog in sync with changes made from it, using
+  // the same shared penalty rules the page applies.
+  const handlePenaltyChange = (solveId: string, command: PenaltyCommand) => {
+    onApplyPenalty(solveId, command);
     if (selectedSolve && selectedSolve.id === solveId) {
-      const updatedSolve = { ...selectedSolve, penalty };
-      if (penalty === "DNF") updatedSolve.finalTime = Infinity;
-      else if (penalty === "+2") updatedSolve.finalTime = selectedSolve.time + 2000;
-      else updatedSolve.finalTime = selectedSolve.time;
-      setSelectedSolve(updatedSolve);
+      const facts = markPenalty(
+        {
+          rawMs: selectedSolve.time,
+          penalty: selectedSolve.penalty,
+          inspectionPenalty: selectedSolve.inspectionPenalty ?? "none",
+        },
+        command,
+      );
+      setSelectedSolve({
+        ...selectedSolve,
+        penalty: facts.penalty,
+        inspectionPenalty: facts.inspectionPenalty,
+        finalTime: solveFinalTime({ ...selectedSolve, ...facts }),
+      });
     }
   };
 
@@ -143,13 +158,15 @@ export default function TimerHistory({
     }
   };
 
-  const handleEditTime = (solveId: string, time: number, penalty: Penalty) => {
+  const handleEditTime = (solveId: string, edit: SolveEdit) => {
     if (onEditTime) {
-      onEditTime(solveId, time, penalty);
+      onEditTime(solveId, edit);
       if (selectedSolve && selectedSolve.id === solveId) {
-        const finalTime =
-          penalty === "+2" ? time + 2000 : penalty === "DNF" ? Infinity : time;
-        setSelectedSolve({ ...selectedSolve, time, penalty, finalTime });
+        setSelectedSolve({
+          ...selectedSolve,
+          ...edit,
+          finalTime: solveFinalTime({ ...edit, mbld: selectedSolve.mbld }),
+        });
       }
     }
     setEditingSolveId(null);
@@ -201,18 +218,17 @@ export default function TimerHistory({
                     <button
                       type="button"
                       onClick={() => handleSolveClick(record)}
-                      aria-label={`Solve ${solveNumber}: ${formatSolveTime(record.finalTime, record.penalty)}. Open details`}
+                      aria-label={`Solve ${solveNumber}: ${formatSolveRecord(record)}. Open details`}
                       className="flex-1 min-w-0 flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-2 text-left rounded-(--radius-control)"
                     >
                       <span className="type-time text-xs text-(--text-muted) w-8 shrink-0">
                         #{solveNumber}
                       </span>
                       <TimeValue
-                        penalty={record.penalty}
+                        penalty={effectivePenalty(record)}
                         className="text-base sm:text-lg font-semibold whitespace-nowrap"
                       >
-                        {formatSolveTime(record.finalTime, record.penalty)}
-                        {record.penalty === "+2" && "+"}
+                        {formatSolveRecord(record)}
                       </TimeValue>
                       <TimerModeBadge mode={record.timerMode} />
                     </button>
@@ -230,7 +246,7 @@ export default function TimerHistory({
                         tone="plus2"
                         active={record.penalty === "+2"}
                         onClick={() =>
-                          handlePenaltyChange(record.id, record.penalty === "+2" ? "none" : "+2")
+                          handlePenaltyChange(record.id, record.penalty === "+2" ? "clear" : "+2")
                         }
                       />
                       <PenaltyToggle
@@ -238,7 +254,7 @@ export default function TimerHistory({
                         tone="dnf"
                         active={record.penalty === "DNF"}
                         onClick={() =>
-                          handlePenaltyChange(record.id, record.penalty === "DNF" ? "none" : "DNF")
+                          handlePenaltyChange(record.id, record.penalty === "DNF" ? "clear" : "DNF")
                         }
                       />
                       <IconButton
@@ -275,7 +291,8 @@ export default function TimerHistory({
           onClose={() => setEditingSolveId(null)}
           currentTime={editingSolve?.time || 0}
           currentPenalty={editingSolve?.penalty || "none"}
-          onSave={(time, penalty) => handleEditTime(editingSolveId, time, penalty)}
+          currentInspectionPenalty={editingSolve?.inspectionPenalty ?? "none"}
+          onSave={(edit) => handleEditTime(editingSolveId, edit)}
         />
       )}
 

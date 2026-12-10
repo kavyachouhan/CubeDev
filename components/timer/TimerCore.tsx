@@ -3,21 +3,21 @@
 import { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { useTheme } from "@/lib/theme-context";
-import { formatTime as formatMs } from "@/lib/stats-utils";
-
-type TimerState =
-  | "idle"
-  | "inspection"
-  | "ready"
-  | "running"
-  | "stopped"
-  | "holding";
+import { formatResult } from "@/lib/cubing/penalty";
+import type { TimerPhase } from "@/lib/cubing/timer-machine";
 
 interface TimerCoreProps {
-  state: TimerState;
+  phase: TimerPhase;
+  /** Inspection is counting (also while holding to start the solve). */
+  inspecting: boolean;
+  /** Raw solve time to show. */
   time: number;
-  inspectionTime: number;
-  currentPenalty: "none" | "+2" | "DNF";
+  /** Inspection readout: seconds left, then "+2", then "DNF". */
+  inspectionText: string;
+  inspectionRemainingMs: number;
+  /** The recorded attempt's penalties, once stopped. */
+  result?: { isDnf: boolean; plusTwoMs: number } | null;
+  statusText: string;
   children?: ReactNode;
   onTouchStart: (e: React.TouchEvent | React.MouseEvent) => void;
   onTouchEnd: (e: React.TouchEvent | React.MouseEvent) => void;
@@ -33,10 +33,13 @@ interface TimerCoreProps {
 }
 
 export default function TimerCore({
-  state,
+  phase,
+  inspecting,
   time,
-  inspectionTime,
-  currentPenalty,
+  inspectionText,
+  inspectionRemainingMs,
+  result,
+  statusText,
   children,
   onTouchStart,
   onTouchEnd,
@@ -47,12 +50,8 @@ export default function TimerCore({
 }: TimerCoreProps) {
   const { timerUpdateMode, reduceMotion } = useTheme();
 
-  // Format time
-  const formatTime = (timeMs: number) => formatMs(timeMs);
-
   // Format time for "seconds only" mode
   const formatTimeSecondsOnly = (timeMs: number) => {
-    if (timeMs === Infinity) return "DNF";
     const seconds = Math.floor(timeMs / 1000);
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -61,44 +60,30 @@ export default function TimerCore({
       : secs.toString();
   };
 
-  // Get display time with penalty applied
   const getDisplayTime = () => {
-    if (currentPenalty === "DNF") {
-      return "DNF";
+    if (phase === "stopped" && result) {
+      return result.isDnf ? "DNF" : formatResult(time + result.plusTwoMs);
     }
-
-    const displayTime = currentPenalty === "+2" ? time + 2000 : time;
-
-    // Seconds only update mode
-    if (state === "running") {
-      if (timerUpdateMode === "seconds") {
-        return formatTimeSecondsOnly(displayTime);
-      }
+    if (phase === "running" && timerUpdateMode === "seconds") {
+      return formatTimeSecondsOnly(time);
     }
-
-    // Default formatting: live update (or stopped/other states)
-    return formatTime(displayTime);
+    return formatResult(time);
   };
 
-  // Check if we should show "Solving..." text
-  const shouldShowSolvingText = () => {
-    return state === "running" && timerUpdateMode === "solving";
-  };
+  const showSolvingText = phase === "running" && timerUpdateMode === "solving";
+  const showInspectingText = inspecting && timerUpdateMode === "solving";
 
-  // Check if we should show "Inspecting..." text
-  const shouldShowInspectingText = () => {
-    return state === "inspection" && timerUpdateMode === "solving";
-  };
-
-  // Get timer color based on state
   const getTimerColor = () => {
-    switch (state) {
+    if (inspecting) {
+      if (phase === "holding") return "text-(--warning)";
+      if (phase === "ready") return "text-(--timer-ready)";
+      if (inspectionRemainingMs <= 3_000) return "text-(--timer-running)";
+      if (inspectionRemainingMs <= 8_000) return "text-(--warning)";
+      return "text-(--timer-ready)";
+    }
+    switch (phase) {
       case "holding":
         return "text-(--warning)";
-      case "inspection":
-        if (inspectionTime <= 3) return "text-(--timer-running)";
-        if (inspectionTime <= 8) return "text-(--warning)";
-        return "text-(--timer-ready)";
       case "ready":
         return "text-(--timer-ready)";
       case "running":
@@ -110,23 +95,14 @@ export default function TimerCore({
     }
   };
 
-  // Get status text based on state
-  const getStatusText = () => {
-    switch (state) {
-      case "idle":
-        return "Hold SPACE or touch and hold timer, then release to start";
-      case "holding":
-        return "Release to start";
-      case "inspection":
-        return "Get ready... (Hold SPACE/touch for timer)";
-      case "ready":
-        return "Release to start";
-      case "running":
-        return "Solving... (any key or touch to stop)";
-      case "stopped":
-        return "Great solve! (SPACE or touch for next)";
-    }
-  };
+  const penaltyLabel =
+    phase === "stopped" && result
+      ? result.isDnf
+        ? "DNF Applied"
+        : result.plusTwoMs > 0
+          ? `+${result.plusTwoMs / 1000} Penalty Applied`
+          : null
+      : null;
 
   return (
     <div
@@ -147,34 +123,22 @@ export default function TimerCore({
       }}
     >
       {/* Main Timer Display */}
-      {shouldShowSolvingText() ? (
+      {showSolvingText || showInspectingText ? (
         <div
-          key="solving-text"
+          key={showSolvingText ? "solving-text" : "inspecting-text"}
           className={`font-bold text-3xl sm:text-4xl md:text-5xl ${getTimerColor()} font-inter cursor-pointer select-none py-4`}
           style={{
             animation: reduceMotion ? "none" : "fadeIn 0.3s ease-in",
           }}
         >
-          Solving...
-        </div>
-      ) : shouldShowInspectingText() ? (
-        <div
-          key="inspecting-text"
-          className={`font-bold text-3xl sm:text-4xl md:text-5xl ${getTimerColor()} font-inter cursor-pointer select-none py-4`}
-          style={{
-            animation: reduceMotion ? "none" : "fadeIn 0.3s ease-in",
-          }}
-        >
-          Inspecting...
+          {showSolvingText ? "Solving..." : "Inspecting..."}
         </div>
       ) : (
         <div
           key="timer-display"
           className={`font-bold timer-text ${getTimerColor()} transition-all duration-300 font-mono cursor-pointer select-none py-4`}
         >
-          {state === "inspection"
-            ? `${inspectionTime.toFixed(0)}`
-            : getDisplayTime()}
+          {inspecting ? inspectionText : getDisplayTime()}
         </div>
       )}
 
@@ -196,22 +160,22 @@ export default function TimerCore({
       {children}
 
       {/* Penalty Indicator */}
-      {currentPenalty !== "none" && state === "stopped" && (
+      {penaltyLabel && (
         <div
           className={`text-xs font-semibold px-2 py-1 rounded-full transition-all duration-300 ${
-            currentPenalty === "+2"
-              ? "bg-(--warning)/10 text-(--warning) border border-(--warning)/30"
-              : "bg-(--error)/10 text-(--error) border border-(--error)/30"
+            result?.isDnf
+              ? "bg-(--error)/10 text-(--error) border border-(--error)/30"
+              : "bg-(--warning)/10 text-(--warning) border border-(--warning)/30"
           }`}
         >
-          {currentPenalty === "+2" ? "+2 Penalty Applied" : "DNF Applied"}
+          {penaltyLabel}
         </div>
       )}
 
       {/* Status Text */}
       {!hideStatusText && (
         <div className="text-sm text-(--text-secondary) font-inter select-none px-4 text-balance">
-          {getStatusText()}
+          {statusText}
         </div>
       )}
     </div>

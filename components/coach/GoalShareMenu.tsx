@@ -3,6 +3,8 @@
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ShareMenu } from "@/components/ui/ShareMenu";
+import { getEventName } from "@/lib/cubing/events";
+import { formatResult } from "@/lib/cubing/penalty";
 
 interface GoalShareMenuProps {
   goalData: {
@@ -27,34 +29,17 @@ const GOAL_TIMES: Record<string, number> = {
   "sub-8": 8000,
 };
 
-const EVENT_NAMES: Record<string, string> = {
-  "333": "3x3",
-  "222": "2x2",
-  "444": "4x4",
-  "555": "5x5",
-  "666": "6x6",
-  "777": "7x7",
-  "333bf": "3x3 BLD",
-  "333oh": "3x3 OH",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-};
 
 function formatTime(ms: number): string {
-  const seconds = ms / 1000;
-  const mins = Math.floor(seconds / 60);
-  const secs = (seconds % 60).toFixed(2);
-  return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
+  // Shared WCA result formatting
+  return formatResult(ms);
 }
 
 /** Share control for a training goal, built on the shared ShareMenu. */
 export default function GoalShareMenu({ goalData }: GoalShareMenuProps) {
   const targetTime =
     goalData.customGoalTime || GOAL_TIMES[goalData.goalType] || 20000;
-  const eventName = EVENT_NAMES[goalData.primaryEvent] || goalData.primaryEvent;
+  const eventName = getEventName(goalData.primaryEvent);
   const goalDisplay =
     goalData.goalType === "custom"
       ? `Sub-${formatTime(targetTime)}`

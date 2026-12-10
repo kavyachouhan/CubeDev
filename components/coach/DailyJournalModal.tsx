@@ -45,6 +45,7 @@ import {
   ACCEPTED_MEDIA_TYPES,
   getFileDownloadUrl,
 } from "@/lib/appwrite-storage";
+import { formatResult } from "@/lib/cubing/penalty";
 
 interface Activity {
   type: string;
@@ -121,10 +122,8 @@ function formatDate(timestamp: number): string {
 }
 
 function formatTime(ms: number): string {
-  const seconds = ms / 1000;
-  const mins = Math.floor(seconds / 60);
-  const secs = (seconds % 60).toFixed(2);
-  return mins > 0 ? `${mins}:${secs.padStart(5, "0")}` : secs;
+  // Shared WCA result formatting
+  return formatResult(ms);
 }
 interface MediaPreviewItemProps {
   url: string;

@@ -29,8 +29,14 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import WCAScorecard from "./WCAScorecard";
-import { WCA_EVENTS, WCACompetition } from "./CompetitionBrowser";
-import { RoundResult } from "./CompetitionDetail";
+import type { WCACompetition } from "./CompetitionBrowser";
+import {
+  getEvent,
+  getEventName as getRegistryEventName,
+  getEventOrDefault,
+} from "@/lib/cubing/events";
+import { RoundResult, solveFacts } from "./CompetitionDetail";
+import { formatResult, isDnfSolve, plusTwoMs, resolveResult } from "@/lib/cubing/penalty";
 import { isCompetitionPast } from "@/lib/date-utils";
 import { isWcaIdentifier } from "@/lib/identifier-utils";
 
@@ -128,7 +134,7 @@ export default function CompetitionAnalytics({
   // Calculate overall statistics
   const totalSolves = results.reduce((acc, r) => acc + r.solves.length, 0);
   const totalDNFs = results.reduce(
-    (acc, r) => acc + r.solves.filter((s) => s.penalty === "DNF").length,
+    (acc, r) => acc + r.solves.filter((s) => isDnfSolve(solveFacts(s))).length,
     0,
   );
   const dnfRate =
@@ -149,7 +155,7 @@ export default function CompetitionAnalytics({
     );
   const bestAverage = bestAverageResult?.average ?? null;
   const bestAverageEvent = bestAverageResult?.eventId
-    ? WCA_EVENTS.find((e) => e.id === bestAverageResult.eventId)?.name ||
+    ? getEvent(bestAverageResult.eventId)?.name ||
       bestAverageResult.eventId
     : null;
 
@@ -167,7 +173,7 @@ export default function CompetitionAnalytics({
     );
   const overallBest = bestSingleResult?.best ?? null;
   const bestSingleEvent = bestSingleResult?.eventId
-    ? WCA_EVENTS.find((e) => e.id === bestSingleResult.eventId)?.name ||
+    ? getEvent(bestSingleResult.eventId)?.name ||
       bestSingleResult.eventId
     : null;
 
@@ -289,29 +295,11 @@ export default function CompetitionAnalytics({
   };
 
   // Format time
-  const formatTime = (ms: number): string => {
-    if (ms === Infinity || !ms) return "DNF";
-    const seconds = Math.floor(ms / 1000);
-    const centiseconds = Math.floor((ms % 1000) / 10);
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
+  const formatTime = (ms: number): string => (!ms ? "DNF" : formatResult(ms));
 
-    if (minutes > 0) {
-      return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}.${centiseconds.toString().padStart(2, "0")}`;
-    }
-    return `${remainingSeconds}.${centiseconds.toString().padStart(2, "0")}`;
-  };
-
-  // Get event icon
-  const getEventIcon = (eventId: string) => {
-    const event = WCA_EVENTS.find((e) => e.id === eventId);
-    return event?.icon || "/cube-icons/333.svg";
-  };
-
-  const getEventName = (eventId: string) => {
-    const event = WCA_EVENTS.find((e) => e.id === eventId);
-    return event?.name || eventId;
-  };
+  // Event icon and name from the registry
+  const getEventIcon = (eventId: string) => getEventOrDefault(eventId).icon;
+  const getEventName = (eventId: string) => getRegistryEventName(eventId);
 
   // Calculate comparison stats
   const getComparisonDisplay = (
@@ -907,9 +895,10 @@ export default function CompetitionAnalytics({
                   {results.reduce(
                     (acc, r) =>
                       acc +
-                      r.solves.filter(
-                        (s) => s.penalty === "none" && !s.inspectionViolation,
-                      ).length,
+                      r.solves.filter((s) => {
+                        const f = solveFacts(s);
+                        return !isDnfSolve(f) && plusTwoMs(f) === 0;
+                      }).length,
                     0,
                   )}
                 </div>
@@ -920,10 +909,10 @@ export default function CompetitionAnalytics({
                   {results.reduce(
                     (acc, r) =>
                       acc +
-                      r.solves.filter(
-                        (s) =>
-                          s.penalty === "+2" || s.inspectionViolation === "+2",
-                      ).length,
+                      r.solves.filter((s) => {
+                        const f = solveFacts(s);
+                        return !isDnfSolve(f) && plusTwoMs(f) > 0;
+                      }).length,
                     0,
                   )}
                 </div>
@@ -945,11 +934,10 @@ export default function CompetitionAnalytics({
             onClick={() => {
               // Generate CSV export
               const formatSolveTime = (solve: RoundResult["solves"][0]) => {
-                const timeStr = (solve.time / 1000).toFixed(2);
-                if (solve.penalty === "DNF") return `DNF(${timeStr})`;
-                if (solve.penalty === "+2")
-                  return `${((solve.time + 2000) / 1000).toFixed(2)}+`;
-                return timeStr;
+                const result = resolveResult(solveFacts(solve));
+                if (result.isDnf) return `DNF(${formatResult(solve.time)})`;
+                if (result.plusTwoMs > 0) return `${formatResult(result.finalMs)}+`;
+                return formatResult(solve.time);
               };
 
               // CSV escaping
@@ -1081,7 +1069,7 @@ export default function CompetitionAnalytics({
           {scorecardModal && (
             <WCAScorecard
               competition={competition}
-              event={WCA_EVENTS.find((e) => e.id === scorecardModal.eventId)!}
+              event={getEvent(scorecardModal.eventId)!}
               roundNumber={scorecardModal.roundNumber}
               result={scorecardModal.result}
             />

@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { OwnerUser } from "@/convex/userProjection";
 import { useUser } from "@/components/UserProvider";
 import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
 import type { TimerRecord } from "@/lib/stats-utils";
+import { normalizeEventId } from "@/lib/cubing/events";
+import { setActivity } from "@/lib/activity";
+import {
+  solveFinalTime,
+  type MbldResult,
+  type Penalty,
+  type PenaltyCommand,
+} from "@/lib/cubing/penalty";
 import {
   useExtendedStatsVisibility,
   type ExtendedStatsVisibility,
@@ -18,8 +26,34 @@ import { useSessionState, type Session } from "./useSessionState";
 import { useSolveOperations } from "./useSolveOperations";
 import { useTimerState } from "./useTimerState";
 
-export type Penalty = "none" | "+2" | "DNF";
+export type { Penalty };
 export type TimerMode = "normal" | "manual" | "stackmat";
+
+/** Everything the timer knows about a finished attempt. */
+export interface SolveInput {
+  /** Raw time on the timer. */
+  time: number;
+  /** Manual penalty (manual entry, Stackmat penalty picker). */
+  penalty?: Penalty;
+  /** Automatic inspection penalty from the shared timer. */
+  inspectionPenalty?: Penalty;
+  mbld?: MbldResult;
+  splits?: Array<{ phase: string; time: number }>;
+  splitMethod?: string;
+  timerMode?: TimerMode;
+  notes?: string;
+  tags?: string[];
+}
+
+/** An edit from the solve edit modal: the attempt's raw facts. */
+export interface SolveEdit {
+  time: number;
+  penalty: Penalty;
+  inspectionPenalty: Penalty;
+}
+
+/** Shortcuts whose handlers live in a layout-level component. */
+export type RegisteredShortcut = "prev_scramble" | "toggle_manual_timer";
 
 /** Values that change as the user solves. */
 export interface TimerPageData {
@@ -27,7 +61,12 @@ export interface TimerPageData {
   currentSession: Session;
   sessions: Session[];
   selectedEvent: string;
+  /** Empty while a scramble for the selected event is being generated. */
   currentScramble: string;
+  scrambleError: string | null;
+  /** Multi-Blind: the scramble holds `mbldCubes` scrambles, one per line. */
+  isMultiScramble: boolean;
+  mbldCubes: number;
   /** The scramble a solve will be recorded against; differs while stepping back. */
   activeScramble: string;
   /** Prefix of the scramble being hovered/tapped, for the preview. */
@@ -49,6 +88,7 @@ export interface TimerPageData {
 export interface TimerPageActions {
   handleNewScramble: () => Promise<void>;
   handleEventChange: (event: string) => void;
+  setMbldCubes: (cubes: number) => void;
   setPartialScramble: (scramble: string) => void;
   setActiveScramble: (scramble: string) => void;
 
@@ -57,39 +97,29 @@ export interface TimerPageActions {
   handleRenameSession: (sessionId: string, newName: string) => void;
   handleDeleteSession: (sessionId: string) => void;
 
-  handleSolveComplete: (
-    time: number,
-    notes?: string,
-    tags?: string[],
-    splits?: Array<{ phase: string; time: number }>,
-    splitMethod?: string,
-    timerMode?: TimerMode,
-  ) => Promise<string | null>;
-  handleSolveCompleteWithPenalty: (
-    time: number,
-    penalty: Penalty,
-    notes?: string,
-    tags?: string[],
-    timerMode?: TimerMode,
-  ) => Promise<string | null>;
-  handleApplyPenalty: (solveId: string, penalty: Penalty) => Promise<void>;
-  handleLastSolvePenalty: (penalty: Penalty) => void;
+  /** Saves a finished attempt and moves on to the next scramble. */
+  handleRecordSolve: (input: SolveInput) => Promise<string | null>;
+  /** Changes a solve's penalty through the shared markPenalty rules. */
+  handleApplyPenalty: (solveId: string, command: PenaltyCommand) => Promise<void>;
+  handleLastSolvePenalty: (command: PenaltyCommand) => void;
   handleDeleteSolve: (solveId: string) => Promise<void>;
   handleUpdateSolve: (
     solveId: string,
     notes?: string,
     tags?: string[],
   ) => Promise<void>;
-  handleEditTime: (
-    solveId: string,
-    time: number,
-    penalty: Penalty,
-  ) => Promise<void>;
+  handleEditTime: (solveId: string, edit: SolveEdit) => Promise<void>;
   handleClearHistory: () => Promise<void>;
   handleImportSolves: (importedSolves: any[]) => Promise<void>;
   setIsImportModalOpen: (open: boolean) => void;
 
   handleTimerFocusChange: (isActive: boolean) => void;
+  /** The timer is holding, inspecting or running: shortcuts stand down. */
+  handleTimerActiveChange: (isActive: boolean) => void;
+  registerShortcutHandler: (
+    shortcut: RegisteredShortcut,
+    handler: (() => void) | null,
+  ) => void;
   toggleExtendedStat: (stat: keyof ExtendedStatsVisibility) => void;
 }
 
@@ -128,10 +158,19 @@ export function useTimerPageController(
   const [isCreatingFocusedSession, setIsCreatingFocusedSession] =
     useState(false);
 
+  const [isTimerActive, setIsTimerActive] = useState(false);
+  const shortcutHandlersRef = useRef<
+    Partial<Record<RegisteredShortcut, () => void>>
+  >({});
+
   const {
     history,
     selectedEvent,
     currentScramble,
+    scrambleError,
+    isMultiScramble,
+    mbldCubes,
+    setMbldCubes,
     lastSolveId,
     isTimerFocusMode,
     handleNewScramble,
@@ -143,7 +182,6 @@ export function useTimerPageController(
     setCompleteHistory,
     setTimerFocusMode,
     getSessionHistory,
-    calculateFinalTime,
   } = useTimerState();
 
   const {
@@ -289,11 +327,27 @@ export function useTimerPageController(
     [setTimerFocusMode, onTimerFocusChange],
   );
 
+  const handleTimerActiveChange = useCallback((isActive: boolean) => {
+    setIsTimerActive(isActive);
+    // App-wide signal so prompts (feedback) never interrupt a solve.
+    setActivity("timer", isActive);
+  }, []);
+
+  useEffect(() => () => setActivity("timer", false), []);
+
+  const registerShortcutHandler = useCallback(
+    (shortcut: RegisteredShortcut, handler: (() => void) | null) => {
+      if (handler) shortcutHandlersRef.current[shortcut] = handler;
+      else delete shortcutHandlersRef.current[shortcut];
+    },
+    [],
+  );
+
   const handleSessionChangeWithEvent = useCallback(
     (session: Session) => {
       handleSessionChange(session);
       // Keep the selected event in step with the session's own event
-      if (session.event !== selectedEvent) {
+      if (normalizeEventId(session.event) !== selectedEvent) {
         handleEventChange(session.event);
       }
     },
@@ -334,28 +388,43 @@ export function useTimerPageController(
     );
   });
 
+  // Penalty buttons, keyboard shortcuts and the edit modal all go through
+  // the same shared markPenalty logic (see useSolveOperations.applyPenalty).
+  const handleApplyPenalty = useCallback(
+    async (solveId: string, command: PenaltyCommand) => {
+      const solve = history.find((s) => s.id === solveId);
+      if (!solve) return;
+      await applyPenalty(solve, command, updateSolve);
+    },
+    [history, applyPenalty, updateSolve],
+  );
+
   const handleMarkDnf = useCallback(() => {
-    if (!lastSolveId) return;
-    const solve = history.find((s) => s.id === lastSolveId);
-    if (solve) applyPenalty(lastSolveId, "DNF", solve.time, updateSolve);
-  }, [lastSolveId, history, applyPenalty, updateSolve]);
+    if (lastSolveId) void handleApplyPenalty(lastSolveId, "DNF");
+  }, [lastSolveId, handleApplyPenalty]);
 
   const handleMarkPlus2 = useCallback(() => {
-    if (!lastSolveId) return;
-    const solve = history.find((s) => s.id === lastSolveId);
-    if (solve) applyPenalty(lastSolveId, "+2", solve.time, updateSolve);
-  }, [lastSolveId, history, applyPenalty, updateSolve]);
+    if (lastSolveId) void handleApplyPenalty(lastSolveId, "+2");
+  }, [lastSolveId, handleApplyPenalty]);
 
   const handleMarkOk = useCallback(() => {
-    if (!lastSolveId) return;
-    const solve = history.find((s) => s.id === lastSolveId);
-    if (solve) applyPenalty(lastSolveId, "none", solve.time, updateSolve);
-  }, [lastSolveId, history, applyPenalty, updateSolve]);
+    if (lastSolveId) void handleApplyPenalty(lastSolveId, "OK");
+  }, [lastSolveId, handleApplyPenalty]);
+
+  const handlePrevScramble = useCallback(() => {
+    shortcutHandlersRef.current.prev_scramble?.();
+  }, []);
+
+  const handleToggleManualTimer = useCallback(() => {
+    shortcutHandlersRef.current.toggle_manual_timer?.();
+  }, []);
 
   // Registered once per page, never per layout
   useKeyboardShortcuts({
     onEventChange: handleEventChange,
     onNextScramble: handleNewScramble,
+    onPrevScramble: handlePrevScramble,
+    onToggleManualTimer: handleToggleManualTimer,
     onClearSession: () => {
       if (currentSession) shortcutDelete.request();
     },
@@ -365,7 +434,8 @@ export function useTimerPageController(
     onMarkDnf: handleMarkDnf,
     onMarkPlus2: handleMarkPlus2,
     onMarkOk: handleMarkOk,
-    timerRunning: isTimerFocusMode,
+    // Stand down whenever the timer owns the keyboard, focus mode or not
+    timerRunning: isTimerActive,
     isTimerPage: true,
   });
 
@@ -392,96 +462,41 @@ export function useTimerPageController(
     setCompleteHistory,
   ]);
 
-  // Generate initial scramble on mount
+  // Follow the current scramble unless the user has stepped back. An empty
+  // scramble (new event, still generating) clears the old one everywhere so
+  // the preview never shows the previous event's scramble.
   useEffect(() => {
-    handleNewScramble();
-  }, []);
-
-  // Follow the current scramble unless the user has stepped back
-  useEffect(() => {
-    if (currentScramble) {
-      setActiveScramble(currentScramble);
-      setPartialScramble("");
-    }
+    setActiveScramble(currentScramble);
+    setPartialScramble("");
   }, [currentScramble]);
 
-  const handleSolveComplete = useCallback(
-    async (
-      time: number,
-      notes?: string,
-      tags?: string[],
-      splits?: Array<{ phase: string; time: number }>,
-      splitMethod?: string,
-      timerMode?: TimerMode,
-    ) => {
+  const handleRecordSolve = useCallback(
+    async (input: SolveInput) => {
       if (!currentSession) return null;
 
-      const finalTime = calculateFinalTime(time, "none");
       const scrambleToUse = activeScramble || currentScramble;
+      const penalty = input.penalty ?? "none";
+      const inspectionPenalty = input.inspectionPenalty ?? "none";
       const solve = {
-        time,
-        timestamp: new Date(),
-        scramble: scrambleToUse,
-        penalty: "none" as const,
-        finalTime,
-        event: selectedEvent,
-        sessionId: currentSession.id,
-        notes,
-        tags,
-        splits,
-        splitMethod,
-        timerMode,
-      };
-
-      const solveId = await saveSolve(
-        solve,
-        currentSession,
-        getSessionHistory(currentSession.id),
-        addSolve,
-      );
-
-      if (solveId) {
-        await handleNewScramble();
-      }
-
-      return solveId;
-    },
-    [
-      currentSession,
-      activeScramble,
-      currentScramble,
-      selectedEvent,
-      calculateFinalTime,
-      saveSolve,
-      getSessionHistory,
-      addSolve,
-      handleNewScramble,
-    ],
-  );
-
-  const handleSolveCompleteWithPenalty = useCallback(
-    async (
-      time: number,
-      penalty: Penalty,
-      notes?: string,
-      tags?: string[],
-      timerMode?: TimerMode,
-    ) => {
-      if (!currentSession) return null;
-
-      const finalTime = calculateFinalTime(time, penalty);
-      const scrambleToUse = activeScramble || currentScramble;
-      const solve = {
-        time,
+        time: input.time,
         timestamp: new Date(),
         scramble: scrambleToUse,
         penalty,
-        finalTime,
+        inspectionPenalty,
+        mbld: input.mbld,
+        finalTime: solveFinalTime({
+          time: input.time,
+          penalty,
+          inspectionPenalty,
+          mbld: input.mbld,
+        }),
         event: selectedEvent,
         sessionId: currentSession.id,
-        notes,
-        tags,
-        timerMode,
+        notes: input.notes,
+        tags: input.tags,
+        splits: input.splits,
+        splitMethod: input.splitMethod,
+        timerMode: input.timerMode,
       };
 
       const solveId = await saveSolve(
@@ -502,22 +517,11 @@ export function useTimerPageController(
       activeScramble,
       currentScramble,
       selectedEvent,
-      calculateFinalTime,
       saveSolve,
       getSessionHistory,
       addSolve,
       handleNewScramble,
     ],
-  );
-
-  const handleApplyPenalty = useCallback(
-    async (solveId: string, penalty: Penalty) => {
-      const solve = history.find((s) => s.id === solveId);
-      if (!solve) return;
-
-      await applyPenalty(solveId, penalty, solve.time, updateSolve);
-    },
-    [history, applyPenalty, updateSolve],
   );
 
   const handleDeleteSolve = useCallback(
@@ -562,11 +566,15 @@ export function useTimerPageController(
 
       try {
         const solvesToImport = importedSolves.map((importedSolve) => ({
-          event: importedSolve.event || selectedEvent,
+          event: normalizeEventId(importedSolve.event || selectedEvent),
           scramble: importedSolve.scramble || "",
           time: importedSolve.time,
           penalty: (importedSolve.penalty || "none") as Penalty,
-          finalTime: importedSolve.finalTime || importedSolve.time,
+          inspectionPenalty: importedSolve.inspectionPenalty as
+            | Penalty
+            | undefined,
+          mbld: importedSolve.mbld as MbldResult | undefined,
+          finalTime: solveFinalTime(importedSolve),
           timestamp: new Date(importedSolve.timestamp).getTime(),
           comment: importedSolve.notes,
           tags: importedSolve.tags,
@@ -598,8 +606,12 @@ export function useTimerPageController(
           timestamp: new Date(importedSolve.timestamp),
           scramble: importedSolve.scramble || "",
           penalty: (importedSolve.penalty || "none") as Penalty,
-          finalTime: importedSolve.finalTime || importedSolve.time,
-          event: importedSolve.event || selectedEvent,
+          inspectionPenalty: importedSolve.inspectionPenalty as
+            | Penalty
+            | undefined,
+          mbld: importedSolve.mbld as MbldResult | undefined,
+          finalTime: solveFinalTime(importedSolve),
+          event: normalizeEventId(importedSolve.event || selectedEvent),
           sessionId: currentSession.id,
           notes: importedSolve.notes,
           tags: importedSolve.tags,
@@ -752,20 +764,20 @@ export function useTimerPageController(
   );
 
   const handleEditTime = useCallback(
-    async (solveId: string, time: number, penalty: Penalty) => {
+    async (solveId: string, edit: SolveEdit) => {
       const solve = history.find((s) => s.id === solveId);
       if (!solve) return;
 
-      let finalTime = time;
-      if (penalty === "+2") {
-        finalTime = time + 2000;
-      } else if (penalty === "DNF") {
-        finalTime = Infinity;
-      }
-
+      // The local copy uses the same shared calculation the server applies
+      const finalTime = solveFinalTime({ ...edit, mbld: solve.mbld });
       await updateSolveOperation(
         solveId,
-        { time, penalty, finalTime },
+        {
+          time: edit.time,
+          penalty: edit.penalty,
+          inspectionPenalty: edit.inspectionPenalty,
+          finalTime,
+        },
         updateSolve,
       );
     },
@@ -773,9 +785,9 @@ export function useTimerPageController(
   );
 
   const handleLastSolvePenalty = useCallback(
-    (penalty: Penalty) => {
+    (command: PenaltyCommand) => {
       if (lastSolveId) {
-        handleApplyPenalty(lastSolveId, penalty);
+        handleApplyPenalty(lastSolveId, command);
       }
     },
     [lastSolveId, handleApplyPenalty],
@@ -790,6 +802,9 @@ export function useTimerPageController(
       sessions,
       selectedEvent,
       currentScramble,
+      scrambleError,
+      isMultiScramble,
+      mbldCubes,
       activeScramble,
       partialScramble,
       history,
@@ -804,6 +819,9 @@ export function useTimerPageController(
     sessions,
     selectedEvent,
     currentScramble,
+    scrambleError,
+    isMultiScramble,
+    mbldCubes,
     activeScramble,
     partialScramble,
     history,
@@ -818,14 +836,14 @@ export function useTimerPageController(
     () => ({
       handleNewScramble,
       handleEventChange,
+      setMbldCubes,
       setPartialScramble,
       setActiveScramble,
       handleSessionChangeWithEvent,
       handleCreateSession,
       handleRenameSession,
       handleDeleteSession,
-      handleSolveComplete,
-      handleSolveCompleteWithPenalty,
+      handleRecordSolve,
       handleApplyPenalty,
       handleLastSolvePenalty,
       handleDeleteSolve,
@@ -835,17 +853,19 @@ export function useTimerPageController(
       handleImportSolves,
       setIsImportModalOpen,
       handleTimerFocusChange,
+      handleTimerActiveChange,
+      registerShortcutHandler,
       toggleExtendedStat,
     }),
     [
       handleNewScramble,
       handleEventChange,
+      setMbldCubes,
       handleSessionChangeWithEvent,
       handleCreateSession,
       handleRenameSession,
       handleDeleteSession,
-      handleSolveComplete,
-      handleSolveCompleteWithPenalty,
+      handleRecordSolve,
       handleApplyPenalty,
       handleLastSolvePenalty,
       handleDeleteSolve,
@@ -854,6 +874,8 @@ export function useTimerPageController(
       handleClearHistory,
       handleImportSolves,
       handleTimerFocusChange,
+      handleTimerActiveChange,
+      registerShortcutHandler,
       toggleExtendedStat,
     ],
   );

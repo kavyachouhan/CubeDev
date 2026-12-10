@@ -100,7 +100,7 @@ export default function TimerLayoutSelector() {
         {
           value: "compact",
           label: "Compact",
-          description: "Traditional single-screen layout",
+          description: "Traditional non-scrolling layout",
           preview: <CompactPreview />,
         },
         {

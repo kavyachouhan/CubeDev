@@ -33,16 +33,8 @@ export { default as MockSchedule } from "./MockSchedule";
 export { default as InspectionViolationTrainer } from "./InspectionViolationTrainer";
 export { default as JudgeErrorSimulator } from "./JudgeErrorSimulator";
 
-// Legacy components (can be removed later)
-export { default as CompetitionSimulator } from "./CompetitionSimulator";
-export { default as CompetitionList } from "./CompetitionList";
-export { default as SimulationMode } from "./SimulationMode";
-export { default as ResultCardGenerator } from "./ResultCardGenerator";
-export { default as QualifyingTracker } from "./QualifyingTracker";
-export { default as AnxietyMetrics } from "./AnxietyMetrics";
-
 // Types and constants
-export { WCA_EVENTS, type WCACompetition } from "./CompetitionBrowser";
+export type { WCACompetition } from "./CompetitionBrowser";
 export type {
   RoundResult,
   SolveResult,

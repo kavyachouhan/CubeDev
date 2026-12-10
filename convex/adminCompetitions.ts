@@ -1,38 +1,14 @@
 import { query } from "./adminAuth";
 import { v } from "convex/values";
 import { Id } from "./_generated/dataModel";
+import { getEventName } from "../lib/cubing/events";
+import { formatResult } from "../lib/cubing/penalty";
 
-// Helper function to format time in ms to human-readable format
-function formatTime(ms: number): string {
-  if (ms === -1 || ms === Infinity) return "DNF";
-  const seconds = ms / 1000;
-  if (seconds < 60) {
-    return `${seconds.toFixed(2)}s`;
-  }
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = (seconds % 60).toFixed(2);
-  return `${minutes}:${remainingSeconds.padStart(5, "0")}`;
-}
-
-// Mapping of event IDs to human-readable names
-const eventNames: Record<string, string> = {
-  "333": "3x3x3",
-  "222": "2x2x2",
-  "444": "4x4x4",
-  "555": "5x5x5",
-  "666": "6x6x6",
-  "777": "7x7x7",
-  "333bf": "3x3 BLD",
-  "333oh": "3x3 OH",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  clock: "Clock",
-  minx: "Megaminx",
-  "444bf": "4x4 BLD",
-  "555bf": "5x5 BLD",
-  "333mbf": "3x3 MBLD",
-  "333fm": "FMC",
+// Times use the shared WCA formatting; -1 marks a DNF in competition data
+const formatTime = (ms: number): string => {
+  if (ms === -1) return "DNF";
+  const text = formatResult(ms);
+  return ms < 60_000 && text !== "DNF" ? `${text}s` : text;
 };
 
 // Admin API endpoints for competitions analytics and monitoring
@@ -179,7 +155,7 @@ export const getCompetitionAnalytics = query({
       .sort((a, b) => b[1].count - a[1].count)
       .map(([event, stats]) => ({
         event,
-        eventName: eventNames[event] || event,
+        eventName: getEventName(event),
         ...stats,
         completionRate:
           stats.count > 0
@@ -371,7 +347,7 @@ export const getCompetitionAnalytics = query({
       eventBestAverages: Object.entries(eventBestAverages).map(
         ([event, data]) => ({
           event,
-          eventName: eventNames[event] || event,
+          eventName: getEventName(event),
           bestTime: formatTime(data.best),
           bestTimeMs: data.best,
         }),
@@ -469,7 +445,7 @@ export const getCompetitionsList = query({
               : 0,
           events: Array.from(allEvents).map((e) => ({
             id: e,
-            name: eventNames[e] || e,
+            name: getEventName(e),
           })),
           latestActivity: Math.max(
             ...comp.simulations.map((s) => s.lastActivityAt),
@@ -616,7 +592,7 @@ export const getRecentSimulations = query({
         competitionCountry: s.competitionCountry,
         selectedEvents: s.selectedEvents.map((e) => ({
           id: e,
-          name: eventNames[e] || e,
+          name: getEventName(e),
         })),
         status: s.status,
         startedAt: s.startedAt,

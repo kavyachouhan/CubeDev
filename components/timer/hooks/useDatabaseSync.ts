@@ -3,6 +3,8 @@ import { useCallback } from "react";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
 import { TimerRecord } from "../../../lib/stats-utils";
+import { normalizeEventId } from "@/lib/cubing/events";
+import type { Penalty } from "@/lib/cubing/penalty";
 
 interface Session {
   id: string;
@@ -44,7 +46,7 @@ export const useDatabaseSync = (userId?: string) => {
       return dbSessions.map((dbSession) => ({
         id: dbSession._id,
         name: dbSession.name,
-        event: dbSession.event,
+        event: normalizeEventId(dbSession.event),
         createdAt: new Date(dbSession.createdAt),
         solveCount: dbSession.solveCount || 0,
         convexId: dbSession._id,
@@ -62,8 +64,10 @@ export const useDatabaseSync = (userId?: string) => {
         timestamp: new Date(dbSolve.solveDate), // Map solveDate to timestamp
         scramble: dbSolve.scramble,
         penalty: dbSolve.penalty,
+        inspectionPenalty: dbSolve.inspectionPenalty,
+        mbld: dbSolve.mbld,
         finalTime: dbSolve.finalTime,
-        event: dbSolve.event,
+        event: normalizeEventId(dbSolve.event),
         sessionId: dbSolve.sessionId,
         notes: dbSolve.comment, // Map comment to notes
         tags: dbSolve.tags,
@@ -89,6 +93,8 @@ export const useDatabaseSync = (userId?: string) => {
         time: solve.time,
         scramble: solve.scramble,
         penalty: solve.penalty,
+        inspectionPenalty: solve.inspectionPenalty,
+        mbld: solve.mbld,
         finalTime: solve.finalTime,
         event: solve.event,
         comment: solve.notes,
@@ -181,7 +187,8 @@ export const useDatabaseSync = (userId?: string) => {
     solveId: string,
     updates: Partial<{
       time: number;
-      penalty: "none" | "+2" | "DNF";
+      penalty: Penalty;
+      inspectionPenalty: Penalty;
       finalTime: number;
       notes: string;
       tags: string[];

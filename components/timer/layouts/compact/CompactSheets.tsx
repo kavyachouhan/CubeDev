@@ -5,7 +5,7 @@ import BottomSheet from "@/components/ui/BottomSheet";
 import ImportExportButtons from "../../ImportExportButtons";
 import TimerHistory from "../../TimerHistory";
 import { ScramblePreviewSkeleton } from "../../TimerSkeletons";
-import { StaticPanelShell } from "../../TimerShell";
+import { InsetPanelShell, StaticPanelShell } from "../../TimerShell";
 import { useTimerActions, useTimerData } from "../../TimerPageProvider";
 
 const ScramblePreview = dynamic(() => import("../../ScramblePreview"), {
@@ -34,7 +34,8 @@ export function ScramblePreviewSheet({
     <BottomSheet isOpen={isOpen} onClose={onClose} title="Scramble Preview">
       {isOpen && (
         <ScramblePreview
-          shell={StaticPanelShell}
+          // Inset like every other preview: controls float over the cube.
+          shell={InsetPanelShell}
           heightClassName="h-60"
           autoLoad
           scramble={activeScramble || currentScramble}

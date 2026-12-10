@@ -34,6 +34,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { SearchInput } from "@/components/ui/Field";
+import { PaginationFooter } from "@/components/ui/Pagination";
+import { usePagination } from "@/components/ui/usePagination";
 import { Modal } from "@/components/ui/Modal";
 import { AdminStatCard } from "./AdminStatCard";
 import { AdminCollapsibleCard } from "./AdminCollapsibleCard";
@@ -63,6 +65,9 @@ ChartJS.register(
 );
 
 // Helper to export data
+/** Rows per page in the admin competitions list. */
+const ADMIN_COMPETITIONS_PER_PAGE = 15;
+
 function exportToJSON(data: unknown, filename: string) {
   const jsonContent = JSON.stringify(data, null, 2);
   const blob = new Blob([jsonContent], { type: "application/json" });
@@ -1011,6 +1016,14 @@ export default function AdminCompetitions() {
       comp.city?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
+  // Every matching competition is reachable; previously the list stopped at
+  // a hard-coded 15 rows.
+  const competitionsPager = usePagination({
+    total: filteredCompetitions?.length ?? 0,
+    pageSize: ADMIN_COMPETITIONS_PER_PAGE,
+    resetKeys: [searchQuery],
+  });
+
   return (
     <div className="min-h-full p-4 sm:p-6 lg:p-8 space-y-6">
       {/* Overview Statistics */}
@@ -1338,18 +1351,22 @@ export default function AdminCompetitions() {
           </div>
         ) : filteredCompetitions && filteredCompetitions.length > 0 ? (
           <div className="space-y-3">
-            {filteredCompetitions.slice(0, 15).map((comp) => (
+            {competitionsPager.slice(filteredCompetitions).map((comp) => (
               <CompetitionItem
                 key={comp.id}
                 competition={comp}
                 onViewDetails={() => setSelectedCompetition(comp)}
               />
             ))}
-            {filteredCompetitions.length > 15 && (
-              <p className="text-center text-sm text-(--text-muted) font-inter pt-2">
-                Showing 15 of {filteredCompetitions.length} competitions
-              </p>
-            )}
+            <PaginationFooter
+              {...competitionsPager.footerProps}
+              total={filteredCompetitions.length}
+              itemLabel={
+                filteredCompetitions.length === 1
+                  ? "competition"
+                  : "competitions"
+              }
+            />
           </div>
         ) : (
           <p className="text-center text-sm text-(--text-muted) font-inter py-8">
@@ -1378,7 +1395,7 @@ export default function AdminCompetitions() {
               ))}
             </div>
           ) : userActivity.length > 0 ? (
-            <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            <div className="space-y-3 max-h-100 overflow-y-auto">
               {userActivity.slice(0, 10).map((user) => (
                 <UserActivityItem key={user.userId} user={user} />
               ))}
@@ -1406,7 +1423,7 @@ export default function AdminCompetitions() {
               ))}
             </div>
           ) : recentSimulations.length > 0 ? (
-            <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            <div className="space-y-3 max-h-100 overflow-y-auto">
               {recentSimulations.slice(0, 10).map((sim) => (
                 <RecentSimulationItem key={sim.id} simulation={sim} />
               ))}

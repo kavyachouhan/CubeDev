@@ -6,6 +6,7 @@ import {
   formatPhaseTime,
   getSplitMethod,
 } from "@/lib/phase-splits";
+import { makeSolve } from "../fixtures/solves";
 
 describe("getSplitMethod", () => {
   it("returns CFOP phases and undefined for unknown ids", () => {
@@ -44,6 +45,21 @@ describe("calculatePhaseTimes", () => {
     );
     expect(phases[0]).toEqual({ phase: "cross", duration: 2000 });
     expect(phases.some((p) => p.phase === "remaining")).toBe(false);
+  });
+});
+
+describe("phase times with penalties", () => {
+  it("measures the last phase on the raw time, not the +2 final time", () => {
+    const solve = makeSolve({ time: 10_000, penalty: "+2" });
+    const phases = calculatePhaseTimes(
+      [{ phase: "cross", time: 2_000 }],
+      solve.time,
+    );
+    expect(phases).toEqual([
+      { phase: "cross", duration: 2_000 },
+      { phase: "remaining", duration: 8_000 },
+    ]);
+    expect(solve.finalTime).toBe(12_000);
   });
 });
 

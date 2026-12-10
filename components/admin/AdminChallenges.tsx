@@ -46,12 +46,16 @@ import {
 } from "lucide-react";
 import { Input, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { PaginationFooter } from "@/components/ui/Pagination";
+import { usePagination } from "@/components/ui/usePagination";
 import { Spinner } from "@/components/ui/Spinner";
 import { AdminStatCard } from "./AdminStatCard";
 import { AdminCollapsibleCard } from "./AdminCollapsibleCard";
 import { useEffectiveTheme, useThemeColors } from "@/lib/hooks/useThemeColors";
 import type { LucideIcon } from "lucide-react";
 import { AdminSelect } from "./AdminDropdown";
+import { getEventName } from "@/lib/cubing/events";
+import { formatResult } from "@/lib/cubing/penalty";
 
 // Register ChartJS components
 ChartJS.register(
@@ -65,29 +69,11 @@ ChartJS.register(
 );
 
 // Event names mapping
-const EVENT_NAMES: Record<string, string> = {
-  "333": "3x3x3",
-  "222": "2x2x2",
-  "444": "4x4x4",
-  "555": "5x5x5",
-  "666": "6x6x6",
-  "777": "7x7x7",
-  "333bf": "3x3 BLD",
-  "333oh": "3x3 OH",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  clock: "Clock",
-  minx: "Megaminx",
-};
 
 // Format time in mm:ss.xx format
 function formatTime(ms: number): string {
-  if (!ms || !isFinite(ms)) return "-";
-  const totalSeconds = ms / 1000;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = (totalSeconds % 60).toFixed(2);
-  return minutes > 0 ? `${minutes}:${seconds.padStart(5, "0")}` : seconds;
+  // Shared WCA result formatting
+  return !ms || !isFinite(ms) ? "-" : formatResult(ms);
 }
 
 // Format date
@@ -129,6 +115,9 @@ function exportToCSV(data: Record<string, unknown>[], filename: string) {
   link.download = `${filename}_${new Date().toISOString().split("T")[0]}.csv`;
   link.click();
 }
+
+/** Rooms per page in the admin challenge-room list. */
+const ADMIN_ROOMS_PER_PAGE = 20;
 
 function exportToJSON(data: unknown, filename: string) {
   const jsonContent = JSON.stringify(data, null, 2);
@@ -230,7 +219,7 @@ function ChallengeRoomCard({
           )}
         </div>
         <span className="text-[10px] sm:text-xs px-2 py-1 bg-(--primary)/10 text-(--primary) rounded-full font-inter shrink-0 ml-2">
-          {EVENT_NAMES[room.event] || room.event}
+          {getEventName(room.event)}
         </span>
       </div>
 
@@ -351,7 +340,7 @@ function RoomDetailModal({
               Event
             </p>
             <p className="font-medium text-(--text-primary) font-inter text-sm sm:text-base">
-              {EVENT_NAMES[room.event] || room.event}
+              {getEventName(room.event)}
             </p>
           </div>
           <div className="bg-(--surface-elevated) rounded-(--radius-control) p-2 sm:p-3 border border-(--border)">
@@ -629,7 +618,7 @@ function SendChallengeNotificationModal({
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setNotificationType("single")}
-                className={`flex-1 min-w-[100px] px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
+                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
                   notificationType === "single"
                     ? "bg-(--primary) text-(--on-primary)"
                     : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
@@ -639,7 +628,7 @@ function SendChallengeNotificationModal({
               </button>
               <button
                 onClick={() => setNotificationType("challenge-users")}
-                className={`flex-1 min-w-[100px] px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
+                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
                   notificationType === "challenge-users"
                     ? "bg-(--primary) text-(--on-primary)"
                     : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
@@ -649,7 +638,7 @@ function SendChallengeNotificationModal({
               </button>
               <button
                 onClick={() => setNotificationType("broadcast")}
-                className={`flex-1 min-w-[100px] px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
+                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
                   notificationType === "broadcast"
                     ? "bg-(--primary) text-(--on-primary)"
                     : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
@@ -923,6 +912,14 @@ export default function AdminChallengesNew() {
     );
   }, [rooms, searchQuery]);
 
+  // Status/event filters are applied server-side and search client-side;
+  // any of them changing returns to page 1.
+  const roomsPager = usePagination({
+    total: filteredRooms.length,
+    pageSize: ADMIN_ROOMS_PER_PAGE,
+    resetKeys: [searchQuery, statusFilter, eventFilter],
+  });
+
   // Unique events for filter dropdown
   const uniqueEvents = useMemo(() => {
     if (!analytics?.eventDistribution) return [];
@@ -935,7 +932,7 @@ export default function AdminChallengesNew() {
     const isLight = theme === "light";
     return {
       labels: analytics.eventDistribution.map(
-        (e) => EVENT_NAMES[e.event] || e.event,
+        (e) => getEventName(e.event),
       ),
       datasets: [
         {
@@ -1379,7 +1376,7 @@ export default function AdminChallengesNew() {
                 { value: "all", label: "All Events" },
                 ...uniqueEvents.map((event) => ({
                   value: event,
-                  label: EVENT_NAMES[event] || event,
+                  label: getEventName(event),
                 })),
               ]}
               compact
@@ -1421,12 +1418,8 @@ export default function AdminChallengesNew() {
             </div>
           ) : (
             <>
-              <p className="text-xs text-(--text-muted) mb-3 font-inter">
-                Showing {filteredRooms.length} room
-                {filteredRooms.length !== 1 ? "s" : ""}
-              </p>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {filteredRooms.map((room) => (
+                {roomsPager.slice(filteredRooms).map((room) => (
                   <ChallengeRoomCard
                     key={room._id}
                     room={room}
@@ -1434,6 +1427,11 @@ export default function AdminChallengesNew() {
                   />
                 ))}
               </div>
+              <PaginationFooter
+                {...roomsPager.footerProps}
+                total={filteredRooms.length}
+                itemLabel={filteredRooms.length === 1 ? "room" : "rooms"}
+              />
             </>
           )}
         </AdminCollapsibleCard>

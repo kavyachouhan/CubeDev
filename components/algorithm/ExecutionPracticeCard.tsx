@@ -1,14 +1,19 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { Play, AlertTriangle } from "lucide-react";
 import CubeVisualizer3D from "./CubeVisualizer3D";
+import type { PuzzleID } from "@/lib/cubing/events";
+import { formatResult } from "@/lib/cubing/penalty";
+import { resolveTimerConfig } from "@/lib/cubing/timer-presets";
+import { useHoldDelaySetting } from "@/lib/cubing/timer-settings";
+import { useCubeTimer } from "@/lib/cubing/use-cube-timer";
 
 interface ExecutionPracticeCardProps {
   caseName: string;
   algorithm: string;
   setupMoves: string;
-  puzzleType?: string; // "3x3x3", "2x2x2", etc.
+  puzzleType?: PuzzleID; // "3x3x3", "2x2x2", etc.
   onComplete: (timeMs: number) => void;
   hasStarted?: boolean;
   onStart?: () => void;
@@ -24,220 +29,30 @@ export default function ExecutionPracticeCard({
   onComplete,
   hasStarted = false,
   onStart,
-  isCustomAlgorithm = false,
   hasValidNotation = true,
 }: ExecutionPracticeCardProps) {
-  const [timerState, setTimerState] = useState<
-    "idle" | "inspection" | "holding" | "ready" | "running" | "finished"
-  >("idle");
-  const [startTime, setStartTime] = useState<number>(0);
-  const [currentTime, setCurrentTime] = useState<number>(0);
-  const [executionTime, setExecutionTime] = useState<number | null>(null);
-  const [inspectionTime, setInspectionTime] = useState<number>(15);
-  const [keyHoldStart, setKeyHoldStart] = useState<number>(0);
-  const [touchHoldStart, setTouchHoldStart] = useState<number>(0);
-  const holdTimeRequired = 300; // milliseconds
-  const inspectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const [holdMs] = useHoldDelaySetting();
+  // The shared timer with the trainer preset: a 15s countdown that starts
+  // the solve, and no WCA penalties.
+  const config = useMemo(
+    () => resolveTimerConfig("trainer", "333", { holdMs }),
+    [holdMs],
+  );
+  const timer = useCubeTimer({
+    config,
+    enabled: hasStarted,
+    keyboard: hasStarted,
+    sounds: false,
+  });
+  const { reset } = timer;
 
+  // Reset when the case changes
   useEffect(() => {
-    // Reset when case changes
-    if (hasStarted) {
-      setTimerState("idle");
-      setExecutionTime(null);
-      setInspectionTime(15);
-      setKeyHoldStart(0);
-      setTouchHoldStart(0);
-    }
-  }, [caseName, hasStarted]);
+    if (hasStarted) reset();
+  }, [caseName, hasStarted, reset]);
 
-  // Cleanup intervals on unmount
-  useEffect(() => {
-    return () => {
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-      }
-      if (timerIntervalRef.current) {
-        clearInterval(timerIntervalRef.current);
-      }
-    };
-  }, []);
-
-  // Inspection timer
-  useEffect(() => {
-    if (timerState === "inspection") {
-      inspectionIntervalRef.current = setInterval(() => {
-        setInspectionTime((prev) => {
-          const newTime = prev - 0.01;
-          if (newTime <= 0) {
-            // Auto-start timer when inspection ends
-            if (inspectionIntervalRef.current) {
-              clearInterval(inspectionIntervalRef.current);
-            }
-            startTimer();
-            return 15;
-          }
-          return newTime;
-        });
-      }, 10);
-    } else {
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-        inspectionIntervalRef.current = null;
-      }
-    }
-
-    return () => {
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-      }
-    };
-  }, [timerState]);
-
-  // Running timer
-  useEffect(() => {
-    if (timerState === "running") {
-      timerIntervalRef.current = setInterval(() => {
-        setCurrentTime(Date.now());
-      }, 10);
-    } else {
-      if (timerIntervalRef.current) {
-        clearInterval(timerIntervalRef.current);
-        timerIntervalRef.current = null;
-      }
-    }
-
-    return () => {
-      if (timerIntervalRef.current) {
-        clearInterval(timerIntervalRef.current);
-      }
-    };
-  }, [timerState]);
-
-  // Keyboard event handlers
-  useEffect(() => {
-    if (!hasStarted) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== "Space") return;
-      e.preventDefault();
-
-      if (timerState === "idle") {
-        // Start holding
-        setKeyHoldStart(Date.now());
-        setTimerState("holding");
-      } else if (timerState === "inspection") {
-        // During inspection, start holding
-        setKeyHoldStart(Date.now());
-        setTimerState("holding");
-      } else if (timerState === "running") {
-        // Stop the timer
-        handleStopTimer();
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code !== "Space") return;
-      e.preventDefault();
-
-      if (timerState === "holding") {
-        const holdDuration = Date.now() - keyHoldStart;
-
-        if (holdDuration >= holdTimeRequired) {
-          // Held long enough to trigger action
-          if (inspectionTime < 15) {
-            // Inspection complete, start timer
-            startTimer();
-          } else {
-            // Start inspection
-            startInspection();
-          }
-        } else {
-          // Not held long enough, revert state
-          if (inspectionTime < 15) {
-            setTimerState("inspection");
-          } else {
-            setTimerState("idle");
-          }
-        }
-        setKeyHoldStart(0);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-    };
-  }, [timerState, hasStarted, keyHoldStart, inspectionTime]);
-
-  const startInspection = () => {
-    setTimerState("inspection");
-    setInspectionTime(15);
-  };
-
-  const startTimer = () => {
-    setTimerState("running");
-    setStartTime(Date.now());
-    setCurrentTime(Date.now());
-    setInspectionTime(15);
-  };
-
-  const handleStopTimer = () => {
-    const timeMs = Date.now() - startTime;
-    setExecutionTime(timeMs);
-    setTimerState("finished");
-  };
-
-  const handleReset = () => {
-    setTimerState("idle");
-    setExecutionTime(null);
-    setInspectionTime(15);
-    setKeyHoldStart(0);
-    setTouchHoldStart(0);
-  };
-
-  // Touch event handlers
-  const handleTouchStart = (e: React.TouchEvent | React.MouseEvent) => {
-    if (!hasStarted) return;
-    e.preventDefault();
-
-    if (timerState === "idle") {
-      setTouchHoldStart(Date.now());
-      setTimerState("holding");
-    } else if (timerState === "inspection") {
-      setTouchHoldStart(Date.now());
-      setTimerState("holding");
-    } else if (timerState === "running") {
-      handleStopTimer();
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent | React.MouseEvent) => {
-    if (!hasStarted) return;
-    e.preventDefault();
-
-    if (timerState === "holding") {
-      const holdDuration = Date.now() - touchHoldStart;
-
-      if (holdDuration >= holdTimeRequired) {
-        if (inspectionTime < 15) {
-          startTimer();
-        } else {
-          startInspection();
-        }
-      } else {
-        if (inspectionTime < 15) {
-          setTimerState("inspection");
-        } else {
-          setTimerState("idle");
-        }
-      }
-      setTouchHoldStart(0);
-    }
-  };
+  const executionTime = timer.result?.rawMs ?? null;
+  const finished = timer.phase === "stopped";
 
   const handleNext = () => {
     if (executionTime !== null) {
@@ -245,26 +60,20 @@ export default function ExecutionPracticeCard({
     }
   };
 
-  const formatTime = (ms: number): string => {
-    const totalSeconds = ms / 1000;
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = (totalSeconds % 60).toFixed(2);
-    return minutes > 0 ? `${minutes}:${seconds.padStart(5, "0")}` : seconds;
-  };
-
   const getTimerColor = () => {
-    switch (timerState) {
+    if (timer.inspecting && timer.phase === "inspection") {
+      if (timer.inspectionRemainingMs <= 3_000) return "text-(--error)";
+      if (timer.inspectionRemainingMs <= 8_000) return "text-(--warning)";
+      return "text-(--success)";
+    }
+    switch (timer.phase) {
       case "holding":
         return "text-(--warning)";
-      case "inspection":
-        if (inspectionTime <= 3) return "text-(--error)";
-        if (inspectionTime <= 8) return "text-(--warning)";
-        return "text-(--success)";
       case "ready":
         return "text-(--success)";
       case "running":
         return "text-(--primary)";
-      case "finished":
+      case "stopped":
         return "text-(--success)";
       default:
         return "text-(--text-muted)";
@@ -272,21 +81,36 @@ export default function ExecutionPracticeCard({
   };
 
   const getStatusText = () => {
-    switch (timerState) {
-      case "idle":
-        return "Hold SPACE or touch and hold to start inspection";
-      case "holding":
-        return inspectionTime < 15
+    if (timer.inspecting) {
+      return timer.phase === "inspection"
+        ? "Inspection - Hold SPACE/touch when ready"
+        : timer.phase === "ready"
           ? "Release to start timer"
-          : "Release to start inspection";
-      case "inspection":
-        return `Inspection - Hold SPACE/touch when ready`;
+          : "Keep holding…";
+    }
+    switch (timer.phase) {
+      case "idle":
+        return "Press SPACE or touch to start inspection";
+      case "holding":
+        return "Release to start inspection";
+      case "ready":
+        return "Release to start timer";
       case "running":
         return "Press SPACE or touch to stop";
-      case "finished":
+      case "stopped":
         return "Click Next Case to continue";
+      default:
+        return "";
     }
   };
+
+  const display = timer.inspecting
+    ? timer.phase === "inspection"
+      ? (timer.inspectionRemainingMs / 1000).toFixed(2)
+      : "Ready"
+    : timer.phase === "holding" || timer.phase === "ready"
+      ? "Ready"
+      : formatResult(timer.displayMs);
 
   return (
     <div className="w-full max-w-2xl mx-auto">
@@ -334,7 +158,7 @@ export default function ExecutionPracticeCard({
               {hasValidNotation ? (
                 <CubeVisualizer3D
                   algorithm={setupMoves}
-                  puzzle={puzzleType as any}
+                  puzzle={puzzleType}
                   autoPlay={false}
                   showControls={true}
                   height="300px"
@@ -361,10 +185,7 @@ export default function ExecutionPracticeCard({
             {/* Timer Display */}
             <div
               className="mb-6"
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              onMouseDown={handleTouchStart}
-              onMouseUp={handleTouchEnd}
+              {...timer.pointerHandlers}
               onContextMenu={(e) => e.preventDefault()}
               style={{
                 userSelect: "none",
@@ -376,19 +197,7 @@ export default function ExecutionPracticeCard({
                 <div
                   className={`text-6xl font-bold font-mono ${getTimerColor()} mb-4 transition-colors`}
                 >
-                  {timerState === "inspection"
-                    ? inspectionTime.toFixed(2)
-                    : timerState === "running" || timerState === "finished"
-                      ? formatTime(
-                          timerState === "finished"
-                            ? executionTime || 0
-                            : currentTime - startTime,
-                        )
-                      : timerState === "holding"
-                        ? inspectionTime < 15
-                          ? "Ready"
-                          : "Ready"
-                        : "0.00"}
+                  {display}
                 </div>
 
                 <p className="text-sm text-(--text-secondary) mb-4">
@@ -396,7 +205,7 @@ export default function ExecutionPracticeCard({
                 </p>
 
                 {/* Manual buttons */}
-                {timerState === "finished" && (
+                {finished && (
                   <div className="flex gap-2 justify-center mt-4">
                     <button
                       onClick={handleNext}
@@ -410,7 +219,7 @@ export default function ExecutionPracticeCard({
             </div>
 
             {/* Tips */}
-            {timerState === "idle" && (
+            {timer.phase === "idle" && (
               <div className="p-4 bg-(--surface-elevated) rounded-(--radius-control)">
                 <h4 className="text-sm font-semibold text-(--text-primary) mb-2">
                   Tips:

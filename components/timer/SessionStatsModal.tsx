@@ -10,6 +10,17 @@ import { ShareMenu } from "@/components/ui/ShareMenu";
 import { TimeValue } from "@/components/ui/TimeValue";
 import { getEventName } from "./SolveDetailsModal";
 import {
+  averageOfN,
+  averageTrim,
+  effectivePenalty,
+  formatResult,
+  formatSolveRecord,
+  meanOfN,
+  roundToCentisMs,
+  truncToCentisMs,
+} from "@/lib/cubing/penalty";
+import { splitScrambles } from "@/lib/cubing/scramble";
+import {
   ExtendedStatsVisibility,
   DEFAULT_EXTENDED_STATS,
 } from "./StatsVisibilitySettings";
@@ -22,18 +33,8 @@ interface SessionStatsModalProps {
   extendedStatsVisibility?: ExtendedStatsVisibility;
 }
 
-// Singles truncate to the centisecond, averages round (WCA regulations).
-const truncToCentisMs = (ms: number) => Math.floor(ms / 10) * 10;
-const roundToCentisMs = (ms: number) => Math.round(ms / 10) * 10;
-
-// M:SS.ss or SS.ss
-const formatMs = (ms: number) => {
-  if (!isFinite(ms)) return "DNF";
-  const total = ms / 1000;
-  const m = Math.floor(total / 60);
-  const s = (total % 60).toFixed(2);
-  return m > 0 ? `${m}:${s.padStart(5, "0")}` : s;
-};
+// Singles truncate, averages round (WCA 9f1/9f2): the shared result logic.
+const formatMs = (ms: number) => formatResult(ms);
 
 const formatDateTime = (date: Date) =>
   date.toLocaleString("en-US", {
@@ -122,80 +123,70 @@ export default function SessionStatsModal({
       );
     };
 
-    // Current WCA average of N: last N solves, drop best and worst.
-    const wcaAverageN = (n: number): { avg: number | null; stdDev: number | null } => {
-      if (ordered.length < n) return { avg: null, stdDev: null };
-      const values = ordered
-        .slice(-n)
-        .map((r) => (isFinite(r.finalTime) ? truncToCentisMs(r.finalTime) : Infinity));
-      const dnfs = values.filter((v) => !isFinite(v)).length;
-      if (dnfs >= 2) return { avg: Infinity, stdDev: null };
-      const sorted = [...values].sort((a, b) => a - b);
-      sorted.shift();
-      sorted.pop();
-      const finiteValues = sorted.filter((v) => isFinite(v));
-      const sum = finiteValues.reduce((acc, v) => acc + v, 0);
-      const avg = roundToCentisMs(sum / (n - 2));
-      const stdDev = calculateStdDev(finiteValues);
+    const finals = ordered.map((r) => truncToCentisMs(r.finalTime));
+
+    // A WCA average (shared averageOfN: 5% trimmed each side) plus the
+    // spread of the solves that count towards it.
+    const averageWithSpread = (
+      window: number[],
+      n: number,
+    ): { avg: number | null; stdDev: number | null } => {
+      const avg = averageOfN(window, n);
+      if (avg === null || !isFinite(avg)) return { avg, stdDev: null };
+      const trim = averageTrim(n);
+      const counted = [...window].sort((a, b) => a - b).slice(trim, n - trim);
+      const stdDev = calculateStdDev(counted);
       return { avg, stdDev: stdDev ? roundToCentisMs(stdDev) : null };
     };
 
-    // Best WCA average of N across all rolling windows.
-    const bestWcaAverageN = (n: number): { avg: number | null; stdDev: number | null } => {
-      if (ordered.length < n) return { avg: null, stdDev: null };
-      let best: number | null = null;
-      let bestStdDev: number | null = null;
-      for (let i = 0; i <= ordered.length - n; i++) {
-        const values = ordered
-          .slice(i, i + n)
-          .map((r) => (isFinite(r.finalTime) ? truncToCentisMs(r.finalTime) : Infinity));
-        const dnfs = values.filter((v) => !isFinite(v)).length;
-        if (dnfs >= 2) continue;
-        const sorted = [...values].sort((a, b) => a - b);
-        sorted.shift();
-        sorted.pop();
-        const finiteValues = sorted.filter((v) => isFinite(v));
-        const sum = finiteValues.reduce((acc, v) => acc + v, 0);
-        const avg = roundToCentisMs(sum / (n - 2));
-        if (best === null || avg < best) {
-          best = avg;
-          bestStdDev = calculateStdDev(finiteValues);
-          bestStdDev = bestStdDev ? roundToCentisMs(bestStdDev) : null;
+    // Current average of N: the last N solves.
+    const wcaAverageN = (n: number) =>
+      ordered.length < n
+        ? { avg: null, stdDev: null }
+        : averageWithSpread(finals.slice(-n), n);
+
+    // Best average of N across all rolling windows.
+    const bestWcaAverageN = (n: number) => {
+      let best: { avg: number | null; stdDev: number | null } = { avg: null, stdDev: null };
+      for (let end = n; end <= finals.length; end++) {
+        const candidate = averageWithSpread(finals.slice(end - n, end), n);
+        if (
+          candidate.avg !== null &&
+          isFinite(candidate.avg) &&
+          (best.avg === null || candidate.avg < best.avg)
+        ) {
+          best = candidate;
         }
       }
-      return { avg: best, stdDev: bestStdDev };
+      return best;
     };
 
-    const mo3CurrentResult = (() => {
-      if (ordered.length < 3)
-        return { mean: null as number | null, stdDev: null as number | null };
-      const values = ordered
-        .slice(-3)
-        .map((r) => (isFinite(r.finalTime) ? truncToCentisMs(r.finalTime) : Infinity));
-      if (values.some((v) => !isFinite(v))) return { mean: Infinity, stdDev: null };
-      const mean = roundToCentisMs(values.reduce((acc, v) => acc + v, 0) / 3);
-      const stdDev = calculateStdDev(values);
+    // Mean of 3: any DNF makes it DNF (WCA 9f11).
+    const meanWithSpread = (window: number[]) => {
+      const mean = meanOfN(window, 3);
+      if (mean === null || !isFinite(mean)) return { mean, stdDev: null };
+      const stdDev = calculateStdDev(window);
       return { mean, stdDev: stdDev ? roundToCentisMs(stdDev) : null };
-    })();
+    };
+
+    const mo3CurrentResult =
+      ordered.length < 3
+        ? { mean: null as number | null, stdDev: null as number | null }
+        : meanWithSpread(finals.slice(-3));
 
     const mo3BestResult = (() => {
-      if (ordered.length < 3)
-        return { mean: null as number | null, stdDev: null as number | null };
-      let best: number | null = null;
-      let bestStdDev: number | null = null;
-      for (let i = 0; i <= ordered.length - 3; i++) {
-        const values = ordered
-          .slice(i, i + 3)
-          .map((r) => (isFinite(r.finalTime) ? truncToCentisMs(r.finalTime) : Infinity));
-        if (values.some((v) => !isFinite(v))) continue;
-        const mean = roundToCentisMs(values.reduce((acc, v) => acc + v, 0) / 3);
-        if (best === null || mean < best) {
-          best = mean;
-          bestStdDev = calculateStdDev(values);
-          bestStdDev = bestStdDev ? roundToCentisMs(bestStdDev) : null;
+      let best = { mean: null as number | null, stdDev: null as number | null };
+      for (let end = 3; end <= finals.length; end++) {
+        const candidate = meanWithSpread(finals.slice(end - 3, end));
+        if (
+          candidate.mean !== null &&
+          isFinite(candidate.mean) &&
+          (best.mean === null || candidate.mean < best.mean)
+        ) {
+          best = candidate;
         }
       }
-      return { mean: best, stdDev: bestStdDev };
+      return best;
     })();
 
     const mean = truncatedSingles.length
@@ -289,17 +280,28 @@ export default function SessionStatsModal({
     text += `\nMean: ${stats.mean !== null ? formatMs(stats.mean) : "-"}\n\n`;
     text += `Time List:\n`;
     stats.ordered.forEach((record, index) => {
-      text += `${index + 1}. ${formatMs(record.finalTime)}${record.penalty === "+2" ? "+" : ""}    ${record.scramble}\n`;
+      // Multi-Blind scrambles are listed one cube per line
+      const scrambles = splitScrambles(record.scramble);
+      const scrambleText =
+        scrambles.length > 1
+          ? "\n" + scrambles.map((sc, i) => `    ${i + 1}) ${sc}`).join("\n")
+          : `    ${record.scramble}`;
+      text += `${index + 1}. ${formatSolveRecord(record)}${scrambleText}\n`;
     });
     return text;
   };
 
   const handleExportCSV = () => {
-    let csv = `No.,Time,Penalty,Event,Scramble,Date\n`;
+    let csv = `No.,Time,Penalty,Inspection,Result,Event,Scramble,Date\n`;
     stats.ordered.forEach((record, index) => {
       const penalty = record.penalty === "none" ? "" : record.penalty;
+      const inspection =
+        !record.inspectionPenalty || record.inspectionPenalty === "none"
+          ? ""
+          : record.inspectionPenalty;
+      // Quoted, so a multi-line Multi-Blind scramble stays one CSV field
       const scramble = `"${record.scramble.replace(/"/g, '""')}"`;
-      csv += `${index + 1},${formatMs(record.time)},${penalty},${eventName},${scramble},${formatDateTime(record.timestamp)}\n`;
+      csv += `${index + 1},${formatMs(record.time)},${penalty},${inspection},${formatSolveRecord(record)},${eventName},${scramble},${formatDateTime(record.timestamp)}\n`;
     });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -381,9 +383,8 @@ export default function SessionStatsModal({
                 {stats.ordered.map((record, index) => (
                   <li key={record.id} className="flex items-start gap-3 px-3 py-2 text-sm">
                     <span className="type-time text-(--text-muted) w-8 shrink-0">{index + 1}.</span>
-                    <TimeValue penalty={record.penalty} className="font-semibold w-16 shrink-0">
-                      {formatMs(record.finalTime)}
-                      {record.penalty === "+2" && "+"}
+                    <TimeValue penalty={effectivePenalty(record)} className="font-semibold w-16 shrink-0">
+                      {formatSolveRecord(record)}
                     </TimeValue>
                     <span className="type-time text-xs text-(--text-secondary) flex-1 break-all pt-0.5">
                       {record.scramble}

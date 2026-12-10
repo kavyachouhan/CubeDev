@@ -11,21 +11,8 @@ import {
 import { medalRowStyle } from "@/components/ui/medal";
 import { RankBadge } from "@/components/ui/RankBadge";
 import UserSolvesModal from "./UserSolvesModal";
+import { formatRoomTime as formatTime } from "./roomResults";
 
-function formatTime(ms: number): string {
-  if (ms === Number.MAX_SAFE_INTEGER || ms === Infinity) return "DNF";
-
-  const totalMs = Math.round(ms);
-  const minutes = Math.floor(totalMs / 60000);
-  const seconds = Math.floor((totalMs % 60000) / 1000);
-  const milliseconds = totalMs % 1000;
-
-  if (minutes > 0) {
-    return `${minutes}:${seconds.toString().padStart(2, "0")}.${milliseconds.toString().padStart(3, "0")}`;
-  } else {
-    return `${seconds}.${milliseconds.toString().padStart(3, "0")}`;
-  }
-}
 
 function formatDate(timestamp: number): string {
   return new Intl.DateTimeFormat("en-US", {

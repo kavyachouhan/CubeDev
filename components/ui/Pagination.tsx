@@ -1,7 +1,9 @@
 "use client";
 
+import type { RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cx } from "@/lib/cx";
+import { formatPageSummary, getPageRange } from "@/lib/pagination";
 import { IconButton } from "./IconButton";
 
 export interface PaginationProps {
@@ -112,5 +114,70 @@ function PageButton({
     >
       {page}
     </button>
+  );
+}
+
+export interface PaginationFooterProps {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+  /** Items across every page (server total or filtered client list length). */
+  total: number;
+  pageSize: number;
+  /** Plural noun for the summary, e.g. "cubers" or `cubers matching "max"`. */
+  itemLabel: string;
+  /**
+   * Scrolled into view after a page change, so a user who paged from the
+   * bottom of a long list lands at the top of the new page.
+   */
+  scrollTargetRef?: RefObject<HTMLElement | null>;
+  className?: string;
+}
+
+/**
+ * The standard pagination footer: "Showing X–Y of Z" on the left, the pager
+ * on the right (stacked and centred on phones), separated from the list by a
+ * hairline. Every paginated list in the app uses this so paging looks and
+ * reads the same everywhere; reach for the bare `Pagination` only where a
+ * summary genuinely does not fit.
+ *
+ * With one page it still shows the summary, so counts stay visible.
+ */
+export function PaginationFooter({
+  page,
+  totalPages,
+  onChange,
+  total,
+  pageSize,
+  itemLabel,
+  scrollTargetRef,
+  className,
+}: PaginationFooterProps) {
+  const range = getPageRange(page, total, pageSize);
+
+  const handleChange = (next: number) => {
+    onChange(next);
+    scrollTargetRef?.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
+  return (
+    <div
+      className={cx(
+        "mt-4 pt-4 border-t border-(--border) flex flex-col sm:flex-row items-center sm:justify-between gap-3",
+        className,
+      )}
+    >
+      <p className="type-caption text-center sm:text-left" aria-live="polite">
+        {formatPageSummary(range, total, itemLabel)}
+      </p>
+      <Pagination
+        page={range.page}
+        totalPages={totalPages}
+        onChange={handleChange}
+      />
+    </div>
   );
 }

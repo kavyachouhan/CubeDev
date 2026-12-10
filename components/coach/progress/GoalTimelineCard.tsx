@@ -22,6 +22,7 @@ import { formatTime } from "./utils";
 import { CoachProfile, GOAL_TIMES } from "./types";
 import GoalDetailModal from "./GoalDetailModal";
 import type { Id } from "@/convex/_generated/dataModel";
+import { getEventName } from "@/lib/cubing/events";
 
 interface GoalTimelineCardProps {
   profile: CoachProfile;
@@ -31,21 +32,6 @@ interface GoalTimelineCardProps {
 type GoalStatus = "achieved" | "expired" | "active";
 
 // Event name mapping
-const EVENT_NAMES: Record<string, string> = {
-  "222": "2x2",
-  "333": "3x3",
-  "444": "4x4",
-  "555": "5x5",
-  "666": "6x6",
-  "777": "7x7",
-  "333bf": "3x3 BLD",
-  "333oh": "3x3 OH",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  clock: "Clock",
-  minx: "Megaminx",
-};
 
 function formatDate(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString("en-US", {
@@ -361,7 +347,7 @@ export default function GoalTimelineCard({
           <TimelineItem
             status={status}
             title={getGoalDisplay(profile.goalType, profile.customGoalTime)}
-            event={EVENT_NAMES[profile.primaryEvent] || profile.primaryEvent}
+            event={getEventName(profile.primaryEvent)}
             startDate={profile.createdAt || Date.now()}
             targetDate={profile.targetDate}
             progress={progressPercentage}
@@ -378,7 +364,7 @@ export default function GoalTimelineCard({
                 key={goal._id}
                 status={goal.status}
                 title={getGoalDisplay(goal.goalType, goal.customGoalTime)}
-                event={EVENT_NAMES[goal.primaryEvent] || goal.primaryEvent}
+                event={getEventName(goal.primaryEvent)}
                 startDate={goal.startDate}
                 targetDate={goal.targetDate}
                 endDate={goal.endDate}

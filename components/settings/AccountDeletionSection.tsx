@@ -27,7 +27,12 @@ export default function AccountDeletionSection() {
           const key = localStorage.key(i);
           if (
             key &&
-            (key.startsWith("cubedev_") || key.startsWith("convex_"))
+            (key.startsWith("cubedev_") ||
+              key.startsWith("convex_") ||
+              // Timer settings and caches (inspection, WCA event rules,
+              // hold delay, Multi-Blind cubes, solve caches)
+              key.startsWith("cubelab-") ||
+              key.startsWith("cubedev-"))
           ) {
             keysToRemove.push(key);
           }

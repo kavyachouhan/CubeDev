@@ -9,10 +9,12 @@ import {
   Medal,
   Timer,
   Trophy,
+  MessageSquare,
 } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { getAvatarUrl } from "@/lib/avatar";
 import SidebarUserDropdown from "@/components/SidebarUserDropdown";
 import NotificationBell from "@/components/NotificationBell";
@@ -83,13 +85,15 @@ export default function CubeLabLayout({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { user, signOut } = useUser();
   const activeLabels = useQuery(api.featureLabels.getActiveLabels);
+  const { entryFor, openFeedback } = useFeedback();
+  const feedbackEntry = entryFor("sidebar");
 
   const sections = useMemo<NavSection[]>(() => {
     const labels = new Map<string, RibbonVariant>();
     (activeLabels ?? []).forEach((label) =>
       labels.set(label.featureKey, label.labelType as RibbonVariant),
     );
-    return SECTIONS.map((section) => {
+    const nav: NavSection[] = SECTIONS.map((section) => {
       const variant = labels.get(section.id);
       return {
         ...section,
@@ -103,7 +107,18 @@ export default function CubeLabLayout({
         ) : undefined,
       };
     });
-  }, [activeLabels, activeSection]);
+    // Admin-configured feedback form shown as a sidebar action.
+    if (feedbackEntry) {
+      nav.push({
+        id: "feedback",
+        name: feedbackEntry.label,
+        description: "Tell us what to improve",
+        icon: MessageSquare,
+        onClick: () => openFeedback(feedbackEntry.form.slug),
+      });
+    }
+    return nav;
+  }, [activeLabels, activeSection, feedbackEntry, openFeedback]);
 
   const openNotifications = () => setNotificationsOpen(true);
   const avatarUrl = user ? getAvatarUrl(user.avatar) : undefined;

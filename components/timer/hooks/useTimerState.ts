@@ -1,14 +1,16 @@
 import { useState, useCallback, useEffect } from "react";
-import { scrambleGenerator } from "../ScrambleGenerator";
 import { TimerRecord } from "../../../lib/stats-utils";
+import { normalizeEventId } from "@/lib/cubing/events";
+import { useEventScramble } from "@/lib/cubing/use-event-scramble";
+import { useMbldCubesSetting } from "@/lib/cubing/timer-settings";
 
-// Persistent string that reads/writes localStorage on first render
-function usePersistentString(key: string, defaultValue: string) {
+// Persistent event id; legacy ids (e.g. "444bld") are normalized on read
+function usePersistentEventId(key: string, defaultValue: string) {
   const [state, setState] = useState<string>(() => {
     if (typeof window === "undefined") return defaultValue;
     try {
       const raw = localStorage.getItem(key);
-      return raw === null ? defaultValue : raw;
+      return raw === null ? defaultValue : normalizeEventId(raw);
     } catch {
       return defaultValue;
     }
@@ -24,47 +26,25 @@ function usePersistentString(key: string, defaultValue: string) {
 export const useTimerState = () => {
   // Timer state
   const [history, setHistory] = useState<TimerRecord[]>([]);
-  const [selectedEvent, setSelectedEvent] = usePersistentString(
+  const [selectedEvent, setSelectedEvent] = usePersistentEventId(
     "cubelab-selected-event",
     "333"
   );
-  const [currentScramble, setCurrentScramble] = useState("R U R' U' F R F'");
+  const [mbldCubes, setMbldCubes] = useMbldCubesSetting();
   const [lastSolveId, setLastSolveId] = useState<string | null>(null);
   const [isTimerFocusMode, setIsTimerFocusMode] = useState(false);
 
-  // Generate new scramble
-  const handleNewScramble = useCallback(async () => {
-    try {
-      const newScramble =
-        await scrambleGenerator.generateScramble(selectedEvent);
-      setCurrentScramble(newScramble);
-    } catch (error) {
-      console.error("Failed to generate scramble:", error);
-      setCurrentScramble("R U R' U' F R F'"); // fallback
-    }
-  }, [selectedEvent]);
+  // The scramble belongs to the selected event: switching event clears it at
+  // once, and a late result for the previous event is discarded.
+  const scrambleState = useEventScramble(selectedEvent, { cubes: mbldCubes });
+  const currentScramble = scrambleState.scramble ?? "";
+  const handleNewScramble = scrambleState.regenerate;
 
-  // Handle event change
   const handleEventChange = useCallback(
-    async (newEvent: string) => {
-      console.log(
-        "Event change requested:",
-        newEvent,
-        "Current:",
-        selectedEvent
-      );
-      if (newEvent === selectedEvent) return;
-
-      setSelectedEvent(newEvent);
-      try {
-        const newScramble = await scrambleGenerator.generateScramble(newEvent);
-        setCurrentScramble(newScramble);
-      } catch (error) {
-        console.error("Failed to generate scramble for new event:", error);
-        setCurrentScramble("R U R' U' F R F'"); // fallback
-      }
+    (newEvent: string) => {
+      setSelectedEvent(normalizeEventId(newEvent));
     },
-    [selectedEvent, setSelectedEvent]
+    [setSelectedEvent]
   );
 
   // Add solve to history
@@ -130,26 +110,20 @@ export const useTimerState = () => {
     setIsTimerFocusMode(isActive);
   }, []);
 
-  // Calculate final time with penalty
-  const calculateFinalTime = useCallback(
-    (time: number, penalty: "none" | "+2" | "DNF"): number => {
-      if (penalty === "DNF") return Infinity;
-      if (penalty === "+2") return time + 2000; // add 2 seconds
-      return time;
-    },
-    []
-  );
-
   return {
     // State
     history,
     selectedEvent,
     currentScramble,
+    scrambleError: scrambleState.error,
+    isMultiScramble: scrambleState.isMulti,
+    mbldCubes,
     lastSolveId,
     isTimerFocusMode,
 
     // Actions
     handleNewScramble,
+    setMbldCubes,
     handleEventChange,
     addSolve,
     updateSolve,
@@ -161,11 +135,9 @@ export const useTimerState = () => {
     // Computed values
     getSessionHistory,
     getEventHistory,
-    calculateFinalTime,
 
     // Setters
     setSelectedEvent,
-    setCurrentScramble,
     setLastSolveId,
   };
 };

@@ -31,7 +31,8 @@ import {
   parseCompetitionDate,
   getCompetitionStatus as getCompStatus,
 } from "@/lib/date-utils";
-import { WCA_EVENTS, WCACompetition } from "./CompetitionBrowser";
+import type { WCACompetition } from "./CompetitionBrowser";
+import { getEvent } from "@/lib/cubing/events";
 import InspectionViolationTrainer from "./InspectionViolationTrainer";
 import JudgeErrorSimulator from "./JudgeErrorSimulator";
 import MockSchedule from "./MockSchedule";
@@ -44,12 +45,10 @@ import {
   CompetitionTrainingTabSkeleton,
   SimulationHistorySkeleton,
 } from "@/components/SkeletonLoaders";
+import { defaultRoundCount } from "./constants";
 
 // Calculate max rounds for an event
-const getMaxRounds = (eventId: string): number => {
-  const majorEvents = ["333", "222", "444", "333oh", "pyram", "skewb"];
-  return majorEvents.includes(eventId) ? 3 : 2;
-};
+const getMaxRounds = (eventId: string): number => defaultRoundCount(eventId);
 
 // Calculate total rounds for a simulation
 const getTotalRounds = (selectedEvents: string[]): number => {
@@ -540,7 +539,7 @@ export default function CompetitionOverview() {
               </h3>
               <div className="grid grid-cols-3 xs:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 gap-2 sm:gap-3">
                 {competition.event_ids.map((eventId) => {
-                  const event = WCA_EVENTS.find((e) => e.id === eventId);
+                  const event = getEvent(eventId);
                   return event ? (
                     <div
                       key={eventId}
@@ -763,9 +762,7 @@ export default function CompetitionOverview() {
                           {(sim.selectedEvents as string[])
                             .slice(0, 8)
                             .map((eventId: string) => {
-                              const event = WCA_EVENTS.find(
-                                (e) => e.id === eventId,
-                              );
+                              const event = getEvent(eventId,);
                               const isCompleted =
                                 sim.completedEvents?.includes(eventId);
                               return event ? (

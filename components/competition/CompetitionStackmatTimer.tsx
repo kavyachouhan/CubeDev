@@ -1,15 +1,18 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Mic, MicOff, Check, AlertCircle, RotateCcw } from "lucide-react";
 import { useStackmatAudio } from "../timer/hooks/useStackmatAudio";
 import { Button } from "@/components/ui/Button";
+import { formatResult, type Penalty } from "@/lib/cubing/penalty";
+import { playBeep } from "@/lib/cubing/timer-audio";
+import { useInspection } from "@/lib/cubing/use-inspection";
 
 interface CompetitionStackmatTimerProps {
   onSolveComplete: (
     time: number,
-    penalty: "none" | "+2" | "DNF",
-    inspectionViolation: "+2" | "DNF" | null
+    penalty: Penalty,
+    inspectionPenalty: Penalty
   ) => void;
   inspectionEnabled?: boolean;
   isDisabled?: boolean;
@@ -35,86 +38,23 @@ export default function CompetitionStackmatTimer({
   } = useStackmatAudio();
 
   const [isListening, setIsListening] = useState(false);
-  const [isInspecting, setIsInspecting] = useState(false);
-  const [inspectionTime, setInspectionTime] = useState(15);
-  const [inspectionPenalty, setInspectionPenalty] = useState<
-    "+2" | "DNF" | null
-  >(null);
-  const [penalty, setPenalty] = useState<"none" | "+2" | "DNF">("none");
+  // Inspection penalty fixed when the hardware timer starts (WCA A4d1)
+  const [inspectionPenalty, setInspectionPenalty] = useState<Penalty>("none");
   const [showPenaltyButtons, setShowPenaltyButtons] = useState(false);
   const [lastCompletedTime, setLastCompletedTime] = useState<number | null>(
     null
   );
   const [wasRunning, setWasRunning] = useState(false);
 
-  const inspectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-
-  // Initialize audio context
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      audioContextRef.current = new (
-        window.AudioContext || (window as any).webkitAudioContext
-      )();
-    }
-    return () => {
-      audioContextRef.current?.close();
-    };
-  }, []);
-
-  // Play beep sound
-  const playBeep = useCallback(() => {
-    if (!audioContextRef.current) return;
-
-    try {
-      const oscillator = audioContextRef.current.createOscillator();
-      const gainNode = audioContextRef.current.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContextRef.current.destination);
-
-      oscillator.frequency.value = 800;
-      oscillator.type = "sine";
-
-      gainNode.gain.setValueAtTime(0.3, audioContextRef.current.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContextRef.current.currentTime + 0.1
-      );
-
-      oscillator.start();
-      oscillator.stop(audioContextRef.current.currentTime + 0.1);
-    } catch (e) {
-      // Audio context may not be available
-    }
-  }, []);
-
-  // Play alert sound
-  const playAlert = useCallback(() => {
-    if (!audioContextRef.current) return;
-
-    try {
-      const oscillator = audioContextRef.current.createOscillator();
-      const gainNode = audioContextRef.current.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContextRef.current.destination);
-
-      oscillator.frequency.value = 1200;
-      oscillator.type = "sine";
-
-      gainNode.gain.setValueAtTime(0.4, audioContextRef.current.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContextRef.current.currentTime + 0.2
-      );
-
-      oscillator.start();
-      oscillator.stop(audioContextRef.current.currentTime + 0.2);
-    } catch (e) {
-      // Audio context may not be available
-    }
-  }, []);
+  const inspection = useInspection({
+    // 17s of inspection: the attempt is a DNF (WCA A4d2)
+    onOverrun: () => {
+      onSolveComplete(0, "none", "DNF");
+      setInspectionPenalty("none");
+      resetStackmat();
+    },
+  });
+  const isInspecting = inspection.isInspecting;
 
   // Handle microphone toggle
   const handleMicToggle = async () => {
@@ -130,44 +70,14 @@ export default function CompetitionStackmatTimer({
   // Start inspection
   const handleStartInspection = useCallback(() => {
     if (isDisabled || !isConnected) return;
+    setInspectionPenalty("none");
+    inspection.start();
+  }, [isDisabled, isConnected, inspection]);
 
-    setIsInspecting(true);
-    setInspectionTime(15);
-    setInspectionPenalty(null);
-    playBeep();
-
-    inspectionIntervalRef.current = setInterval(() => {
-      setInspectionTime((prev) => {
-        const newTime = prev - 0.01;
-
-        // Play alert at 8s and 3s
-        if (Math.abs(newTime - 7) < 0.02) playAlert();
-        if (Math.abs(newTime - 3) < 0.02) playAlert();
-
-        if (newTime <= -2) {
-          setInspectionPenalty("DNF");
-          playAlert();
-          return -2;
-        }
-
-        if (newTime <= 0 && prev > 0) {
-          setInspectionPenalty("+2");
-          playAlert();
-        }
-
-        return newTime;
-      });
-    }, 10);
-  }, [isDisabled, isConnected, playBeep, playAlert]);
-
-  // Stop inspection
+  // Cancel inspection without starting a solve
   const handleStopInspection = useCallback(() => {
-    setIsInspecting(false);
-    if (inspectionIntervalRef.current) {
-      clearInterval(inspectionIntervalRef.current);
-      inspectionIntervalRef.current = null;
-    }
-  }, []);
+    inspection.cancel();
+  }, [inspection]);
 
   // Track stackmat state changes
   useEffect(() => {
@@ -178,7 +88,8 @@ export default function CompetitionStackmatTimer({
     // When timer starts running
     if (currentState === "running" && !wasRunning) {
       setWasRunning(true);
-      handleStopInspection();
+      // The solve starts now: fix the inspection penalty
+      if (inspection.isInspecting) setInspectionPenalty(inspection.stop());
       onStateChange?.("running");
     }
 
@@ -199,7 +110,7 @@ export default function CompetitionStackmatTimer({
     stackmatData,
     isConnected,
     wasRunning,
-    handleStopInspection,
+    inspection,
     onStateChange,
   ]);
 
@@ -212,44 +123,23 @@ export default function CompetitionStackmatTimer({
     }
   }, [isInspecting, isConnected, showPenaltyButtons, onStateChange]);
 
-  // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      if (inspectionIntervalRef.current) {
-        clearInterval(inspectionIntervalRef.current);
-      }
-    };
-  }, []);
-
   // Handle penalty selection and submit
-  const handlePenaltySelect = (selectedPenalty: "none" | "+2" | "DNF") => {
+  const handlePenaltySelect = (selectedPenalty: Penalty) => {
     if (lastCompletedTime === null) return;
 
+    // Raw time and both penalties are kept separate; the shared result
+    // logic combines them (inspection +2 and +2 is +4, DNF from either).
     onSolveComplete(lastCompletedTime, selectedPenalty, inspectionPenalty);
 
     // Reset for next solve
     setShowPenaltyButtons(false);
     setLastCompletedTime(null);
-    setPenalty("none");
-    setInspectionPenalty(null);
-    setInspectionTime(15);
+    setInspectionPenalty("none");
     resetStackmat();
     playBeep();
   };
 
-  // Format time for display
-  const formatTime = (ms: number): string => {
-    if (ms === Infinity) return "DNF";
-    const seconds = Math.floor(ms / 1000);
-    const centiseconds = Math.floor((ms % 1000) / 10);
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    if (minutes > 0) {
-      return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}.${centiseconds.toString().padStart(2, "0")}`;
-    }
-    return `${remainingSeconds}.${centiseconds.toString().padStart(2, "0")}`;
-  };
+  const formatTime = (ms: number) => formatResult(ms);
 
   // Get timer color based on state
   const getTimerColor = () => {
@@ -258,8 +148,8 @@ export default function CompetitionStackmatTimer({
     if (stackmatData.state === "ready") return "text-(--timer-ready)";
     if (stackmatData.state === "stopped") return "text-(--success)";
     if (isInspecting) {
-      if (inspectionTime <= 3) return "text-(--error)";
-      if (inspectionTime <= 8) return "text-(--warning)";
+      if (inspection.remainingMs <= 3_000) return "text-(--error)";
+      if (inspection.remainingMs <= 8_000) return "text-(--warning)";
       return "text-(--timer-ready)";
     }
     return "text-(--text-muted)";
@@ -341,20 +231,16 @@ export default function CompetitionStackmatTimer({
           <div
             className={`text-6xl font-bold font-mono mb-2 transition-colors ${getTimerColor()}`}
           >
-            {inspectionTime <= 0
-              ? inspectionTime <= -2
-                ? "DNF"
-                : "+2"
-              : inspectionTime.toFixed(2)}
+            {inspection.text}
           </div>
           <div className="text-sm text-(--text-muted) mb-4">
             Inspection - Start timer to begin solve
           </div>
-          {inspectionPenalty && (
+          {inspection.livePenalty !== "none" && (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-(--error)/10 border border-(--error)/30">
               <AlertCircle className="w-4 h-4 text-(--error)" />
               <span className="text-sm font-medium text-(--error)">
-                {inspectionPenalty} Inspection Penalty
+                {inspection.livePenalty} Inspection Penalty
               </span>
             </div>
           )}
@@ -385,7 +271,7 @@ export default function CompetitionStackmatTimer({
           {/* Penalty buttons after solve completion */}
           {showPenaltyButtons && lastCompletedTime !== null && (
             <div className="mt-6 space-y-4">
-              {inspectionPenalty && (
+              {inspectionPenalty !== "none" && (
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-(--warning)/10 border border-(--warning)/30 mb-4">
                   <span className="text-sm font-medium text-(--warning)">
                     {inspectionPenalty} Inspection Penalty Applied
@@ -455,8 +341,8 @@ export default function CompetitionStackmatTimer({
           <button
             onClick={() => {
               resetStackmat();
-              setInspectionTime(15);
-              setInspectionPenalty(null);
+              inspection.cancel();
+              setInspectionPenalty("none");
             }}
             className="flex items-center justify-center gap-2 w-full px-4 py-2 bg-(--surface-elevated) hover:bg-(--border) text-(--text-secondary) rounded-(--radius-control) font-medium transition-colors border border-(--border)"
           >

@@ -1,5 +1,10 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import {
+  answersValidator,
+  formConfigFields,
+  reviewStatusValidator,
+} from "./feedbackValidators";
 
 export default defineSchema({
   users: defineTable({
@@ -114,8 +119,15 @@ export default defineSchema({
     event: v.string(), // Cube even
     scramble: v.string(), // Scramble used
     time: v.number(), // Raw solve time in milliseconds
-    penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")), // Penalty applied
-    finalTime: v.number(), // Final time after penalty
+    penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")), // Manual/judge penalty
+    // Penalty applied automatically for overrunning inspection (WCA A4d1/A4d2).
+    // Kept separate from `penalty`; both combine into finalTime (+2 and +2 = +4).
+    inspectionPenalty: v.optional(
+      v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+    ),
+    finalTime: v.number(), // Final time after all penalties (Infinity for DNF)
+    // Multi-Blind result (333mbf); the scramble holds one scramble per line
+    mbld: v.optional(v.object({ solved: v.number(), attempted: v.number() })),
 
     // Timer Mode
     timerMode: v.optional(
@@ -164,6 +176,10 @@ export default defineSchema({
     bestAo12: v.optional(v.number()), // Best average of 12 (rounded to centiseconds)
     bestAo100: v.optional(v.number()), // Best average of 100 (rounded to centiseconds)
     overallAverage: v.optional(v.number()), // Mean of all non-DNF solves (rounded to centiseconds)
+    // Best Multi-Blind result, ranked by points then time (WCA 9f12c)
+    bestMbld: v.optional(
+      v.object({ solved: v.number(), attempted: v.number(), timeMs: v.number() }),
+    ),
 
     // Activity Statistics
     firstSolveDate: v.optional(v.number()), // Timestamp of first solve
@@ -259,6 +275,10 @@ export default defineSchema({
     // Timing Results
     time: v.number(), // Raw solve time in milliseconds
     penalty: v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")), // Penalty
+    // Automatic inspection penalty (WCA A4d1/A4d2), combined into finalTime
+    inspectionPenalty: v.optional(
+      v.union(v.literal("none"), v.literal("+2"), v.literal("DNF")),
+    ),
     finalTime: v.number(), // Final time after penalty
 
     // Metadata
@@ -551,12 +571,53 @@ export default defineSchema({
     // Metadata
     createdAt: v.number(),
     userAgent: v.optional(v.string()),
+
+    // Form platform (additive; legacy rows keep the columns above and are
+    // read through the form's legacyFieldMap)
+    formId: v.optional(v.id("feedbackForms")),
+    formVersion: v.optional(v.number()),
+    answers: v.optional(answersValidator),
+    route: v.optional(v.string()),
+    reviewStatus: v.optional(reviewStatusValidator),
   })
     .index("by_user", ["userId"])
     .index("by_created", ["createdAt"])
     .index("by_recommend_score", ["recommendScore"])
     .index("by_survey_type", ["surveyType"])
-    .index("by_survey_version", ["surveyType", "surveyVersion"]),
+    .index("by_survey_version", ["surveyType", "surveyVersion"])
+    .index("by_form_created", ["formId", "createdAt"])
+    .index("by_user_form", ["userId", "formId", "createdAt"]),
+
+  // Feedback Forms - admin-configured forms and their display rules
+  feedbackForms: defineTable({
+    ...formConfigFields,
+    version: v.number(), // bumped when fields change
+    // Links forms seeded from pre-platform surveys to their old rows
+    legacySurveyType: v.optional(v.string()),
+    legacyFieldMap: v.optional(v.record(v.string(), v.string())),
+    responseCount: v.number(),
+    lastResponseAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.id("users")),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"])
+    .index("by_legacy_type", ["legacySurveyType"]),
+
+  // Feedback prompt history per signed-in user, so dismissals and
+  // submissions follow the user across devices
+  feedbackPromptState: defineTable({
+    userId: v.id("users"),
+    formId: v.id("feedbackForms"),
+    dismissCount: v.number(),
+    lastDismissedAt: v.optional(v.number()),
+    lastShownAt: v.optional(v.number()),
+    submittedAt: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_form", ["userId", "formId"])
+    .index("by_form", ["formId"]),
 
   // Competition Simulations - track competition simulation sessions
   competitionSimulations: defineTable({

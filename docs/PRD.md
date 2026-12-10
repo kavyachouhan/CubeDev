@@ -33,7 +33,7 @@ Sign-in is **WCA OAuth only**. Every authenticated user therefore has (or create
 | Landing | `/` | Marketing page: hero timer, feature showcase, testimonials, value props, CTA |
 | Cuber directory | `/cuber` | Browse and search platform users |
 | Public profile | `/cuber/[wcaId]` | A cuber's WCA stats, CubeDev stats, and training activity. Resolves **either** a WCA ID or a CubeDev ID |
-| WCA stats explorer | `/wca-stats` | Records and rankings browser backed by WCA data |
+| WCA Tools | `/wca-tools` | Public competition toolkit (average & target calculator, Kinch, Sum of Ranks, comparison, WCA birthday, record streak). See [WcaTools.md](WcaTools.md) |
 | Help center | `/help`, `/help/[categorySlug]/[articleSlug]` | Convex-backed FAQ/articles, admin-editable |
 | Legal & info | `/about`, `/contact`, `/credits`, `/privacy`, `/terms` | Static pages; `/contact` writes to Convex and triggers an email |
 
@@ -67,11 +67,12 @@ Orientation-level, not a full spec. Each links to its primary implementation.
 ### Timer — [components/CubeLabTimer.tsx](../components/CubeLabTimer.tsx), [components/timer/](../components/timer/)
 
 - Three input modes: keyboard (spacebar hold-to-ready), manual entry, and Stackmat hardware via audio input.
-- WCA-style inspection with 8s/12s warnings and automatic +2/DNF.
-- Penalties: +2 and DNF, applied and undone after the fact.
+- One shared timer engine for Timer, Competitions, Challenge Rooms and the Algorithm Trainer ([lib/cubing/](../lib/cubing/)); each module only configures it ([lib/cubing/timer-presets.ts](../lib/cubing/timer-presets.ts)).
+- WCA inspection (Regulations A4d1/A4d2): 15s with 8s/12s calls, +2 from 15s, DNF at 17s. Optional WCA event rules: no inspection for blindfolded events, Multi-Blind time limit.
+- Penalties: inspection and manual penalties are stored separately and combined by one function (+2 and +2 is +4), applied and undone after the fact.
 - Phase splits (cross / F2L / OLL / PLL) with per-phase timing.
 - Per-event sessions; a user may keep many sessions per event.
-- Scramble generation via cubing.js ([components/timer/ScrambleGenerator.ts](../components/timer/ScrambleGenerator.ts)), with a 3D/2D scramble preview.
+- One event registry ([lib/cubing/events.ts](../lib/cubing/events.ts)) and one scramble layer on cubing.js ([lib/cubing/scramble.ts](../lib/cubing/scramble.ts)), with a 3D/2D scramble preview. Multi-Blind generates one scramble per cube.
 - Import/export: csTimer, Twisty Timer, CubeDesk formats.
 - Personal-best detection with celebration; focus mode blurs non-timer panels while solving.
 

@@ -6,7 +6,6 @@ import { UserProvider } from "@/components/UserProvider";
 import { ThemeProviderWrapper } from "@/components/ThemeProviderWrapper";
 import { FeedbackProvider } from "@/components/feedback";
 import { ToastProvider } from "@/components/ui/Toast";
-import { DEFAULT_SURVEY_CONFIGS } from "@/components/feedback/surveyConfig";
 import { Analytics } from "@vercel/analytics/next";
 
 const inter = Inter({
@@ -121,7 +120,7 @@ export default function RootLayout({
           <UserProvider>
             <ThemeProviderWrapper>
               <ToastProvider>
-                <FeedbackProvider defaultConfig={DEFAULT_SURVEY_CONFIGS.general}>
+                <FeedbackProvider>
                   {children}
                 </FeedbackProvider>
               </ToastProvider>
