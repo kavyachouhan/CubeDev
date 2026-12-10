@@ -177,3 +177,25 @@ describe("design system", () => {
     expect(stale).toEqual([]);
   });
 });
+
+describe("feedback surfaces", () => {
+  // The feedback platform is built only from the shared controls: SelectMenu
+  // (a bottom sheet on phones) instead of the native select, NumberStepper
+  // instead of number inputs.
+  const scoped = FILES.filter(
+    ({ rel }) => rel.startsWith("components/feedback/") || rel.startsWith("components/admin/feedback/"),
+  );
+
+  it("scans the feedback components", () => {
+    expect(scoped.length).toBeGreaterThan(5);
+  });
+
+  it.each([
+    ["native Select", /<Select\b/],
+    ["number inputs", /type="number"/],
+    ["raw radio inputs", /type="radio"/],
+  ])("uses no %s", (_name, pattern) => {
+    const offenders = scoped.filter(({ source }) => pattern.test(source)).map(({ rel }) => rel);
+    expect(offenders).toEqual([]);
+  });
+});

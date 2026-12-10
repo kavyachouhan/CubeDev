@@ -49,6 +49,9 @@ export function SegmentedControl<T extends string>({
   ...aria
 }: SegmentedControlProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  // With nothing chosen yet, the first enabled option stays reachable by Tab.
+  const hasSelection = options.some((option) => option.value === value);
+  const firstEnabled = options.findIndex((option) => !option.disabled);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step =
@@ -103,7 +106,7 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={selected}
             aria-label={option["aria-label"]}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={selected || (!hasSelection && index === firstEnabled) ? 0 : -1}
             disabled={option.disabled}
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => onKeyDown(e, index)}

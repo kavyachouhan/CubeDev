@@ -1,5 +1,10 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import {
+  answersValidator,
+  formConfigFields,
+  reviewStatusValidator,
+} from "./feedbackValidators";
 
 export default defineSchema({
   users: defineTable({
@@ -566,12 +571,53 @@ export default defineSchema({
     // Metadata
     createdAt: v.number(),
     userAgent: v.optional(v.string()),
+
+    // Form platform (additive; legacy rows keep the columns above and are
+    // read through the form's legacyFieldMap)
+    formId: v.optional(v.id("feedbackForms")),
+    formVersion: v.optional(v.number()),
+    answers: v.optional(answersValidator),
+    route: v.optional(v.string()),
+    reviewStatus: v.optional(reviewStatusValidator),
   })
     .index("by_user", ["userId"])
     .index("by_created", ["createdAt"])
     .index("by_recommend_score", ["recommendScore"])
     .index("by_survey_type", ["surveyType"])
-    .index("by_survey_version", ["surveyType", "surveyVersion"]),
+    .index("by_survey_version", ["surveyType", "surveyVersion"])
+    .index("by_form_created", ["formId", "createdAt"])
+    .index("by_user_form", ["userId", "formId", "createdAt"]),
+
+  // Feedback Forms - admin-configured forms and their display rules
+  feedbackForms: defineTable({
+    ...formConfigFields,
+    version: v.number(), // bumped when fields change
+    // Links forms seeded from pre-platform surveys to their old rows
+    legacySurveyType: v.optional(v.string()),
+    legacyFieldMap: v.optional(v.record(v.string(), v.string())),
+    responseCount: v.number(),
+    lastResponseAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.id("users")),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"])
+    .index("by_legacy_type", ["legacySurveyType"]),
+
+  // Feedback prompt history per signed-in user, so dismissals and
+  // submissions follow the user across devices
+  feedbackPromptState: defineTable({
+    userId: v.id("users"),
+    formId: v.id("feedbackForms"),
+    dismissCount: v.number(),
+    lastDismissedAt: v.optional(v.number()),
+    lastShownAt: v.optional(v.number()),
+    submittedAt: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_form", ["userId", "formId"])
+    .index("by_form", ["formId"]),
 
   // Competition Simulations - track competition simulation sessions
   competitionSimulations: defineTable({

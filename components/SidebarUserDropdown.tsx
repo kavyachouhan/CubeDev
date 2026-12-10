@@ -10,6 +10,7 @@ import {
   Home,
   LogOut,
   Mail,
+  MessageSquare,
   Settings,
   User,
   Users,
@@ -18,6 +19,7 @@ import { cx } from "@/lib/cx";
 import { getAvatarUrl } from "@/lib/avatar";
 import type { AvatarValue } from "@/lib/avatar";
 import { Menu } from "@/components/ui/Menu";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import type { MenuItem } from "@/components/ui/Menu";
 
 interface SidebarUserDropdownProps {
@@ -37,6 +39,8 @@ export default function SidebarUserDropdown({
 }: SidebarUserDropdownProps) {
   const router = useRouter();
   const avatarUrl = getAvatarUrl(user.avatar);
+  const { entryFor, openFeedback } = useFeedback();
+  const feedbackEntry = entryFor("userMenu");
 
   const items: MenuItem[] = [
     { label: "Home", icon: <Home />, onSelect: () => router.push("/") },
@@ -55,6 +59,15 @@ export default function SidebarUserDropdown({
     { label: "Settings", icon: <Settings />, onSelect: () => router.push("/me") },
     { label: "Help center", icon: <HelpCircle />, onSelect: () => router.push("/help") },
     { label: "Contact", icon: <Mail />, onSelect: () => router.push("/contact") },
+    ...(feedbackEntry
+      ? [
+          {
+            label: feedbackEntry.label,
+            icon: <MessageSquare />,
+            onSelect: () => openFeedback(feedbackEntry.form.slug),
+          },
+        ]
+      : []),
     { type: "separator" },
     { label: "Sign out", icon: <LogOut />, tone: "danger", onSelect: onSignOut },
   ];

@@ -2,255 +2,298 @@
 
 import {
   createContext,
-  useContext,
-  useState,
-  useEffect,
   useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
   type ReactNode,
 } from "react";
-import { useQuery } from "convex/react";
+import { usePathname } from "next/navigation";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useUser } from "@/components/UserProvider";
-import FeedbackSurveyModal, { type SurveyConfig } from "./FeedbackSurveyModal";
-import FeedbackBanner from "./FeedbackBanner";
 import type { Id } from "@/convex/_generated/dataModel";
+import { useUser } from "@/components/UserProvider";
+import { hasOpenLayer } from "@/components/ui/overlay";
+import { isUserBusy, markInteraction, subscribeActivity, hasActiveActivity } from "@/lib/activity";
+import { selectPassiveForm, selectPromptForm } from "@/lib/feedback/eligibility";
+import { isRouteTargeted } from "@/lib/feedback/routes";
+import {
+  applyLegacyState,
+  readLocalState,
+  readSessionState,
+  writeLocalState,
+  writeSessionState,
+  type LocalFeedbackState,
+  type SessionFeedbackState,
+} from "@/lib/feedback/storage";
+import {
+  PLACEMENTS,
+  resolveEntryLabel,
+  type FeedbackPlacement,
+  type PromptState,
+  type PublicFeedbackForm,
+} from "@/lib/feedback/types";
+import { FeedbackFormModal } from "./FeedbackFormModal";
+import { FeedbackPromptCard } from "./FeedbackPromptCard";
 
-const FEEDBACK_STORAGE_KEY = "cubedev-feedback-prompt";
-const FEEDBACK_COOLDOWN_DAYS = 30;
-const FEEDBACK_DELAY_MS = 180000; // 3 minutes
+/*
+ * Orchestrates configured feedback forms:
+ *  - automatic prompts (one form at a time, only when the user is idle,
+ *    never on excluded routes, respecting per-form and global frequency
+ *    limits), and
+ *  - passive "Send feedback" entry points via `useFeedback()`.
+ * All policy lives in lib/feedback/eligibility.ts; this file only gathers
+ * context and persists outcomes.
+ */
 
-interface FeedbackDismissalData {
-  dismissedAt: number;
-  submittedAt?: number;
-  surveyType?: string;
-  surveyVersion?: string; // Track which version user submitted/dismissed
+/** Engaged time is counted in steps of this size while the tab is visible. */
+const ENGAGE_TICK_MS = 5_000;
+/** How often to re-check whether a prompt may be shown. */
+const EVALUATE_MS = 15_000;
+/** Let a newly loaded page settle before considering a prompt. */
+const ROUTE_SETTLE_MS = 3_000;
+
+export interface FeedbackEntry {
+  form: PublicFeedbackForm;
+  /** Link text configured by the admin. */
+  label: string;
 }
 
-interface FeedbackContextType {
-  openFeedbackModal: (config?: SurveyConfig) => void;
-  closeFeedbackModal: () => void;
+interface FeedbackContextValue {
+  /** Open a form by slug, or the first on-request form for this route. */
+  openFeedback: (slug?: string) => void;
+  /** The form (and link text) to offer at a placement on this route, if any. */
+  entryFor: (placement: FeedbackPlacement) => FeedbackEntry | null;
 }
 
-const FeedbackContext = createContext<FeedbackContextType | undefined>(
-  undefined,
-);
+const FeedbackContext = createContext<FeedbackContextValue>({
+  openFeedback: () => {},
+  entryFor: () => null,
+});
 
 export function useFeedback() {
-  const context = useContext(FeedbackContext);
-  if (context === undefined) {
-    throw new Error("useFeedback must be used within a FeedbackProvider");
-  }
-  return context;
+  return useContext(FeedbackContext);
 }
 
-interface FeedbackProviderProps {
-  children: ReactNode;
-  /** Default survey configuration for the automatic banner prompt */
-  defaultConfig?: SurveyConfig;
-  /** Delay in milliseconds before showing the feedback banner (default: 3 minutes) */
-  bannerDelayMs?: number;
-  /** Disable the automatic banner prompt */
-  disableAutoBanner?: boolean;
-}
-
-export function FeedbackProvider({
-  children,
-  defaultConfig,
-  bannerDelayMs = FEEDBACK_DELAY_MS,
-  disableAutoBanner = false,
-}: FeedbackProviderProps) {
+export function FeedbackProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? "/";
   const { user } = useUser();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [showBanner, setShowBanner] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [activeConfig, setActiveConfig] = useState<SurveyConfig | undefined>(
-    defaultConfig,
+  const isSignedIn = !!user;
+
+  const forms = useQuery(api.feedbackForms.getActiveForms);
+  const serverState = useQuery(api.feedbackForms.getMyPromptState, isSignedIn ? {} : "skip");
+  const recordPromptEvent = useMutation(api.feedbackForms.recordPromptEvent);
+
+  const [local, setLocal] = useState<LocalFeedbackState | null>(null);
+  const sessionRef = useRef<SessionFeedbackState | null>(null);
+  const [promptFormId, setPromptFormId] = useState<string | null>(null);
+  const [modalFormId, setModalFormId] = useState<string | null>(null);
+
+  const formList = useMemo(() => forms ?? [], [forms]);
+
+  // Load browser state after mount (storage is unavailable during SSR).
+  useEffect(() => {
+    setLocal(readLocalState());
+    sessionRef.current = readSessionState();
+  }, []);
+
+  const updateLocal = useCallback((fn: (s: LocalFeedbackState) => LocalFeedbackState) => {
+    setLocal((prev) => {
+      const next = fn(prev ?? { forms: {} });
+      writeLocalState(next);
+      return next;
+    });
+  }, []);
+
+  const updateSession = useCallback((fn: (s: SessionFeedbackState) => SessionFeedbackState) => {
+    const next = fn(sessionRef.current ?? { engagedSeconds: 0, pageViews: 0, promptCount: 0 });
+    sessionRef.current = next;
+    writeSessionState(next);
+  }, []);
+
+  // Honour dismissals stored by the pre-platform banner.
+  useEffect(() => {
+    if (!local?.legacyBySlug || formList.length === 0) return;
+    const next = applyLegacyState(local, formList);
+    if (next !== local) {
+      writeLocalState(next);
+      setLocal(next);
+    }
+  }, [local, formList]);
+
+  // Signed-in history lives on the server (follows the user across devices);
+  // browser state covers signed-out use and the moments before sync.
+  const stateByForm = useMemo<Record<string, PromptState>>(
+    () => ({ ...(local?.forms ?? {}), ...(isSignedIn ? (serverState ?? {}) : {}) }),
+    [local, serverState, isSignedIn],
   );
 
-  // Check if user has recently submitted feedback
-  const hasRecentFeedback = useQuery(
-    api.feedbackResponses.hasRecentFeedback,
-    user?.convexId
-      ? {
-          userId: user.convexId as Id<"users">,
-          surveyType: defaultConfig?.surveyType,
-        }
-      : "skip",
+  // Page views per session.
+  useEffect(() => {
+    updateSession((s) => ({ ...s, pageViews: s.pageViews + 1 }));
+  }, [pathname, updateSession]);
+
+  // Engaged time: only while the tab is visible.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      updateSession((s) => ({ ...s, engagedSeconds: s.engagedSeconds + ENGAGE_TICK_MS / 1000 }));
+    }, ENGAGE_TICK_MS);
+    return () => window.clearInterval(id);
+  }, [updateSession]);
+
+  // Recent keyboard/pointer use means "busy": never pop up mid-action.
+  useEffect(() => {
+    const onInteract = () => markInteraction();
+    window.addEventListener("keydown", onInteract, true);
+    window.addEventListener("pointerdown", onInteract, true);
+    return () => {
+      window.removeEventListener("keydown", onInteract, true);
+      window.removeEventListener("pointerdown", onInteract, true);
+    };
+  }, []);
+
+  const promptForm = formList.find((f) => f._id === promptFormId) ?? null;
+  const modalForm = formList.find((f) => f._id === modalFormId) ?? null;
+
+  const evaluate = useCallback(() => {
+    if (!local || forms === undefined || promptFormId || modalFormId) return;
+    if (isSignedIn && serverState === undefined) return; // wait for history
+    if (isUserBusy({ activeElement: document.activeElement, overlayOpen: hasOpenLayer() })) return;
+    const session = sessionRef.current;
+    if (!session) return;
+    const now = Date.now();
+    const form = selectPromptForm(formList, {
+      pathname: window.location.pathname,
+      isSignedIn,
+      now,
+      stateByForm,
+      lastPromptAt: local.lastPromptAt,
+      sessionPromptCount: session.promptCount,
+      engagedSeconds: session.engagedSeconds,
+      pageViews: session.pageViews,
+    });
+    if (!form) return;
+
+    setPromptFormId(form._id);
+    updateSession((s) => ({ ...s, promptCount: s.promptCount + 1 }));
+    updateLocal((s) => ({
+      ...s,
+      lastPromptAt: now,
+      forms: { ...s.forms, [form._id]: { ...(s.forms[form._id] ?? { dismissCount: 0 }), lastShownAt: now } },
+    }));
+    if (isSignedIn) {
+      void recordPromptEvent({ formId: form._id as Id<"feedbackForms">, event: "shown" }).catch(() => {});
+    }
+  }, [local, forms, formList, promptFormId, modalFormId, isSignedIn, serverState, stateByForm, updateLocal, updateSession, recordPromptEvent]);
+
+  // Re-check periodically and shortly after each navigation.
+  const evaluateRef = useRef(evaluate);
+  useEffect(() => {
+    evaluateRef.current = evaluate;
+  }, [evaluate]);
+  useEffect(() => {
+    const id = window.setInterval(() => evaluateRef.current(), EVALUATE_MS);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    const id = window.setTimeout(() => evaluateRef.current(), ROUTE_SETTLE_MS);
+    return () => window.clearTimeout(id);
+  }, [pathname]);
+
+  // Withdraw (without counting a dismissal) when the route stops matching
+  // or a focused activity such as a solve starts.
+  useEffect(() => {
+    if (promptForm && !isRouteTargeted(promptForm.targeting, pathname)) setPromptFormId(null);
+  }, [pathname, promptForm]);
+  useEffect(
+    () =>
+      subscribeActivity(() => {
+        if (hasActiveActivity()) setPromptFormId(null);
+      }),
+    [],
   );
+  // A form deactivated by an admin disappears from the live query.
+  useEffect(() => {
+    if (promptFormId && forms && !promptForm) setPromptFormId(null);
+  }, [promptFormId, forms, promptForm]);
 
-  // Check if user needs to see the survey for a new version
-  // This is useful when adding new features to an existing survey
-  const needsNewVersion = useQuery(
-    api.feedbackResponses.needsSurveyForVersion,
-    user?.convexId && defaultConfig?.surveyVersion
-      ? {
-          userId: user.convexId as Id<"users">,
-          surveyType: defaultConfig?.surveyType || "general",
-          currentVersion: defaultConfig.surveyVersion,
-        }
-      : "skip",
-  );
+  const dismissPrompt = useCallback(() => {
+    if (!promptFormId) return;
+    const now = Date.now();
+    updateLocal((s) => {
+      const prev = s.forms[promptFormId] ?? { dismissCount: 0 };
+      return {
+        ...s,
+        forms: { ...s.forms, [promptFormId]: { ...prev, dismissCount: prev.dismissCount + 1, lastDismissedAt: now } },
+      };
+    });
+    if (isSignedIn) {
+      void recordPromptEvent({ formId: promptFormId as Id<"feedbackForms">, event: "dismissed" }).catch(() => {});
+    }
+    setPromptFormId(null);
+  }, [promptFormId, isSignedIn, updateLocal, recordPromptEvent]);
 
-  // Determine if we should show the feedback prompt
-  const shouldShowPrompt = useCallback(() => {
-    if (typeof window === "undefined") return false;
+  const acceptPrompt = useCallback(() => {
+    setModalFormId(promptFormId);
+    setPromptFormId(null);
+  }, [promptFormId]);
 
-    try {
-      const surveyType = defaultConfig?.surveyType || "general";
-      const surveyVersion = defaultConfig?.surveyVersion || "1.0";
-      const storageKey = `${FEEDBACK_STORAGE_KEY}-${surveyType}`;
-      const stored = localStorage.getItem(storageKey);
-      if (!stored) return true;
-
-      const data: FeedbackDismissalData = JSON.parse(stored);
-      const cooldownMs = FEEDBACK_COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+  const handleSubmitted = useCallback(
+    (formId: string) => {
       const now = Date.now();
-
-      // If a new version is available, show the prompt regardless of cooldown
-      // This allows us to re-survey users when new features are added
-      if (data.surveyVersion && data.surveyVersion !== surveyVersion) {
-        // Compare versions to see if current is newer
-        const parseVersion = (v: string) => v.split(".").map(Number);
-        const current = parseVersion(surveyVersion);
-        const last = parseVersion(data.surveyVersion);
-        if (
-          current[0] > last[0] ||
-          (current[0] === last[0] && (current[1] || 0) > (last[1] || 0))
-        ) {
-          return true;
-        }
-      }
-
-      // If submitted, use a longer cooldown
-      if (data.submittedAt) {
-        return now - data.submittedAt > cooldownMs;
-      }
-
-      // If just dismissed, use a shorter cooldown (7 days)
-      if (data.dismissedAt) {
-        const dismissCooldownMs = 7 * 24 * 60 * 60 * 1000;
-        return now - data.dismissedAt > dismissCooldownMs;
-      }
-
-      return true;
-    } catch {
-      return true;
-    }
-  }, [defaultConfig?.surveyType, defaultConfig?.surveyVersion]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted || disableAutoBanner) return;
-
-    // Show banner if user needs to see new version OR hasn't submitted recently
-    const shouldShow =
-      needsNewVersion === true || (!hasRecentFeedback && shouldShowPrompt());
-
-    if (!shouldShow || isModalOpen) {
-      setShowBanner(false);
-      return;
-    }
-
-    // Show the banner
-    setShowBanner(true);
-  }, [
-    mounted,
-    hasRecentFeedback,
-    shouldShowPrompt,
-    isModalOpen,
-    disableAutoBanner,
-  ]);
-
-  const openFeedbackModal = useCallback(
-    (config?: SurveyConfig) => {
-      setShowBanner(false);
-      setActiveConfig(config || defaultConfig);
-      setIsModalOpen(true);
+      updateLocal((s) => ({
+        ...s,
+        forms: { ...s.forms, [formId]: { ...(s.forms[formId] ?? { dismissCount: 0 }), submittedAt: now } },
+      }));
     },
-    [defaultConfig],
+    [updateLocal],
   );
 
-  const closeFeedbackModal = useCallback(() => {
-    setIsModalOpen(false);
-  }, []);
+  const entries = useMemo(() => {
+    const ctx = { pathname, isSignedIn, now: Date.now(), stateByForm };
+    const toEntry = (form: PublicFeedbackForm | null): FeedbackEntry | null =>
+      form ? { form, label: resolveEntryLabel(form.display) } : null;
+    return {
+      any: selectPassiveForm(formList, ctx),
+      ...(Object.fromEntries(
+        PLACEMENTS.map((p) => [p, toEntry(selectPassiveForm(formList, ctx, p))]),
+      ) as Record<FeedbackPlacement, FeedbackEntry | null>),
+    };
+  }, [formList, pathname, isSignedIn, stateByForm]);
 
-  const handleBannerDismiss = useCallback(() => {
-    setShowBanner(false);
+  const entryFor = useCallback((placement: FeedbackPlacement) => entries[placement], [entries]);
 
-    // Store dismissal in localStorage with version info
-    try {
-      const surveyType = defaultConfig?.surveyType || "general";
-      const surveyVersion = defaultConfig?.surveyVersion || "1.0";
-      const storageKey = `${FEEDBACK_STORAGE_KEY}-${surveyType}`;
-      const data: FeedbackDismissalData = {
-        dismissedAt: Date.now(),
-        surveyType,
-        surveyVersion,
-      };
-      localStorage.setItem(storageKey, JSON.stringify(data));
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, [defaultConfig?.surveyType, defaultConfig?.surveyVersion]);
+  const openFeedback = useCallback(
+    (slug?: string) => {
+      const target = slug ? formList.find((f) => f.slug === slug) : entries.any;
+      if (!target) return;
+      setPromptFormId(null);
+      setModalFormId(target._id);
+    },
+    [formList, entries],
+  );
 
-  const handleSubmitSuccess = useCallback(() => {
-    // Store submission in localStorage with version info
-    try {
-      const surveyType =
-        activeConfig?.surveyType || defaultConfig?.surveyType || "general";
-      const surveyVersion =
-        activeConfig?.surveyVersion || defaultConfig?.surveyVersion || "1.0";
-      const storageKey = `${FEEDBACK_STORAGE_KEY}-${surveyType}`;
-      const data: FeedbackDismissalData = {
-        dismissedAt: Date.now(),
-        submittedAt: Date.now(),
-        surveyType,
-        surveyVersion,
-      };
-      localStorage.setItem(storageKey, JSON.stringify(data));
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, [
-    activeConfig?.surveyType,
-    activeConfig?.surveyVersion,
-    defaultConfig?.surveyType,
-    defaultConfig?.surveyVersion,
-  ]);
-
-  const handleOpenSurveyFromBanner = useCallback(() => {
-    setShowBanner(false);
-    setActiveConfig(defaultConfig);
-    setIsModalOpen(true);
-  }, [defaultConfig]);
-
-  const contextValue: FeedbackContextType = {
-    openFeedbackModal,
-    closeFeedbackModal,
-  };
+  const value = useMemo(() => ({ openFeedback, entryFor }), [openFeedback, entryFor]);
 
   return (
-    <FeedbackContext.Provider value={contextValue}>
+    <FeedbackContext.Provider value={value}>
       {children}
-
-      {/* Feedback Banner */}
-      {showBanner && mounted && !disableAutoBanner && (
-        <FeedbackBanner
-          onOpenSurvey={handleOpenSurveyFromBanner}
-          onDismiss={handleBannerDismiss}
-          delayMs={bannerDelayMs}
+      {promptForm && (
+        <FeedbackPromptCard
+          title={promptForm.title}
+          description={promptForm.description}
+          onAccept={acceptPrompt}
+          onDismiss={dismissPrompt}
         />
       )}
-
-      {/* Feedback Modal */}
-      <FeedbackSurveyModal
-        isOpen={isModalOpen}
-        onClose={closeFeedbackModal}
-        onSubmitSuccess={handleSubmitSuccess}
-        config={activeConfig}
+      <FeedbackFormModal
+        form={modalForm}
+        open={!!modalForm}
+        onClose={() => setModalFormId(null)}
+        onSubmitted={handleSubmitted}
       />
     </FeedbackContext.Provider>
   );

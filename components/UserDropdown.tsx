@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Box, ChevronDown, LogOut, Settings, User } from "lucide-react";
+import { Box, ChevronDown, LogOut, MessageSquare, Settings, User } from "lucide-react";
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { getAvatarUrl } from "@/lib/avatar";
 import type { AvatarValue } from "@/lib/avatar";
 import { Menu } from "@/components/ui/Menu";
@@ -21,6 +22,8 @@ interface UserDropdownProps {
 export default function UserDropdown({ user, onSignOut }: UserDropdownProps) {
   const router = useRouter();
   const avatarUrl = getAvatarUrl(user.avatar);
+  const { entryFor, openFeedback } = useFeedback();
+  const feedbackEntry = entryFor("userMenu");
 
   const items: MenuItem[] = [
     { type: "label", label: user.wcaId ? `${user.name} · ${user.wcaId}` : user.name },
@@ -35,6 +38,15 @@ export default function UserDropdown({ user, onSignOut }: UserDropdownProps) {
         ]
       : []),
     { label: "Settings", icon: <Settings />, onSelect: () => router.push("/me") },
+    ...(feedbackEntry
+      ? [
+          {
+            label: feedbackEntry.label,
+            icon: <MessageSquare />,
+            onSelect: () => openFeedback(feedbackEntry.form.slug),
+          },
+        ]
+      : []),
     { type: "separator" },
     { label: "Sign out", icon: <LogOut />, tone: "danger", onSelect: onSignOut },
   ];

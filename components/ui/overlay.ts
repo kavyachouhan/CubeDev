@@ -58,6 +58,11 @@ function isTop(id: number) {
   return stack[stack.length - 1] === id;
 }
 
+/** True while any dialog, sheet, drawer or menu is open. */
+export function hasOpenLayer() {
+  return stack.length > 0;
+}
+
 /* Ref-counted scroll lock that restores the previous inline styles. */
 let lockCount = 0;
 let savedOverflow = "";

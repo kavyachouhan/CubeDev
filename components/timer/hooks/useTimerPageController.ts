@@ -8,6 +8,7 @@ import { useUser } from "@/components/UserProvider";
 import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
 import type { TimerRecord } from "@/lib/stats-utils";
 import { normalizeEventId } from "@/lib/cubing/events";
+import { setActivity } from "@/lib/activity";
 import {
   solveFinalTime,
   type MbldResult,
@@ -328,7 +329,11 @@ export function useTimerPageController(
 
   const handleTimerActiveChange = useCallback((isActive: boolean) => {
     setIsTimerActive(isActive);
+    // App-wide signal so prompts (feedback) never interrupt a solve.
+    setActivity("timer", isActive);
   }, []);
+
+  useEffect(() => () => setActivity("timer", false), []);
 
   const registerShortcutHandler = useCallback(
     (shortcut: RegisteredShortcut, handler: (() => void) | null) => {

@@ -11,7 +11,21 @@ export const SURVEY_VERSIONS = {
 
 export const DEFAULT_SURVEY_TYPE = "general";
 
-// Submit feedback response
+/**
+ * Survey types still written through the legacy endpoint. New feedback goes
+ * through feedbackSubmissions.submit; this list stops the public endpoint
+ * from being used to create arbitrary survey types.
+ */
+export const LEGACY_SURVEY_TYPES = ["general", "coach", "cubie", "coach-volunteer"];
+const LEGACY_TEXT_MAX = 2000;
+const LEGACY_JSON_MAX = 10_000;
+
+/**
+ * Submit feedback response.
+ * @deprecated Use api.feedbackSubmissions.submit with a configured form. Kept
+ * for the coach volunteer application and clients cached before the form
+ * platform shipped.
+ */
 export const submitFeedback = mutation({
   args: {
     userId: v.optional(v.id("users")),
@@ -58,6 +72,27 @@ export const submitFeedback = mutation({
 
     // Get current version for the survey type
     const surveyType = args.surveyType || DEFAULT_SURVEY_TYPE;
+    if (!LEGACY_SURVEY_TYPES.includes(surveyType)) {
+      throw new Error("Unknown survey type");
+    }
+    for (const text of [args.mostUsefulFeature, args.featureRequests, args.additionalComments]) {
+      if (text && text.length > LEGACY_TEXT_MAX) {
+        throw new Error(`Responses must be at most ${LEGACY_TEXT_MAX} characters`);
+      }
+    }
+    for (const blob of [args.featureRatings, args.customResponses]) {
+      if (blob !== undefined && JSON.stringify(blob).length > LEGACY_JSON_MAX) {
+        throw new Error("Response is too large");
+      }
+    }
+
+    // Link to the migrated form (if the migration has run) so the response
+    // appears in form analytics alongside new submissions.
+    const form = await ctx.db
+      .query("feedbackForms")
+      .withIndex("by_legacy_type", (q) => q.eq("legacySurveyType", surveyType))
+      .first();
+    const now = Date.now();
     const currentVersion =
       SURVEY_VERSIONS[surveyType as keyof typeof SURVEY_VERSIONS] || "1.0";
 
@@ -73,9 +108,17 @@ export const submitFeedback = mutation({
       recommendScore: args.recommendScore,
       additionalComments: args.additionalComments?.trim(),
       customResponses: args.customResponses,
-      createdAt: Date.now(),
-      userAgent: args.userAgent,
+      createdAt: now,
+      userAgent: args.userAgent?.slice(0, 300),
+      formId: form?._id,
+      reviewStatus: "new",
     });
+    if (form) {
+      await ctx.db.patch(form._id, {
+        responseCount: form.responseCount + 1,
+        lastResponseAt: now,
+      });
+    }
 
     return { feedbackId };
   },
@@ -591,6 +634,7 @@ export const getDetailedFeedbackStats = query({
 export const getSurveyTypes = query({
   args: {},
   handler: async (ctx) => {
+    await requireAdmin(ctx);
     const responses = await ctx.db.query("feedbackResponses").collect();
     const types = new Set<string>();
     responses.forEach((r) => {
