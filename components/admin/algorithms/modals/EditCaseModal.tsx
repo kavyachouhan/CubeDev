@@ -1,243 +1,236 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { X } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
-import { Modal } from "@/components/ui/Modal";
-
-interface CaseFormData {
-  caseName: string;
-  slug: string;
-  setupMoves: string;
-  recognition: string;
-  difficulty: number;
-  frequency: number;
-  order: number;
-}
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+import {
+  Alert,
+  Button,
+  Field,
+  Input,
+  Modal,
+  NumberStepper,
+  SelectMenu,
+  Textarea,
+} from "@/components/ui";
+import { normalizeNotation } from "@/lib/algorithms/import-set";
+import { useAdminAction } from "../useAdminAction";
 
 interface EditCaseModalProps {
-  caseItem?: {
-    _id: Id<"algorithmCases">;
-    caseName: string;
-    slug?: string;
-    setupMoves: string;
-    recognition?: string[];
-    difficulty: number;
-    frequency: number;
-    order?: number;
-  };
   setId: Id<"algorithmSets">;
+  /** Omit to add a new case. */
+  caseItem?: Doc<"algorithmCases">;
+  /** Slugs of the set's other cases; links need them to be different. */
+  slugsInUse: string[];
   onClose: () => void;
-  isNew?: boolean;
-  caseCount?: number;
 }
 
-export function EditCaseModal({
-  caseItem,
-  setId,
-  onClose,
-  isNew = false,
-  caseCount = 0,
-}: EditCaseModalProps) {
-  const generateSlug = (name: string) => {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-  };
+type Starter = "default" | "yes" | "no";
 
-  const [formData, setFormData] = useState<CaseFormData>({
-    caseName: caseItem?.caseName || "",
-    slug: caseItem?.slug || "",
-    setupMoves: caseItem?.setupMoves || "",
-    recognition: caseItem?.recognition?.join(", ") || "",
-    difficulty: caseItem?.difficulty ?? 5,
-    frequency: caseItem?.frequency ?? 3,
-    order: caseItem?.order ?? caseCount,
-  });
+const slugify = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** Mount to open. */
+export function EditCaseModal({ setId, caseItem, slugsInUse, onClose }: EditCaseModalProps) {
   const formId = useId();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const run = useAdminAction();
+  const createCase = useMutation(api.adminAlgorithms.createCase);
+  const updateCase = useMutation(api.adminAlgorithms.updateCase);
+  const [caseName, setCaseName] = useState(caseItem?.caseName ?? "");
+  // Undefined until typed, so a new case's slug follows its name.
+  const [typedSlug, setTypedSlug] = useState(caseItem?.slug);
+  const [notation, setNotation] = useState("");
+  const [tips, setTips] = useState(caseItem?.recognition.join("\n") ?? "");
+  const [difficulty, setDifficulty] = useState(caseItem?.difficulty ?? 5);
+  const [frequency, setFrequency] = useState(caseItem?.frequency ?? 3);
+  const [order, setOrder] = useState(caseItem?.order ?? 1);
+  const [group, setGroup] = useState(caseItem?.group ?? "");
+  const [starter, setStarter] = useState<Starter>(
+    caseItem?.isStarter === undefined ? "default" : caseItem.isStarter ? "yes" : "no",
+  );
+  const [saving, setSaving] = useState(false);
 
-  const createCase = useMutation(api.admin.createAlgorithmCase);
-  const updateCase = useMutation(api.admin.updateAlgorithmCase);
+  const slug = typedSlug ?? slugify(caseName);
+  const slugTaken = slugsInUse.includes(slug);
+  const moves = normalizeNotation(notation);
+  const isComplete =
+    caseName.trim() !== "" && slug !== "" && !slugTaken && (caseItem || notation.trim() !== "");
 
-  const handleNameChange = (name: string) => {
-    setFormData({
-      ...formData,
-      caseName: name,
-      slug: formData.slug || generateSlug(name),
-    });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    // Parse recognition as array
-    const recognitionArray = formData.recognition
-      .split(",")
-      .map((r) => r.trim())
-      .filter((r) => r.length > 0);
-
-    try {
-      if (isNew) {
-        await createCase({
-          setId,
-          caseName: formData.caseName,
-          slug: formData.slug || generateSlug(formData.caseName),
-          setupMoves: formData.setupMoves,
-          recognition: recognitionArray,
-          difficulty: formData.difficulty,
-          frequency: formData.frequency,
-          order: formData.order,
-        });
-      } else if (caseItem) {
-        await updateCase({
-          caseId: caseItem._id,
-          caseName: formData.caseName,
-          slug: formData.slug,
-          setupMoves: formData.setupMoves,
-          recognition: recognitionArray,
-          difficulty: formData.difficulty,
-          frequency: formData.frequency,
-          order: formData.order,
-        });
-      }
-      onClose();
-    } catch (error) {
-      console.error("Failed to save case:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!isComplete || saving) return;
+    setSaving(true);
+    const fields = {
+      caseName: caseName.trim(),
+      slug,
+      recognition: tips
+        .split("\n")
+        .map((tip) => tip.trim())
+        .filter(Boolean),
+      difficulty,
+      frequency,
+    };
+    const groupOverride = group.trim() || null;
+    const starterOverride = starter === "default" ? null : starter === "yes";
+    const saved = await run("save_case", caseItem ? "Case saved" : "Case added", () =>
+      caseItem
+        ? updateCase({
+            caseId: caseItem._id,
+            ...fields,
+            order,
+            group: groupOverride,
+            isStarter: starterOverride,
+          })
+        : createCase({
+            setId,
+            ...fields,
+            notation,
+            moveCount: moves?.split(" ").length,
+            group: groupOverride ?? undefined,
+            isStarter: starterOverride ?? undefined,
+          }),
+    );
+    if (saved) onClose();
+    else setSaving(false);
   };
 
   return (
     <Modal open onClose={onClose} size="lg" mobile="fullscreen">
-      <Modal.Header title={isNew ? "New Case" : "Edit Case"} />
+      <Modal.Header
+        title={caseItem ? "Edit case" : "Add case"}
+        description={caseItem ? undefined : "It's added to the end of the set."}
+      />
       <Modal.Body>
-        <form id={formId} onSubmit={handleSubmit} className="space-y-4">
-          {/* Case Name */}
-          <div>
-            <label className="type-label block mb-1.5">Case Name *</label>
-            <Input
-              value={formData.caseName}
-              onChange={(e) => handleNameChange(e.target.value)}
-              required
-              placeholder="e.g., OLL 1, T Perm, etc."
-            />
-          </div>
-
-          {/* Slug */}
-          <div>
-            <label className="type-label block mb-1.5">Slug</label>
-            <Input
-              value={formData.slug}
-              onChange={(e) =>
-                setFormData({ ...formData, slug: e.target.value })
-              }
-              placeholder="auto-generated-from-name"
-            />
-          </div>
-
-          {/* Setup Moves */}
-          <div>
-            <label className="type-label block mb-1.5">Setup Moves *</label>
-            <Input
-              value={formData.setupMoves}
-              onChange={(e) =>
-                setFormData({ ...formData, setupMoves: e.target.value })
-              }
-              required
-              placeholder="R U R' U R U2 R'"
-            />
-          </div>
-
-          {/* Recognition */}
-          <div>
-            <label className="type-label block mb-1.5">Recognition Tips</label>
-            <Input
-              value={formData.recognition}
-              onChange={(e) =>
-                setFormData({ ...formData, recognition: e.target.value })
-              }
-              placeholder="Comma-separated tips"
-            />
-            <p className="text-xs text-(--text-muted) font-inter mt-1">
-              Comma-separated recognition cues
-            </p>
-          </div>
-
-          {/* Difficulty, Frequency & Order Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="type-label block mb-1.5">
-                Difficulty (1-10)
-              </label>
+        <form id={formId} onSubmit={submit} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Name" required>
               <Input
-                type="number"
+                value={caseName}
+                onChange={(event) => setCaseName(event.target.value)}
+                placeholder="e.g. T Perm"
+                data-autofocus
+              />
+            </Field>
+            <Field
+              label="Slug"
+              error={slugTaken ? "Another case in this set uses this slug" : undefined}
+              hint="Used in the page address."
+            >
+              <Input value={slug} onChange={(event) => setTypedSlug(event.target.value)} />
+            </Field>
+          </div>
+
+          {!caseItem && (
+            <>
+              <Field label="Recommended algorithm" required hint="You can add alternatives later.">
+                <Textarea
+                  value={notation}
+                  onChange={(event) => setNotation(event.target.value)}
+                  placeholder="R U R' U' R' F R2 U' R' U' R U R' F'"
+                  rows={2}
+                  maxLength={500}
+                  className="type-time text-sm! resize-none"
+                />
+              </Field>
+              {notation.trim() && !moves && (
+                <Alert tone="warning">
+                  This isn&apos;t standard notation, so the cube preview won&apos;t work.
+                </Alert>
+              )}
+            </>
+          )}
+
+          <Field label="Recognition tips" hint="One per line.">
+            <Textarea
+              value={tips}
+              onChange={(event) => setTips(event.target.value)}
+              placeholder={"Headlights on the left\nBar on the front"}
+              rows={3}
+            />
+          </Field>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Group" hint="Heading on the set page. Leave empty for the default.">
+              <Input
+                value={group}
+                onChange={(event) => setGroup(event.target.value)}
+                maxLength={60}
+                placeholder="e.g. Edges only"
+              />
+            </Field>
+            <div>
+              <p className="type-label mb-1.5">Starter case</p>
+              <SelectMenu
+                label="Starter case"
+                value={starter}
+                onChange={setStarter}
+                options={[
+                  { value: "default", label: "Default" },
+                  { value: "yes", label: "Yes, show under Beginner" },
+                  { value: "no", label: "No" },
+                ]}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            <div>
+              <p className="type-label mb-1.5">Difficulty</p>
+              <NumberStepper
+                aria-label="Difficulty"
+                value={difficulty}
+                onChange={setDifficulty}
                 min={1}
                 max={10}
-                value={formData.difficulty}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    difficulty: parseInt(e.target.value) || 5,
-                  })
-                }
+                suffix="/ 10"
               />
             </div>
             <div>
-              <label className="type-label block mb-1.5">Frequency (1-5)</label>
-              <Input
-                type="number"
+              <p className="type-label mb-1.5">Frequency</p>
+              <NumberStepper
+                aria-label="Frequency"
+                value={frequency}
+                onChange={setFrequency}
                 min={1}
-                max={5}
-                value={formData.frequency}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    frequency: parseInt(e.target.value) || 3,
-                  })
-                }
+                // Some seeded cases go past 5; saving must not change them by accident.
+                max={Math.max(5, caseItem?.frequency ?? 0)}
+                suffix="/ 5"
               />
             </div>
-            <div>
-              <label className="type-label block mb-1.5">Order</label>
-              <Input
-                type="number"
-                min={0}
-                value={formData.order}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    order: parseInt(e.target.value) || 0,
-                  })
-                }
-              />
-            </div>
+            {caseItem && (
+              <div>
+                <p className="type-label mb-1.5">Position in set</p>
+                <NumberStepper
+                  aria-label="Position in set"
+                  value={order}
+                  onChange={setOrder}
+                  min={0}
+                  max={9999}
+                />
+              </div>
+            )}
           </div>
+          <p className="type-caption">
+            New cases are learned starter first, then most frequent, then easiest.
+          </p>
         </form>
       </Modal.Body>
       <Modal.Footer>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={onClose}
-          disabled={isSubmitting}
-        >
+        <Button variant="secondary" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
         <Button
           type="submit"
           form={formId}
-          loading={isSubmitting}
+          disabled={!isComplete}
+          loading={saving}
           loadingText="Saving…"
         >
-          {isNew ? "Add Case" : "Save Changes"}
+          {caseItem ? "Save" : "Add case"}
         </Button>
       </Modal.Footer>
     </Modal>

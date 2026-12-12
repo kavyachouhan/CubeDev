@@ -24,10 +24,8 @@ export default function NotificationBell({
 
   // Fetch reviews for notifications
   const reviews = useQuery(
-    api.algorithms.getReviewsForNotifications,
-    user?.convexId && isAuthenticated && !isLoading
-      ? { userId: user.convexId }
-      : "skip",
+    api.trainerViews.getReviewNotifications,
+    user?.convexId && isAuthenticated && !isLoading ? {} : "skip",
   );
 
   // In-app notifications
@@ -62,24 +60,24 @@ export default function NotificationBell({
   const oneDayAgo = now - 24 * 60 * 60 * 1000;
 
   const overdue =
-    reviews?.filter((r) => r.progress.nextReviewDate < oneDayAgo) || [];
+    reviews?.filter((r) => r.dueAt < oneDayAgo) || [];
   const dueToday =
     reviews?.filter(
       (r) =>
-        r.progress.nextReviewDate >= oneDayAgo &&
-        r.progress.nextReviewDate <= now,
+        r.dueAt >= oneDayAgo &&
+        r.dueAt <= now,
     ) || [];
   const dueSoon =
     reviews?.filter(
       (r) =>
-        r.progress.nextReviewDate > now &&
-        r.progress.nextReviewDate < now + 24 * 60 * 60 * 1000,
+        r.dueAt > now &&
+        r.dueAt < now + 24 * 60 * 60 * 1000,
     ) || [];
 
   // Combine all algorithm notifications and count how many are unseen (not in seenAlgoIds)
   const allAlgoReviews = [...overdue, ...dueToday, ...dueSoon];
   const unseenAlgorithmCount = allAlgoReviews.filter(
-    (r) => !seenAlgoIds.has(r.progress._id),
+    (r) => !seenAlgoIds.has(r.progressId),
   ).length;
 
   const notificationCount = unseenAlgorithmCount + unreadInAppCount;

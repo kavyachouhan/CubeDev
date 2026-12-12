@@ -30,7 +30,7 @@ Visit CubeDev at **[cubedev.xyz](https://cubedev.xyz)**
 
 ### Algorithm Trainer
 - **Customizable Drills**: Create and share algorithm sets
-- **Multiple Practice Modes**: Recognition, Execution, Infinite drills
+- **Purposeful Practice**: Due reviews, new algorithms, weak algorithms, full revision, custom selections and timed speed drills
 - **Progress Tracking**: Monitor improvement over time
 - **3D and 2D Visualization**: Interactive cube models with playback controls
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { localDay } from "../../lib/algorithms/day";
 import { api } from "../../convex/_generated/api";
 import { asUser, makeConvex, seedPair, seedUser, withServerSecret } from "../setup/convex";
 import { privateProfile, userAProfile } from "../fixtures/users";
@@ -73,9 +74,10 @@ describe("security: identity and IDOR", () => {
       return { caseId, preferredAlgId };
     });
     await expect(
-      t.mutation(api.algorithms.startLearning, {
-        userId: userAId,
-        ...ids,
+      t.mutation(api.trainer.startLearning, {
+        ref: { kind: "case", caseId: ids.caseId },
+        preferredAlgId: ids.preferredAlgId,
+        day: localDay(new Date()),
       }),
     ).rejects.toThrow(/Not authenticated/);
     const progress = await t.run(async (ctx) =>

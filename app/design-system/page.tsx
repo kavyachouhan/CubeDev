@@ -17,6 +17,7 @@ import {
   BackLink,
   Badge,
   BottomSheet,
+  ActivityHeatmap,
   Breadcrumbs,
   Button,
   Card,
@@ -29,6 +30,7 @@ import {
   ErrorState,
   Field,
   IconButton,
+  ImportSource,
   Input,
   LoadingState,
   Menu,
@@ -64,6 +66,25 @@ import {
   DateTimePicker,
 } from "@/components/ui";
 import { ThemeControls } from "./ThemeControls";
+
+/** Fixed dates, so the server and browser render the same calendar. */
+const SAMPLE_ACTIVITY = Array.from({ length: 60 }, (_, index) => ({
+  date: new Date(Date.UTC(2026, 2, 31 - index * 3 + (index % 2))).toISOString().slice(0, 10),
+  count: ((index * 7) % 13) + 1,
+}));
+
+function ImportShowcase() {
+  const [value, setValue] = useState("");
+  return (
+    <ImportSource
+      label="Example data"
+      placeholder="Paste your data here…"
+      extensions={[".txt", ".json", ".csv"]}
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
 
 /**
  * Every primitive in every state, on one page. It needs no auth and no data,
@@ -136,6 +157,20 @@ export default function DesignSystemGallery() {
 
         <Section title="Cards and metrics">
           <CardShowcase />
+        </Section>
+
+        <Section title="Activity">
+          <ActivityHeatmap
+            title="Practice Activity"
+            data={SAMPLE_ACTIVITY}
+            today="2026-03-31"
+            unit={{ one: "solve", many: "solves" }}
+            storageKey="design-system-heatmap"
+          />
+        </Section>
+
+        <Section title="Import">
+          <ImportShowcase />
         </Section>
 
         <Section title="Badges and times">

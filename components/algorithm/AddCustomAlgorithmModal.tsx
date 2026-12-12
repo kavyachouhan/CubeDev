@@ -1,57 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { countMoves, isValidCubeMove } from "@/lib/notation-utils";
 
 interface AddCustomAlgorithmModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: { name: string; notation: string; notes?: string }) => void;
+  /** Resolves to whether it was saved; the form keeps its text if not. */
+  onSubmit: (data: { name: string; notation: string; notes?: string }) => Promise<boolean>;
   initialData?: { name: string; notation: string; notes?: string };
-}
-
-// Common cube notation moves for validation hint
-const VALID_MOVES = [
-  "R",
-  "L",
-  "U",
-  "D",
-  "F",
-  "B",
-  "M",
-  "E",
-  "S",
-  "r",
-  "l",
-  "u",
-  "d",
-  "f",
-  "b",
-  "x",
-  "y",
-  "z",
-];
-
-function countMoves(notation: string): number {
-  if (!notation.trim()) return 0;
-  const tokens = notation.trim().split(/\s+/);
-  return tokens.filter((t) => t.length > 0).length;
-}
-
-function isValidMove(move: string): boolean {
-  return VALID_MOVES.some(
-    (m) =>
-      move === m ||
-      move === m + "'" ||
-      move === m + "2" ||
-      move === m + "2'" ||
-      move === m + "w" ||
-      move === m + "w'" ||
-      move === m + "w2",
-  );
 }
 
 export default function AddCustomAlgorithmModal({
@@ -65,15 +26,6 @@ export default function AddCustomAlgorithmModal({
   const [notes, setNotes] = useState(initialData?.notes || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setName(initialData?.name || "");
-      setNotation(initialData?.notation || "");
-      setNotes(initialData?.notes || "");
-      setIsSubmitting(false);
-    }
-  }, [isOpen, initialData]);
-
   const moveCount = countMoves(notation);
   const isValid = name.trim().length > 0 && notation.trim().length > 0;
 
@@ -82,7 +34,7 @@ export default function AddCustomAlgorithmModal({
     ? notation
         .trim()
         .split(/\s+/)
-        .filter((move) => move.length > 0 && !isValidMove(move))
+        .filter((move) => move.length > 0 && !isValidCubeMove(move))
     : [];
   const hasInvalidMoves = invalidMoves.length > 0;
 
@@ -91,20 +43,12 @@ export default function AddCustomAlgorithmModal({
     if (!isValid || isSubmitting) return;
 
     setIsSubmitting(true);
-    try {
-      await onSubmit({
-        name: name.trim(),
-        notation: notation.trim(),
-        notes: notes.trim() || undefined,
-      });
-      setName("");
-      setNotation("");
-      setNotes("");
-    } catch (error) {
-      console.error("Failed to submit algorithm:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
+    const saved = await onSubmit({
+      name: name.trim(),
+      notation: notation.trim(),
+      notes: notes.trim() || undefined,
+    });
+    if (!saved) setIsSubmitting(false);
   };
 
   return (
@@ -176,7 +120,7 @@ export default function AddCustomAlgorithmModal({
                     <span
                       key={i}
                       className={`inline-block px-2 py-1 rounded-(--radius-badge) text-xs type-time ${
-                        isValidMove(move)
+                        isValidCubeMove(move)
                           ? "bg-(--primary)/10 text-(--primary) border border-(--primary)/20"
                           : "bg-(--surface) text-(--text-secondary) border border-(--border)"
                       }`}

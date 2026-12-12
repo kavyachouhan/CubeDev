@@ -5,12 +5,13 @@ import { CheckCircle2, TrendingUp, Users, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import CubeVisualizer3D from "./CubeVisualizer3D";
+import type { Id } from "@/convex/_generated/dataModel";
 import type { PuzzleID } from "@/lib/cubing/events";
 
 type PuzzleType = PuzzleID;
 
 interface Algorithm {
-  _id: string;
+  _id: Id<"algorithms">;
   notation: string;
   moveCount: number;
   popularity: number;
@@ -24,7 +25,7 @@ interface Algorithm {
 interface AlternativeAlgorithmsProps {
   algorithms: Algorithm[];
   currentAlgId: string;
-  onSelectAlgorithm: (algId: string) => void;
+  onSelectAlgorithm: (algId: Id<"algorithms">) => void;
   puzzleType?: PuzzleType;
 }
 

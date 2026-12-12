@@ -5,6 +5,13 @@ import {
   formConfigFields,
   reviewStatusValidator,
 } from "./feedbackValidators";
+import {
+  focusValidator,
+  knownValidator,
+  practiceModeValidator,
+  progressSnapshotValidator,
+  ratingValidator,
+} from "./trainerValidators";
 
 export default defineSchema({
   users: defineTable({
@@ -358,8 +365,11 @@ export default defineSchema({
     difficulty: v.number(), // 1-10 scale
     frequency: v.number(), // How common (1-5 stars)
     order: v.number(), // Order within set
+    group: v.optional(v.string()), // Subcategory; overrides the default in lib/algorithms/catalog.ts
+    isStarter: v.optional(v.boolean()), // Beginner case; overrides the same defaults
     createdAt: v.number(),
   })
+    .index("by_starter", ["isStarter"])
     .index("by_set", ["setId"])
     .index("by_set_order", ["setId", "order"])
     .index("by_difficulty", ["difficulty"])
@@ -384,41 +394,94 @@ export default defineSchema({
     .index("by_case_default", ["caseId", "isDefault"])
     .index("by_popularity", ["caseId", "popularity"]),
 
-  // User Algorithm Progress - tracks learning progress
+  // User Algorithm Progress - one schedule per user and algorithm. The
+  // algorithm is either a catalogue case (caseId) or one the user wrote in a
+  // custom set (customSetId + customAlgorithmId).
   userAlgorithmProgress: defineTable({
     userId: v.id("users"), // Reference to user
-    caseId: v.id("algorithmCases"), // Reference to case
-    preferredAlgId: v.id("algorithms"), // User's preferred algorithm
+    caseId: v.optional(v.id("algorithmCases")),
+    preferredAlgId: v.optional(v.id("algorithms")), // User's preferred algorithm
+    setId: v.optional(v.id("algorithmSets")), // The case's set, so counts need no join
+    customSetId: v.optional(v.id("customAlgorithmSets")),
+    customAlgorithmId: v.optional(v.string()),
 
-    // SRS Data
+    // Schedule, written only through lib/algorithms/srs.ts
     learningStage: v.union(
       v.literal("new"),
       v.literal("learning"),
       v.literal("reviewing"),
       v.literal("mastered"),
     ),
-    easeFactor: v.number(), // SRS ease factor (default 2.5)
+    stability: v.optional(v.number()), // Absent on rows from before FSRS; converted on read
+    difficulty: v.optional(v.number()),
+    learningStep: v.optional(v.number()),
+    consecutiveCorrect: v.optional(v.number()),
+    recentRatings: v.optional(v.array(ratingValidator)), // Last 10
+    easeFactor: v.optional(v.number()), // SM-2 ease, kept for conversion only
     interval: v.number(), // Days until next review
     nextReviewDate: v.number(), // Timestamp for next review
-    reviewCount: v.number(), // Total reviews completed
-    lapseCount: v.number(), // Times marked as forgotten
+    reviewCount: v.number(), // Every recorded answer; also the write version
+    lapseCount: v.number(), // Times forgotten after entering review
+
+    // Set while "Already Known" can still be undone
+    known: v.optional(knownValidator),
 
     // Performance Metrics
-    recognitionTimes: v.array(v.number()), // Last 10 recognition times (ms)
+    recognitionTimes: v.array(v.number()), // Last 10 recall times (ms)
     executionTimes: v.array(v.number()), // Last 10 execution times (ms)
-    accuracyRate: v.number(), // % correct recognition (0-100)
+    accuracyRate: v.number(), // % recalled (0-100)
 
     // Timestamps
     firstLearnedAt: v.number(),
-    lastReviewedAt: v.number(),
+    lastReviewedAt: v.number(), // Last answer that changed the schedule
     masteredAt: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_user", ["userId"])
     .index("by_user_case", ["userId", "caseId"])
+    .index("by_user_custom", ["userId", "customAlgorithmId"])
     .index("by_user_next_review", ["userId", "nextReviewDate"])
     .index("by_user_stage", ["userId", "learningStage"])
     .index("by_case", ["caseId"]),
+
+  // Algorithm Reviews - every graded recall, with what it replaced
+  algorithmReviews: defineTable({
+    userId: v.id("users"),
+    progressId: v.id("userAlgorithmProgress"),
+    clientReviewId: v.string(), // Client-generated; makes retries idempotent
+    rating: ratingValidator,
+    mode: practiceModeValidator,
+    recallMs: v.optional(v.number()),
+    scheduled: v.boolean(), // False for extra practice that left the schedule alone
+    spaced: v.boolean(), // A memory test after at least a day
+    stageAfter: v.string(),
+    before: progressSnapshotValidator, // Restored by undo
+    dayKey: v.string(), // The user's local date, YYYY-MM-DD
+    reviewedAt: v.number(),
+  })
+    .index("by_user_client_id", ["userId", "clientReviewId"])
+    .index("by_user_reviewed", ["userId", "reviewedAt"]),
+
+  // Algorithm Daily Stats - per-day totals behind limits, streaks and the heatmap
+  algorithmDailyStats: defineTable({
+    userId: v.id("users"),
+    dayKey: v.string(), // The user's local date, YYYY-MM-DD
+    reviews: v.number(),
+    correct: v.number(),
+    spacedReviews: v.number(),
+    spacedCorrect: v.number(),
+    limitedReviews: v.number(), // Reviews that count towards the daily limit
+    newLearned: v.number(),
+  }).index("by_user_day", ["userId", "dayKey"]),
+
+  // Algorithm Trainer Settings - at most one row per user
+  algorithmTrainerSettings: defineTable({
+    userId: v.id("users"),
+    newPerDay: v.number(),
+    reviewsPerDay: v.number(),
+    focus: v.optional(focusValidator), // What Learn New draws from
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
 
   // Custom Algorithm Sets - user-created collections
   customAlgorithmSets: defineTable({
@@ -453,6 +516,7 @@ export default defineSchema({
       v.literal("drill"),
       v.literal("mixed"),
     ),
+    mode: v.optional(practiceModeValidator), // Absent on sessions from before practice modes
     casesReviewed: v.number(), // Number of cases practiced
     averageRecognitionTime: v.optional(v.number()), // Average time (ms)
     averageExecutionTime: v.optional(v.number()), // Average time (ms)

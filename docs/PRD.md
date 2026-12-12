@@ -84,14 +84,16 @@ Orientation-level, not a full spec. Each links to its primary implementation.
 - Filters by event, session, and date range.
 - Precomputed aggregates live in the `userEventStats` table — read those rather than recomputing over all solves.
 
-### Algorithm Trainer — [components/algorithm/](../components/algorithm/), [convex/algorithms.ts](../convex/algorithms.ts)
+### Algorithm Trainer — [components/algorithm/](../components/algorithm/), [lib/algorithms/](../lib/algorithms/), [convex/trainer.ts](../convex/trainer.ts)
 
-- Built-in sets: OLL, PLL, F2L, COLL, ZBLL, CLL (2x2), EG1, EG2.
-- Per-case pages with multiple algorithms, alternatives, and 3D/2D visualization.
-- Spaced repetition: learning stages and scheduled review dates per user per case.
-- Practice modes: recognition, execution, infinite drill, blind recognition.
-- User-created custom sets with import/export.
-- Mastery dashboard, recognition-speed metrics, and a progress heatmap.
+One spaced-repetition system that answers what to learn next, what to practise today, what is being forgotten and when to revise it.
+
+- **Today:** one recommended session with its reason, plus Due for Review, Learn New and Weak Algorithms, within daily limits the user sets.
+- **Library:** sets by level (Beginner starter cases, Intermediate, Advanced) and the user's own sets, all sharing progress. One set at a time is the learning focus.
+- **Practice:** see the case, recall the algorithm, check, grade. Full Revision and Custom Practice run from set pages; Speed Drill times execution from a case page without touching the schedule.
+- **Already Known** moves an algorithm to review with a later check-up, and can be undone.
+- **Progress:** recall rate, weakest algorithms, review forecast, learning over time, streak and activity.
+- Per-case pages with alternative algorithms and 3D/2D visualization. Custom sets can be exported, imported, and shared by link.
 
 ### Coach — [components/coach/](../components/coach/), [convex/coach.ts](../convex/coach.ts)
 

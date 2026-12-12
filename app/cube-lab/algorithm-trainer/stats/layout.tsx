@@ -3,7 +3,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Statistics | Algorithm Trainer | CubeDev",
   description:
-    "Track your algorithm learning progress with detailed statistics. View recognition times, mastery levels, practice history, and performance benchmarks.",
+    "Track your algorithm learning progress with detailed statistics. See your recall rate, weakest algorithms, upcoming reviews and streak.",
   keywords: [
     "algorithm statistics",
     "recognition analytics",

@@ -1,4 +1,9 @@
 import { internalMutation } from "./_generated/server";
+import {
+  ALGORITHM_TRAINER_ARTICLES,
+  FEATURE_TOURS_ARTICLE,
+  type HelpArticle,
+} from "./helpContent/algorithmTrainer";
 
 // Helper to create URL-friendly slugs
 function createSlug(text: string): string {
@@ -219,44 +224,7 @@ const GETTING_STARTED_ARTICLES = [
     order: 3,
     isFeatured: false,
   },
-  {
-    title: "How do I restart feature tours and walkthrough guides?",
-    slug: "restart-feature-tours",
-    summary:
-      "Use the Help or Guide buttons inside feature pages to reopen walkthroughs whenever you need a refresher.",
-    content:
-      "CubeDev walkthroughs can always be revisited. Most feature pages show a floating Help or Guide button after your first completion, so you can replay onboarding anytime.",
-    steps: [
-      {
-        stepNumber: 1,
-        title: "Open the Feature Page",
-        description:
-          "Go to Coach, Competitions, Challenge Rooms, or Algorithm Trainer from the Cube Lab sidebar.",
-      },
-      {
-        stepNumber: 2,
-        title: "Find the Help Button",
-        description:
-          'Look for a floating "Help" or "Guide" button near the bottom-right corner.',
-      },
-      {
-        stepNumber: 3,
-        title: "Replay the Walkthrough",
-        description:
-          "Click the button to restart the walkthrough and go step-by-step through key actions again.",
-      },
-    ],
-    searchTags: [
-      "tour",
-      "walkthrough",
-      "guide",
-      "help",
-      "onboarding",
-      "restart",
-    ],
-    order: 4,
-    isFeatured: false,
-  },
+  FEATURE_TOURS_ARTICLE,
 ];
 
 const TIMER_ARTICLES = [
@@ -910,151 +878,6 @@ const STATISTICS_ARTICLES = [
       "best average",
     ],
     order: 2,
-    isFeatured: false,
-  },
-];
-
-const ALGORITHM_TRAINER_ARTICLES = [
-  {
-    title: "How do I start learning algorithms?",
-    slug: "start-learning-algorithms",
-    summary:
-      "Choose an algorithm set (PLL, OLL, etc.), browse the cases, and start practicing from the Algorithm Trainer.",
-    content:
-      "The Algorithm Trainer helps you learn and master cubing algorithms through spaced repetition and active practice. It supports PLL, OLL, F2L, COLL, CLL, EG-1, EG-2, ZBLL, and more.",
-    steps: [
-      {
-        stepNumber: 1,
-        title: "Open Algorithm Trainer",
-        description:
-          'Click "Algorithm Trainer" in the Cube Lab sidebar to access the trainer.',
-      },
-      {
-        stepNumber: 2,
-        title: "Choose an Algorithm Set",
-        description:
-          "You'll see algorithm sets organized by category (CFOP, 2x2, etc.). Click on a set like PLL or OLL to view its cases.",
-      },
-      {
-        stepNumber: 3,
-        title: "Browse Cases",
-        description:
-          "Each set shows all cases with their names, diagrams, and the default algorithm. Click on a case to see all available algorithms.",
-      },
-      {
-        stepNumber: 4,
-        title: "Start Practicing",
-        description:
-          'Select cases to practice and click "Start Training". The trainer will show you cases and track your recognition and execution speed.',
-      },
-    ],
-    searchTags: [
-      "algorithm",
-      "learn",
-      "PLL",
-      "OLL",
-      "F2L",
-      "practice",
-      "trainer",
-      "cases",
-    ],
-    order: 0,
-    isFeatured: true,
-  },
-  {
-    title: "What algorithm sets are available?",
-    slug: "available-algorithm-sets",
-    summary:
-      "CubeDev includes PLL, OLL, F2L, COLL, CLL, EG-1, EG-2, ZBLL, and more.",
-    content:
-      "The Algorithm Trainer includes a wide range of algorithm sets:\n\n3x3 CFOP:\n• PLL (21 cases) — Permutation of Last Layer\n• OLL (57 cases) — Orientation of Last Layer\n• F2L (41 cases) — First Two Layers\n• COLL (40 cases) — Corners of Last Layer\n• ZBLL (493 cases) — Zborowski-Bruchem Last Layer\n\n2x2:\n• CLL (40+ cases) — Corners of Last Layer for 2x2\n• EG-1 — Guimond method extension\n• EG-2 — Guimond method extension\n\nEach set includes case names, visual diagrams, multiple algorithm options, and difficulty ratings. New sets are added periodically.",
-    searchTags: [
-      "algorithm sets",
-      "PLL",
-      "OLL",
-      "F2L",
-      "COLL",
-      "CLL",
-      "EG-1",
-      "EG-2",
-      "ZBLL",
-      "list",
-    ],
-    order: 1,
-    isFeatured: false,
-  },
-  {
-    title: "How does spaced repetition work?",
-    slug: "spaced-repetition",
-    summary:
-      "The trainer uses spaced repetition to schedule reviews — harder cases appear more often.",
-    content:
-      "Spaced repetition is a proven learning technique. The Algorithm Trainer tracks your performance on each case and schedules reviews optimally:\n\n• Cases you struggle with appear more frequently\n• Cases you know well are spaced out over longer intervals\n• Your mastery level is tracked per case\n\nThis means you spend more time on algorithms you need to work on and less time on ones you've already mastered. Consistent daily practice of 10-15 minutes is more effective than occasional long sessions.",
-    searchTags: [
-      "spaced repetition",
-      "review",
-      "schedule",
-      "mastery",
-      "learning",
-      "practice",
-    ],
-    order: 2,
-    isFeatured: false,
-  },
-  {
-    title: "How do I use recognition, execution, and blind practice modes?",
-    slug: "algorithm-practice-modes",
-    summary:
-      "Pick a practice mode based on your goal: case identification, execution speed, or memory-based recall.",
-    content:
-      "Algorithm Trainer includes multiple drill styles so you can train different skills, from recognizing cases quickly to executing with better speed and consistency.",
-    steps: [
-      {
-        stepNumber: 1,
-        title: "Open Algorithm Trainer",
-        description:
-          "Go to Cube Lab > Algorithm Trainer and open an algorithm set.",
-      },
-      {
-        stepNumber: 2,
-        title: "Open Practice Modes",
-        description:
-          "Choose Recognition Drill, Execution Drill, or Blind Recognition.",
-      },
-      {
-        stepNumber: 3,
-        title: "Run Focused Sessions",
-        description:
-          "Use recognition to improve case ID, execution to improve speed, and blind mode to strengthen memory and pattern intuition.",
-      },
-    ],
-    searchTags: [
-      "algorithm trainer",
-      "practice modes",
-      "recognition",
-      "execution",
-      "blind recognition",
-      "drills",
-    ],
-    order: 3,
-    isFeatured: false,
-  },
-  {
-    title: "What do mastery, due reviews, and heatmap activity mean?",
-    slug: "mastery-due-reviews-heatmap",
-    summary:
-      "Mastery tracks learned stability, due reviews show what to practice today, and the heatmap shows consistency over time.",
-    content:
-      "These indicators are your daily training dashboard:\n\n• Mastery count: cases you consistently recall correctly\n• Due reviews: cases scheduled for today by spaced repetition\n• Activity heatmap: your review consistency across days\n\nUse all three together to keep progress steady instead of cramming long sessions.",
-    searchTags: [
-      "mastery",
-      "due reviews",
-      "heatmap",
-      "spaced repetition",
-      "daily practice",
-      "algorithm progress",
-    ],
-    order: 4,
     isFeatured: false,
   },
 ];
@@ -1831,7 +1654,7 @@ export const seedFAQ = internalMutation({
     const now = Date.now();
 
     // Map of category slugs to their article data
-    const categoryArticleMap: Record<string, typeof GETTING_STARTED_ARTICLES> =
+    const categoryArticleMap: Record<string, HelpArticle[]> =
       {
         "getting-started": GETTING_STARTED_ARTICLES,
         timer: TIMER_ARTICLES,

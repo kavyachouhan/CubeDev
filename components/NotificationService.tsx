@@ -22,10 +22,9 @@ export default function NotificationService() {
   const lastNotificationTime = useRef<number>(0);
   const previousDueCount = useRef<number>(0);
 
-  // Get due reviews
-  const dueReviews = useQuery(
-    api.algorithms.getDueReviews,
-    user?.convexId ? { userId: user.convexId as any } : "skip"
+  const dueReviewCount = useQuery(
+    api.trainerViews.getDueCount,
+    user?.convexId ? {} : "skip"
   );
 
   useEffect(() => {
@@ -43,7 +42,7 @@ export default function NotificationService() {
       return;
     }
 
-    const dueCount = dueReviews?.length || 0;
+    const dueCount = dueReviewCount || 0;
 
     // Only send notification if:
     // 1. There are due algorithms
@@ -63,7 +62,7 @@ export default function NotificationService() {
     }
 
     previousDueCount.current = dueCount;
-  }, [dueReviews, user, preferences, isSupported]);
+  }, [dueReviewCount, user, preferences, isSupported]);
 
   // Set up periodic checks (in case tab is open for a long time)
   useEffect(() => {

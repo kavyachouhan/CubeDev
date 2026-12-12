@@ -1,181 +1,127 @@
 "use client";
 
-import { useId, useState, useEffect } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { X } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
-import { Modal } from "@/components/ui/Modal";
-import { calculateMoveCount } from "../shared";
-
-interface AlgorithmFormData {
-  notation: string;
-  moveCount: number;
-  fingerTricks: string;
-  isDefault: boolean;
-}
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+import { Alert, Button, Checkbox, Field, Input, Modal, Textarea } from "@/components/ui";
+import { normalizeNotation } from "@/lib/algorithms/import-set";
+import { useAdminAction } from "../useAdminAction";
 
 interface EditAlgorithmModalProps {
-  algorithm?: {
-    _id: Id<"algorithms">;
-    notation: string;
-    moveCount?: number;
-    fingerTricks?: string;
-    isDefault?: boolean;
-  } | null;
   caseId: Id<"algorithmCases">;
+  /** Omit to add a new one. */
+  algorithm?: Doc<"algorithms">;
+  /** The case has no algorithm yet, so this one will be recommended. */
+  isFirst?: boolean;
   onClose: () => void;
-  isNew?: boolean;
 }
 
+/** Mount to open. */
 export function EditAlgorithmModal({
-  algorithm,
   caseId,
+  algorithm,
+  isFirst = false,
   onClose,
-  isNew = false,
 }: EditAlgorithmModalProps) {
-  const [formData, setFormData] = useState<AlgorithmFormData>({
-    notation: algorithm?.notation || "",
-    moveCount: algorithm?.moveCount || 0,
-    fingerTricks: algorithm?.fingerTricks || "",
-
-    isDefault: algorithm?.isDefault ?? false,
-  });
   const formId = useId();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [autoMoveCount, setAutoMoveCount] = useState(true);
+  const run = useAdminAction();
+  const createAlgorithm = useMutation(api.adminAlgorithms.createAlgorithm);
+  const updateAlgorithm = useMutation(api.adminAlgorithms.updateAlgorithm);
+  const [notation, setNotation] = useState(algorithm?.notation ?? "");
+  const [fingerTricks, setFingerTricks] = useState(algorithm?.fingerTricks ?? "");
+  const [isDefault, setIsDefault] = useState(algorithm?.isDefault ?? isFirst);
+  const [saving, setSaving] = useState(false);
 
-  const createAlg = useMutation(api.admin.createAlgorithm);
-  const updateAlg = useMutation(api.admin.updateAlgorithm);
+  const moves = normalizeNotation(notation);
+  const moveCount = moves?.split(" ").length;
+  const mustStayRecommended = isFirst || algorithm?.isDefault === true;
 
-  // Auto-calculate move count when notation changes
-  useEffect(() => {
-    if (autoMoveCount && formData.notation) {
-      const count = calculateMoveCount(formData.notation);
-      setFormData((prev) => ({ ...prev, moveCount: count }));
-    }
-  }, [formData.notation, autoMoveCount]);
-
-  const handleNotationChange = (notation: string) => {
-    setFormData({ ...formData, notation });
-  };
-
-  const handleMoveCountChange = (value: string) => {
-    setAutoMoveCount(false);
-    setFormData({ ...formData, moveCount: parseInt(value) || 0 });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
-      if (isNew) {
-        await createAlg({
-          caseId,
-          notation: formData.notation,
-          moveCount: formData.moveCount,
-          fingerTricks: formData.fingerTricks || undefined,
-          isDefault: formData.isDefault,
-        });
-      } else if (algorithm) {
-        await updateAlg({
-          algId: algorithm._id,
-          notation: formData.notation,
-          moveCount: formData.moveCount,
-          fingerTricks: formData.fingerTricks || undefined,
-          isDefault: formData.isDefault,
-        });
-      }
-      onClose();
-    } catch (error) {
-      console.error("Failed to save algorithm:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!notation.trim() || saving) return;
+    setSaving(true);
+    const saved = await run(
+      "save_algorithm",
+      algorithm ? "Algorithm saved" : "Algorithm added",
+      () =>
+        algorithm
+          ? updateAlgorithm({
+              algorithmId: algorithm._id,
+              notation,
+              moveCount,
+              fingerTricks,
+              isDefault,
+            })
+          : createAlgorithm({
+              caseId,
+              notation,
+              moveCount,
+              fingerTricks: fingerTricks.trim() || undefined,
+              isDefault,
+            }),
+    );
+    if (saved) onClose();
+    else setSaving(false);
   };
 
   return (
     <Modal open onClose={onClose} size="lg" mobile="fullscreen">
-      <Modal.Header title={isNew ? "New Algorithm" : "Edit Algorithm"} />
+      <Modal.Header title={algorithm ? "Edit algorithm" : "Add algorithm"} />
       <Modal.Body>
-        <form id={formId} onSubmit={handleSubmit} className="space-y-4">
-          {/* Notation */}
-          <div>
-            <label className="type-label block mb-1.5">Notation *</label>
-            <Input
-              value={formData.notation}
-              onChange={(e) => handleNotationChange(e.target.value)}
-              required
+        <form id={formId} onSubmit={submit} className="space-y-4">
+          <Field
+            label="Moves"
+            required
+            aside={moveCount ? `${moveCount} move${moveCount === 1 ? "" : "s"}` : undefined}
+          >
+            <Textarea
+              value={notation}
+              onChange={(event) => setNotation(event.target.value)}
               placeholder="R U R' U R U2 R'"
+              rows={2}
+              maxLength={500}
+              className="type-time text-sm! resize-none"
+              data-autofocus
             />
-          </div>
-
-          {/* Move Count with Auto-calculate toggle */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="type-label">Move Count</label>
-              <Checkbox
-                label="Auto"
-                checked={autoMoveCount}
-                onChange={(e) => {
-                  setAutoMoveCount(e.target.checked);
-                  if (e.target.checked) {
-                    const count = calculateMoveCount(formData.notation);
-                    setFormData((prev) => ({ ...prev, moveCount: count }));
-                  }
-                }}
-              />
-            </div>
+          </Field>
+          {notation.trim() && !moves && (
+            <Alert tone="warning">
+              This isn&apos;t standard notation, so the cube preview won&apos;t work.
+            </Alert>
+          )}
+          <Field label="Finger tricks" hint="Shown to learners under the moves.">
             <Input
-              type="number"
-              min={0}
-              value={formData.moveCount}
-              onChange={(e) => handleMoveCountChange(e.target.value)}
-              disabled={autoMoveCount}
+              value={fingerTricks}
+              onChange={(event) => setFingerTricks(event.target.value)}
+              placeholder="e.g. Push U with the right index finger"
             />
-          </div>
-
-          {/* Finger Tricks */}
-          <div>
-            <label className="type-label block mb-1.5">Finger Tricks</label>
-            <Input
-              value={formData.fingerTricks}
-              onChange={(e) =>
-                setFormData({ ...formData, fingerTricks: e.target.value })
-              }
-              placeholder="e.g., Push with right index, pull with left thumb"
-            />
-          </div>
-
-          {/* Default Checkbox */}
+          </Field>
           <Checkbox
-            label="Default algorithm for this case"
-            checked={formData.isDefault}
-            onChange={(e) =>
-              setFormData({ ...formData, isDefault: e.target.checked })
+            label="Recommended"
+            description={
+              mustStayRecommended
+                ? "Every case needs one. To change it, recommend another algorithm."
+                : "Replaces the current one. Learners who already chose an algorithm keep theirs."
             }
+            checked={isDefault}
+            disabled={mustStayRecommended}
+            onChange={(event) => setIsDefault(event.target.checked)}
           />
         </form>
       </Modal.Body>
       <Modal.Footer>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={onClose}
-          disabled={isSubmitting}
-        >
+        <Button variant="secondary" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
         <Button
           type="submit"
           form={formId}
-          loading={isSubmitting}
+          disabled={!notation.trim()}
+          loading={saving}
           loadingText="Saving…"
         >
-          {isNew ? "Add" : "Save Changes"}
+          {algorithm ? "Save" : "Add algorithm"}
         </Button>
       </Modal.Footer>
     </Modal>
