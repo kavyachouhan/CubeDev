@@ -62,8 +62,8 @@ export default function NotificationsModal({
 
   // Fetch due reviews for notifications
   const dueReviews = useQuery(
-    api.algorithms.getReviewsForNotifications,
-    user?.convexId ? { userId: user.convexId as any } : "skip",
+    api.trainerViews.getReviewNotifications,
+    user?.convexId ? {} : "skip",
   );
 
   // Get in-app notifications (coaching notifications only - exclude algorithm-due)
@@ -88,7 +88,7 @@ export default function NotificationsModal({
 
       // Mark algorithm notifications as seen
       if (dueReviews) {
-        const ids = dueReviews.map((r) => r.progress._id);
+        const ids = dueReviews.map((r) => r.progressId);
         markAlgorithmNotificationsSeen(ids);
       }
     }
@@ -102,18 +102,18 @@ export default function NotificationsModal({
   const twoDaysAgo = now - 48 * 60 * 60 * 1000;
 
   const overdue =
-    dueReviews?.filter((r) => r.progress.nextReviewDate < oneDayAgo) || [];
+    dueReviews?.filter((r) => r.dueAt < oneDayAgo) || [];
   const dueToday =
     dueReviews?.filter(
       (r) =>
-        r.progress.nextReviewDate >= oneDayAgo &&
-        r.progress.nextReviewDate <= now,
+        r.dueAt >= oneDayAgo &&
+        r.dueAt <= now,
     ) || [];
   const dueSoon =
     dueReviews?.filter(
       (r) =>
-        r.progress.nextReviewDate > now &&
-        r.progress.nextReviewDate < now + 24 * 60 * 60 * 1000,
+        r.dueAt > now &&
+        r.dueAt < now + 24 * 60 * 60 * 1000,
     ) || [];
 
   const formatTimeAgo = (timestamp: number) => {
@@ -209,7 +209,7 @@ export default function NotificationsModal({
       for (const review of dueReviews) {
         await dismissNotification({
           userId: user.convexId as Id<"users">,
-          progressId: review.progress._id,
+          progressId: review.progressId,
         });
       }
     }
@@ -367,11 +367,11 @@ export default function NotificationsModal({
                   <div className="space-y-2">
                     {overdue.map((review) => (
                       <div
-                        key={review.progress._id}
+                        key={review.progressId}
                         className="relative timer-card bg-(--surface-elevated) border border-(--error)/20 hover:border-(--error)/40 transition-all p-4 group"
                       >
                         <Link
-                          href={`/cube-lab/algorithm-trainer/cases/${review.case?.slug}`}
+                          href={review.href}
                           onClick={onClose}
                           className="block"
                         >
@@ -379,21 +379,21 @@ export default function NotificationsModal({
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1 pr-8">
                                 <span className="text-xs font-medium text-(--error) font-inter px-2 py-0.5 bg-(--error)/10 rounded">
-                                  {review.set?.name}
+                                  {review.setName}
                                 </span>
                               </div>
                               <h4 className="text-sm font-semibold text-(--text-primary) mb-1 font-statement">
-                                {review.case?.caseName}
+                                {review.name}
                               </h4>
                               <div className="flex items-center gap-4 text-xs text-(--text-muted) font-inter">
                                 <span className="flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
                                   {formatTimeAgo(
-                                    review.progress.nextReviewDate,
+                                    review.dueAt,
                                   )}
                                 </span>
                                 <span>
-                                  Stage: {review.progress.learningStage}
+                                  Stage: {review.stage}
                                 </span>
                               </div>
                             </div>
@@ -401,7 +401,7 @@ export default function NotificationsModal({
                         </Link>
                         <button
                           onClick={(e) =>
-                            handleDismissNotification(e, review.progress._id)
+                            handleDismissNotification(e, review.progressId)
                           }
                           className="absolute top-3 right-3 p-1 text-(--text-muted) hover:text-(--text-primary) hover:bg-(--surface) rounded transition-colors z-10"
                           title="Dismiss notification"
@@ -424,11 +424,11 @@ export default function NotificationsModal({
                   <div className="space-y-2">
                     {dueToday.map((review) => (
                       <div
-                        key={review.progress._id}
+                        key={review.progressId}
                         className="relative timer-card bg-(--surface-elevated) border border-(--warning)/20 hover:border-(--warning)/40 transition-all p-4 group"
                       >
                         <Link
-                          href={`/cube-lab/algorithm-trainer/cases/${review.case?.slug}`}
+                          href={review.href}
                           onClick={onClose}
                           className="block"
                         >
@@ -436,21 +436,21 @@ export default function NotificationsModal({
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1 pr-8">
                                 <span className="text-xs font-medium text-(--warning) font-inter px-2 py-0.5 bg-(--warning)/10 rounded">
-                                  {review.set?.name}
+                                  {review.setName}
                                 </span>
                               </div>
                               <h4 className="text-sm font-semibold text-(--text-primary) mb-1 font-statement">
-                                {review.case?.caseName}
+                                {review.name}
                               </h4>
                               <div className="flex items-center gap-4 text-xs text-(--text-muted) font-inter">
                                 <span className="flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
                                   {formatTimeAgo(
-                                    review.progress.nextReviewDate,
+                                    review.dueAt,
                                   )}
                                 </span>
                                 <span>
-                                  Stage: {review.progress.learningStage}
+                                  Stage: {review.stage}
                                 </span>
                               </div>
                             </div>
@@ -458,7 +458,7 @@ export default function NotificationsModal({
                         </Link>
                         <button
                           onClick={(e) =>
-                            handleDismissNotification(e, review.progress._id)
+                            handleDismissNotification(e, review.progressId)
                           }
                           className="absolute top-3 right-3 p-1 text-(--text-muted) hover:text-(--text-primary) hover:bg-(--surface) rounded transition-colors z-10"
                           title="Dismiss notification"
@@ -481,11 +481,11 @@ export default function NotificationsModal({
                   <div className="space-y-2">
                     {dueSoon.map((review) => (
                       <div
-                        key={review.progress._id}
+                        key={review.progressId}
                         className="relative timer-card bg-(--surface-elevated) border border-(--border) hover:border-(--primary)/40 transition-all p-4 group"
                       >
                         <Link
-                          href={`/cube-lab/algorithm-trainer/cases/${review.case?.slug}`}
+                          href={review.href}
                           onClick={onClose}
                           className="block"
                         >
@@ -493,21 +493,21 @@ export default function NotificationsModal({
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1 pr-8">
                                 <span className="text-xs font-medium text-(--primary) font-inter px-2 py-0.5 bg-(--primary)/10 rounded">
-                                  {review.set?.name}
+                                  {review.setName}
                                 </span>
                               </div>
                               <h4 className="text-sm font-semibold text-(--text-primary) mb-1 font-statement">
-                                {review.case?.caseName}
+                                {review.name}
                               </h4>
                               <div className="flex items-center gap-4 text-xs text-(--text-muted) font-inter">
                                 <span className="flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
                                   {formatDueTime(
-                                    review.progress.nextReviewDate,
+                                    review.dueAt,
                                   )}
                                 </span>
                                 <span>
-                                  Stage: {review.progress.learningStage}
+                                  Stage: {review.stage}
                                 </span>
                               </div>
                             </div>
@@ -515,7 +515,7 @@ export default function NotificationsModal({
                         </Link>
                         <button
                           onClick={(e) =>
-                            handleDismissNotification(e, review.progress._id)
+                            handleDismissNotification(e, review.progressId)
                           }
                           className="absolute top-3 right-3 p-1 text-(--text-muted) hover:text-(--text-primary) hover:bg-(--surface) rounded transition-colors z-10"
                           title="Dismiss notification"

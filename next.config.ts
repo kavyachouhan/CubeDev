@@ -98,6 +98,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: "/cube-lab/algorithm-trainer/custom",
+        destination: "/cube-lab/algorithm-trainer/library",
+        permanent: true,
+      },
+      {
         source: "/challenges",
         destination: "/cube-lab/challenges",
         permanent: true,

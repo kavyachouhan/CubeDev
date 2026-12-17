@@ -733,18 +733,14 @@ export const getDueAlgorithmCount = internalMutation({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    const now = Date.now();
-    const progress = await ctx.db
+    const due = await ctx.db
       .query("userAlgorithmProgress")
-      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .withIndex("by_user_next_review", (q) =>
+        q.eq("userId", args.userId).lte("nextReviewDate", Date.now()),
+      )
       .collect();
 
-    return progress.filter(
-      (p) =>
-        p.learningStage !== "new" &&
-        p.learningStage !== "mastered" &&
-        p.nextReviewDate <= now,
-    ).length;
+    return due.filter((p) => p.learningStage !== "new").length;
   },
 });
 

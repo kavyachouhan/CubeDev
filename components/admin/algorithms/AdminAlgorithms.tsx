@@ -1,177 +1,190 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
+import { BookOpen, Download, Plus, Upload } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { useCachedQuery } from "@/lib/hooks/useAdminCache";
-import { ADMIN_CACHE_KEYS, ADMIN_CACHE_TTLS } from "@/lib/admin-cache";
-import { Search, Plus, BookOpen, Upload } from "lucide-react";
-import { SearchInput } from "@/components/ui/Field";
-
-import { CollapsibleCard } from "./shared";
+import type { Id } from "@/convex/_generated/dataModel";
+import {
+  Button,
+  CollapsibleCard,
+  ConfirmDeleteModal,
+  EmptyState,
+  SearchInput,
+  SkeletonCard,
+  useCollapsed,
+} from "@/components/ui";
+import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
+import type { HealthIssue } from "@/lib/algorithms/catalog-health";
+import { downloadText } from "@/lib/algorithms/export-set";
 import { AlgorithmAnalytics } from "./AlgorithmAnalytics";
 import { AlgorithmSetCard } from "./AlgorithmSetCard";
 import { CasesListView } from "./CasesListView";
+import { CatalogHealth } from "./CatalogHealth";
 import { EditSetModal } from "./modals/EditSetModal";
 import { ImportModal } from "./modals/ImportModal";
-import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
-import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
+import { useAdminAction } from "./useAdminAction";
+
+interface CaseLocation {
+  setId: Id<"algorithmSets">;
+  setName: string;
+  caseId?: Id<"algorithmCases">;
+  caseName?: string;
+}
+
+/** Goes to a case's algorithms from anywhere on the page. */
+export type OpenCase = (location: CaseLocation) => void;
 
 export default function AdminAlgorithms() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [editingSet, setEditingSet] = useState<Id<"algorithmSets"> | null>(
-    null,
-  );
-  const [showNewSetModal, setShowNewSetModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [viewingCases, setViewingCases] = useState<{
-    setId: Id<"algorithmSets">;
-    setName: string;
-  } | null>(null);
+  const convex = useConvex();
+  const run = useAdminAction();
+  // Live, so a saved change shows straight away.
+  const sets = useQuery(api.adminAlgorithms.listSets, {});
+  const deleteSet = useMutation(api.adminAlgorithms.deleteSet);
 
-  const { data: sets } = useCachedQuery(
-    api.admin.getAllSetsForAdmin,
-    {},
-    {
-      cacheKey: ADMIN_CACHE_KEYS.algorithmSets,
-      ttl: ADMIN_CACHE_TTLS.algorithms,
-    },
-  );
-  const deleteSetMutation = useMutation(api.admin.deleteAlgorithmSet);
+  const [search, setSearch] = useState("");
+  const [location, setLocation] = useState<CaseLocation | null>(null);
+  const [editing, setEditing] = useState<Id<"algorithmSets"> | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [issues, setIssues] = useState<HealthIssue[] | null>(null);
+  const analyticsPanel = useCollapsed("admin-algorithms-analytics", true);
+  const healthPanel = useCollapsed("admin-algorithms-health", true);
+  const setsPanel = useCollapsed("admin-algorithms-sets", true);
 
-  const setDelete = useConfirmDelete<{
-    _id: Id<"algorithmSets">;
-    name: string;
-  }>(async (set) => {
-    await deleteSetMutation({ setId: set._id });
+  const removal = useConfirmDelete<{ _id: Id<"algorithmSets">; name: string }>(async (set) => {
+    await run("delete_set", "Set deleted", () => deleteSet({ setId: set._id }));
   });
 
-  const filteredSets = sets?.filter(
-    (s) =>
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.category.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const exportCatalog = async () => {
+    setExporting(true);
+    await run("export", "Catalog exported", async () => {
+      const catalog = await convex.query(api.adminAlgorithms.getCatalog, {});
+      const date = new Date().toISOString().slice(0, 10);
+      downloadText(
+        JSON.stringify(catalog, null, 2),
+        `cubedev-algorithm-catalog-${date}.json`,
+        "json",
+      );
+    });
+    setExporting(false);
+  };
 
-  const currentSet = editingSet
-    ? sets?.find((s) => s._id === editingSet)
-    : null;
-
-  // If viewing a specific set's cases
-  if (viewingCases) {
+  if (location) {
     return (
       <div className="min-h-full p-3 sm:p-4 md:p-6 lg:p-8">
         <CasesListView
-          setId={viewingCases.setId}
-          setName={viewingCases.setName}
-          onBack={() => setViewingCases(null)}
+          setId={location.setId}
+          setName={location.setName}
+          initialCase={
+            location.caseId && location.caseName
+              ? { caseId: location.caseId, caseName: location.caseName }
+              : undefined
+          }
+          onBack={() => setLocation(null)}
         />
       </div>
     );
   }
 
+  const query = search.trim().toLowerCase();
+  const visible = sets?.filter((set) =>
+    `${set.name} ${set.category}`.toLowerCase().includes(query),
+  );
+  const editedSet = sets?.find((set) => set._id === editing);
+
   return (
     <div className="min-h-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
-      {/* Analytics */}
-      <CollapsibleCard
-        title="Analytics"
-        storageKey="admin-algorithms-analytics"
-        defaultOpen={true}
-      >
-        <AlgorithmAnalytics />
+      <CollapsibleCard title="Learning" variant="static" {...analyticsPanel}>
+        <AlgorithmAnalytics onOpenCase={setLocation} />
       </CollapsibleCard>
 
-      {/* Algorithm Sets */}
+      <CollapsibleCard title="Catalog health" variant="static" {...healthPanel}>
+        <CatalogHealth
+          issues={issues}
+          onChecked={setIssues}
+          sets={sets ?? []}
+          onOpenCase={setLocation}
+        />
+      </CollapsibleCard>
+
       <CollapsibleCard
-        title={`Algorithm Sets${sets ? ` (${sets.length})` : ""}`}
-        storageKey="admin-algorithms-sets"
-        defaultOpen={true}
-        headerExtra={
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowImportModal(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-(--surface-elevated) hover:bg-(--border) border border-(--border) rounded-(--radius-control) text-(--text-secondary) transition-colors font-inter"
+        title={`Algorithm sets${sets ? ` (${sets.length})` : ""}`}
+        variant="static"
+        stackActions
+        {...setsPanel}
+        actions={
+          <div className="flex flex-1 gap-2 *:flex-1 sm:*:flex-none">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void exportCatalog()}
+              loading={exporting}
+              iconLeft={<Download aria-hidden className="w-4 h-4" />}
             >
-              <Upload className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Import</span>
-            </button>
-            <button
-              onClick={() => setShowNewSetModal(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-(--primary) hover:bg-(--primary-hover) text-(--on-primary) rounded-(--radius-control) transition-colors font-inter"
+              Export
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setImporting(true)}
+              iconLeft={<Upload aria-hidden className="w-4 h-4" />}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Set</span>
-            </button>
+              Import
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setEditing("new")}
+              iconLeft={<Plus aria-hidden className="w-4 h-4" />}
+            >
+              Add set
+            </Button>
           </div>
         }
       >
-        {/* Search */}
         <SearchInput
-          size="sm"
-          placeholder="Search sets by name or category..."
+          placeholder="Search sets by name or category…"
           aria-label="Search sets by name or category"
-          value={searchQuery}
-          onChange={setSearchQuery}
+          value={search}
+          onChange={setSearch}
           className="mb-4"
         />
-
-        {/* Sets Grid */}
-        {sets === undefined ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="timer-card animate-pulse h-48" />
+        {visible === undefined ? (
+          <div className="grid md:grid-cols-2 gap-3 sm:gap-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <SkeletonCard key={index} lines={4} />
             ))}
           </div>
-        ) : filteredSets && filteredSets.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-            {filteredSets.map((set) => (
+        ) : visible.length > 0 ? (
+          <div className="grid md:grid-cols-2 gap-3 sm:gap-4">
+            {visible.map((set) => (
               <AlgorithmSetCard
                 key={set._id}
                 set={set}
-                onEdit={() => setEditingSet(set._id)}
-                onDelete={() =>
-                  setDelete.request({ _id: set._id, name: set.name })
-                }
-                onViewCases={() =>
-                  setViewingCases({ setId: set._id, setName: set.name })
-                }
+                onEdit={() => setEditing(set._id)}
+                onDelete={() => removal.request({ _id: set._id, name: set.name })}
+                onViewCases={() => setLocation({ setId: set._id, setName: set.name })}
               />
             ))}
           </div>
         ) : (
-          <div className="timer-card text-center py-8">
-            <BookOpen className="w-12 h-12 text-(--text-muted) mx-auto mb-3" />
-            <p className="text-(--text-muted) font-inter">
-              No algorithm sets found
-            </p>
-          </div>
+          <EmptyState icon={<BookOpen />} title="No algorithm sets found" />
         )}
       </CollapsibleCard>
 
-      {/* Modals */}
-      {showNewSetModal && (
-        <EditSetModal onClose={() => setShowNewSetModal(false)} isNew />
-      )}
-
-      {editingSet && currentSet && (
-        <EditSetModal set={currentSet} onClose={() => setEditingSet(null)} />
-      )}
-
+      {editing === "new" && <EditSetModal onClose={() => setEditing(null)} isNew />}
+      {editedSet && <EditSetModal set={editedSet} onClose={() => setEditing(null)} />}
+      {importing && <ImportModal onClose={() => setImporting(false)} />}
       <ConfirmDeleteModal
-        isOpen={setDelete.isOpen}
-        onClose={setDelete.cancel}
-        onConfirm={setDelete.confirm}
-        isDeleting={setDelete.isDeleting}
-        title="Delete Algorithm Set?"
+        isOpen={removal.isOpen}
+        onClose={removal.cancel}
+        onConfirm={removal.confirm}
+        isDeleting={removal.isDeleting}
+        title="Delete algorithm set?"
         description="Are you sure you want to delete this algorithm set?"
-        itemName={setDelete.target?.name}
-        warning="This will permanently delete this set, all its cases, algorithms, and user progress."
-        confirmLabel="Delete Set"
-      />
-
-      <ImportModal
-        isOpen={showImportModal}
-        onClose={() => setShowImportModal(false)}
+        itemName={removal.target?.name}
+        warning="This permanently deletes the set, its cases and algorithms, and everyone's progress on them."
+        confirmLabel="Delete set"
       />
     </div>
   );

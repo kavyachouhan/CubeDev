@@ -124,7 +124,12 @@ const data = useQuery(
 |---|---|
 | [convex/schema.ts](../convex/schema.ts) | All 28 table definitions and their indexes |
 | [convex/users.ts](../convex/users.ts) | Login upsert, user lookup, settings, account deletion — **plus all timer data**: sessions, solves, batch import, stats, heatmap |
-| [convex/algorithms.ts](../convex/algorithms.ts) | Sets/cases/algs, spaced-repetition progress, practice sessions, recognition metrics, custom sets |
+| [convex/trainer.ts](../convex/trainer.ts) | Algorithm Trainer writes: learning, reviews (idempotent, undoable), Already Known, limits and focus |
+| [convex/trainerViews.ts](../convex/trainerViews.ts) | Algorithm Trainer reads: Today, Library, set/case pages, practice queues, Progress, review notifications |
+| [convex/trainerModel.ts](../convex/trainerModel.ts) | Shared trainer helpers (not Convex functions) |
+| [convex/algorithms.ts](../convex/algorithms.ts) | Custom algorithm sets |
+| [convex/adminAlgorithms.ts](../convex/adminAlgorithms.ts) | Admin algorithm console: learning analytics, catalogue editing, export and batched import. A case's recommended algorithm is the source of truth for its moves |
+| [convex/helpContent/](../convex/helpContent/) | Help Center article text shared by the seed and [convex/helpMigrations.ts](../convex/helpMigrations.ts), which updates a live Help Center |
 | [convex/coach.ts](../convex/coach.ts) | Coach profiles, goals + history, weekly plan generation, journal, progress snapshots |
 | [convex/challengeRooms.ts](../convex/challengeRooms.ts) | Room lifecycle, join, solve submission, ranking, expiry processing |
 | [convex/challengeStats.ts](../convex/challengeStats.ts) | Per-user challenge aggregates |
@@ -145,13 +150,24 @@ const data = useQuery(
 | Identity | `users`, `userIdentifierAliases` |
 | Timer | `sessions`, `solves`, `userEventStats` |
 | Challenges | `challengeRooms`, `roomParticipants`, `roomSolves` |
-| Algorithm trainer | `algorithmSets`, `algorithmCases`, `algorithms`, `userAlgorithmProgress`, `customAlgorithmSets`, `algorithmPracticeSessions` |
+| Algorithm trainer | `algorithmSets`, `algorithmCases`, `algorithms`, `userAlgorithmProgress`, `algorithmReviews`, `algorithmDailyStats`, `algorithmTrainerSettings`, `customAlgorithmSets`, `algorithmPracticeSessions` |
 | Coach | `coachProfiles`, `coachTrainingPlans`, `coachJournalEntries`, `coachProgressSnapshots`, `coachGoalHistory` |
 | Competitions | `competitionSimulations`, `competitionSimulationResults` |
 | Notifications | `pushSubscriptions`, `pushNotificationLog`, `reminderRunMetrics` |
 | Content & ops | `faqCategories`, `faqArticles`, `contactMessages`, `feedbackResponses`, `featureLabels` |
 
 Nearly every table carries a `by_user` index plus composite indexes matching its exact access patterns. Follow that: add an index rather than filtering in JS.
+
+### Algorithm Trainer scheduling
+
+All scheduling goes through `applyReview` in [lib/algorithms/srs.ts](../lib/algorithms/srs.ts): the FSRS-5 memory model plus motor-learning rules, pure and deterministic, shared by the server and the practice screen. Nothing else may write a due date from a review.
+
+- **States:** New → Learning (two recalls in the session, one on a later day) → Reviewing → Mastered. Mastered stays scheduled; forgetting returns an algorithm to Learning.
+- **Due is by local day.** The client sends its `TrainerDay`; mutations reject one that isn't today.
+- **Extra practice** on something not due only changes the schedule when it is forgotten.
+- **One progress row per algorithm**, whether it is a catalogue case or written by the user, so every set shares progress.
+- `algorithmReviews` keeps the state each answer replaced, for undo. `algorithmDailyStats` is updated in the same transaction and backs limits, streaks and the heatmap.
+- Rows from before FSRS are converted on read; [convex/trainerMigrations.ts](../convex/trainerMigrations.ts) stores the result.
 
 ### Crons — [convex/crons.ts](../convex/crons.ts)
 

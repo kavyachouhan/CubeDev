@@ -86,9 +86,7 @@ export const ADMIN_CACHE_KEYS = {
   notificationTypes: "notification_types",
 
   // Algorithms
-  algorithmSets: "algorithm_sets",
   algorithmAnalytics: "algorithm_analytics",
-  algorithmExportData: "algorithm_export_data",
   algorithmCases: (setId: string) => `algorithm_cases_${setId}`,
   algorithmsList: (caseId: string) => `algorithms_list_${caseId}`,
 };

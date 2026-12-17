@@ -239,7 +239,8 @@ than inline.
 and `aria-invalid`) wrapping `Input`, `Textarea`, `Select`, `SearchInput`,
 `Checkbox` or `Slider`. `NumberStepper` for a bounded whole number (− / field
 / +, arrow and PageUp/PageDown keys) — never `<Input type="number">`, whose
-native spinner cannot be styled. `Switch` / `SwitchRow` for on-off settings — never a
+native spinner cannot be styled. `ImportSource` for the paste-or-upload half of
+any import dialog; the dialog adds validation and a list of supported formats. `Switch` / `SwitchRow` for on-off settings — never a
 `<div>` with a click handler. `SettingRow` and `OptionTiles` for settings
 screens.
 
@@ -277,6 +278,10 @@ outlined in its tone with a heavier rule down the left edge. `action` takes the
 next step and drops below the text on a phone; `adornment` takes a small
 control (refresh, dismiss) that stays on the title row at every width. For
 transient feedback use `Alert` instead.
+
+`ActivityHeatmap` — the only activity calendar: totals, streaks, a period switch
+and one column per week. Give it calendar dates (`YYYY-MM-DD`) and the unit being
+counted; never build a second heatmap for a new kind of practice.
 
 `SettingGroup` — a labelled panel of related rows inside a settings `Card`, so
 every settings card has the same two levels: card title, then groups.

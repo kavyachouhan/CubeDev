@@ -3,7 +3,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Practice Session | Algorithm Trainer | CubeDev",
   description:
-    "Practice speedcubing algorithms with spaced repetition, drill mode, and recognition training. Improve your algorithm recognition and execution speed.",
+    "Practice speedcubing algorithms with spaced repetition: due reviews, new algorithms and the ones you keep missing.",
   keywords: [
     "algorithm practice",
     "spaced repetition",

@@ -9,6 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as adminAlgorithms from "../adminAlgorithms.js";
 import type * as adminAuth from "../adminAuth.js";
 import type * as adminChallenges from "../adminChallenges.js";
 import type * as adminCompetitions from "../adminCompetitions.js";
@@ -32,6 +33,8 @@ import type * as feedbackMigrations from "../feedbackMigrations.js";
 import type * as feedbackResponses from "../feedbackResponses.js";
 import type * as feedbackSubmissions from "../feedbackSubmissions.js";
 import type * as feedbackValidators from "../feedbackValidators.js";
+import type * as helpContent_algorithmTrainer from "../helpContent/algorithmTrainer.js";
+import type * as helpMigrations from "../helpMigrations.js";
 import type * as http from "../http.js";
 import type * as identifierResolver from "../identifierResolver.js";
 import type * as jwksNode from "../jwksNode.js";
@@ -46,6 +49,11 @@ import type * as seedF2L from "../seedF2L.js";
 import type * as seedFAQ from "../seedFAQ.js";
 import type * as seedOLL from "../seedOLL.js";
 import type * as seedZBLL from "../seedZBLL.js";
+import type * as trainer from "../trainer.js";
+import type * as trainerMigrations from "../trainerMigrations.js";
+import type * as trainerModel from "../trainerModel.js";
+import type * as trainerValidators from "../trainerValidators.js";
+import type * as trainerViews from "../trainerViews.js";
 import type * as updateZBLL from "../updateZBLL.js";
 import type * as userProjection from "../userProjection.js";
 import type * as users from "../users.js";
@@ -58,6 +66,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  adminAlgorithms: typeof adminAlgorithms;
   adminAuth: typeof adminAuth;
   adminChallenges: typeof adminChallenges;
   adminCompetitions: typeof adminCompetitions;
@@ -81,6 +90,8 @@ declare const fullApi: ApiFromModules<{
   feedbackResponses: typeof feedbackResponses;
   feedbackSubmissions: typeof feedbackSubmissions;
   feedbackValidators: typeof feedbackValidators;
+  "helpContent/algorithmTrainer": typeof helpContent_algorithmTrainer;
+  helpMigrations: typeof helpMigrations;
   http: typeof http;
   identifierResolver: typeof identifierResolver;
   jwksNode: typeof jwksNode;
@@ -95,6 +106,11 @@ declare const fullApi: ApiFromModules<{
   seedFAQ: typeof seedFAQ;
   seedOLL: typeof seedOLL;
   seedZBLL: typeof seedZBLL;
+  trainer: typeof trainer;
+  trainerMigrations: typeof trainerMigrations;
+  trainerModel: typeof trainerModel;
+  trainerValidators: typeof trainerValidators;
+  trainerViews: typeof trainerViews;
   updateZBLL: typeof updateZBLL;
   userProjection: typeof userProjection;
   users: typeof users;

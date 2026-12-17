@@ -44,7 +44,7 @@ CubeDev is a comprehensive speedcubing platform that provides tools and resource
 - COLL (Corners of Last Layer) algorithm sets
 - Custom algorithm set creation
 - Spaced Repetition System (SRS) for memory retention
-- Multiple practice modes: Recognition Drill, Execution Drill, Infinite Drill, Blind Recognition
+- Practice modes: Due for Review, Learn New, Weak Algorithms, Full Revision, Custom Practice, and a timed Speed Drill
 - 3D cube visualization with playback controls
 
 ### Competition Simulations

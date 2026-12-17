@@ -1,0 +1,2351 @@
+{
+  "sets": [],
+  "cases": [
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 1",
+      "slug": "oll-1",
+      "setupMoves": "F R' F' R U2' F R' F' R2' U2' R'",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "No corners have yellow on top",
+        "Often called the Blank"
+      ],
+      "probability": 0.009259
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 2",
+      "slug": "oll-2",
+      "setupMoves": "f U R U' R' f' F U R U' R' F'",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "No corners have yellow on top",
+        "Often called the Zamboni"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 3",
+      "slug": "oll-3",
+      "setupMoves": "F U R U' R' F' U f U R U' R' f' y",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "One corner has yellow on top"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 4",
+      "slug": "oll-4",
+      "setupMoves": "F U R U' R' F' U' f U R U' R' f' y",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "One corner has yellow on top"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 5",
+      "slug": "oll-5",
+      "setupMoves": "r' U' R U' R' U2' r",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Lefty-Square"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 6",
+      "slug": "oll-6",
+      "setupMoves": "r U R' U R U2' r'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Righty-Square"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 7",
+      "slug": "oll-7",
+      "setupMoves": "r U2' R' U' R U' r'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Lightning"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 8",
+      "slug": "oll-8",
+      "setupMoves": "r' U2' R U R' U r y2'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Reverse Lightning"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 9",
+      "slug": "oll-9",
+      "setupMoves": "F U R U' R2' F' R U R U' R' y'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Kite"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 10",
+      "slug": "oll-10",
+      "setupMoves": "R U2' R' F R' F' R U' R U' R'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Anti-Kite"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 11",
+      "slug": "oll-11",
+      "setupMoves": "M U' R U2' R' U' R U' R2' r",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Downstairs"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 12",
+      "slug": "oll-12",
+      "setupMoves": "F U R U' R' F' U' F U R U' R' F'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "One corner has yellow on top",
+        "Often called the Upstairs"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 13",
+      "slug": "oll-13",
+      "setupMoves": "F' U' F r U' r' U r U r'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "One corner has yellow on top",
+        "Often called the Gun"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 14",
+      "slug": "oll-14",
+      "setupMoves": "F U F' R' F R U' R' F' R",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "One corner has yellow on top",
+        "Often called the Anti-Gun"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 15",
+      "slug": "oll-15",
+      "setupMoves": "r' U' r U' R' U R r' U r",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "One corner has yellow on top",
+        "Often called the Squeegee"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 16",
+      "slug": "oll-16",
+      "setupMoves": "r U r' U R U' R' r U' r'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "One corner has yellow on top",
+        "Often called the Anti-Squeegee"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 17",
+      "slug": "oll-17",
+      "setupMoves": "F R' F' R U2' F R' F' R U' R U' R'",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "Two corners have yellow on top",
+        "Often called the Slash"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 18",
+      "slug": "oll-18",
+      "setupMoves": "r' U2' R U R' U r2' U2' R' U' R U' r'",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "Two corners have yellow on top",
+        "Often called the Crown"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 19",
+      "slug": "oll-19",
+      "setupMoves": "F R' F' R M U R U' R' U' M'",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "Two corners have yellow on top",
+        "Often called the Bunny"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 20",
+      "slug": "oll-20",
+      "setupMoves": "r U R' U' M2' U R U' R' U' M'",
+      "recognition": [
+        "No edges oriented: a dot in the middle",
+        "All four corners have yellow on top",
+        "Often called the X"
+      ],
+      "probability": 0.00463
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 21",
+      "slug": "oll-21",
+      "setupMoves": "R U R' U R U' R' U R U2' R' y'",
+      "recognition": [
+        "All edges oriented: a cross",
+        "No corners have yellow on top",
+        "Often called the Cross"
+      ],
+      "probability": 0.009259
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 22",
+      "slug": "oll-22",
+      "setupMoves": "R' U2' R2' U R2' U R2' U2' R'",
+      "recognition": [
+        "All edges oriented: a cross",
+        "No corners have yellow on top",
+        "Often called the Bruno"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 23",
+      "slug": "oll-23",
+      "setupMoves": "R U2' R D R' U2' R D' R2'",
+      "recognition": [
+        "All edges oriented: a cross",
+        "Two corners have yellow on top",
+        "Often called the Headlights"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 24",
+      "slug": "oll-24",
+      "setupMoves": "F R' F' r U R U' r'",
+      "recognition": [
+        "All edges oriented: a cross",
+        "Two corners have yellow on top",
+        "Often called the Chameleon"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 25",
+      "slug": "oll-25",
+      "setupMoves": "R' F' r U R U' r' F y'",
+      "recognition": [
+        "All edges oriented: a cross",
+        "Two corners have yellow on top",
+        "Often called the Bowtie"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 26",
+      "slug": "oll-26",
+      "setupMoves": "R U R' U R U2' R' y'",
+      "recognition": [
+        "All edges oriented: a cross",
+        "One corner has yellow on top",
+        "Often called the Anti-Sune"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 27",
+      "slug": "oll-27",
+      "setupMoves": "R U2' R' U' R U' R'",
+      "recognition": [
+        "All edges oriented: a cross",
+        "One corner has yellow on top",
+        "Often called the Sune"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 28",
+      "slug": "oll-28",
+      "setupMoves": "R U R' U' M' U R U' r'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "All four corners have yellow on top",
+        "Often called the Arrow"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 29",
+      "slug": "oll-29",
+      "setupMoves": "M F R' F' R U R U' R' U' M'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 30",
+      "slug": "oll-30",
+      "setupMoves": "F U R U2' R' U R U2' R' U' F'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 31",
+      "slug": "oll-31",
+      "setupMoves": "R' F R U R' U' F' U R",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Couch"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 32",
+      "slug": "oll-32",
+      "setupMoves": "f R' F' R U R U' R' S'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Anti-Couch"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 33",
+      "slug": "oll-33",
+      "setupMoves": "F R' F' R U R U' R'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "Two corners have yellow on top",
+        "Often called the Key"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 34",
+      "slug": "oll-34",
+      "setupMoves": "F U R' U' R' F' R U R2' U' R' y2'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "Two corners have yellow on top",
+        "Often called the City"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 35",
+      "slug": "oll-35",
+      "setupMoves": "R U2' R' F R' F' R2' U2' R'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Fish Salad"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 36",
+      "slug": "oll-36",
+      "setupMoves": "F' L F L' U' L' U' L U L' U L y2'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Wario"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 37",
+      "slug": "oll-37",
+      "setupMoves": "F R U' R' U R U R' F'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Mounted Fish"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 38",
+      "slug": "oll-38",
+      "setupMoves": "F R' F' R U R U R' U' R U' R'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Mario"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 39",
+      "slug": "oll-39",
+      "setupMoves": "L U F' U' L' U L F L' y'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "Two corners have yellow on top",
+        "Often called the Lefty Big Lightning"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 40",
+      "slug": "oll-40",
+      "setupMoves": "R' U' F U R U' R' F' R y'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "Two corners have yellow on top",
+        "Often called the Big Lightning"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 41",
+      "slug": "oll-41",
+      "setupMoves": "F U R U' R' F' R U2' R' U' R U' R'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Poodle"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 42",
+      "slug": "oll-42",
+      "setupMoves": "F U R U' R' F' R' U2' R U R' U R",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Anti-Poodle"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 43",
+      "slug": "oll-43",
+      "setupMoves": "f' U' L' U L f",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the Inverse P"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 44",
+      "slug": "oll-44",
+      "setupMoves": "f U R U' R' f'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "Two corners have yellow on top",
+        "Often called the P"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 45",
+      "slug": "oll-45",
+      "setupMoves": "F U R U' R' F'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "Two corners have yellow on top",
+        "Often called the T"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 46",
+      "slug": "oll-46",
+      "setupMoves": "R' U' F R' F' R U R",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "Two corners have yellow on top",
+        "Often called the Seein' Headlights"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 47",
+      "slug": "oll-47",
+      "setupMoves": "F' U' L' U L U' L' U L F",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "No corners have yellow on top",
+        "Often called the Anti-Breakneck"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 48",
+      "slug": "oll-48",
+      "setupMoves": "F U R U' R' U R U' R' F'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "No corners have yellow on top",
+        "Often called the Breakneck"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 49",
+      "slug": "oll-49",
+      "setupMoves": "r' U r2' U' r2' U' r2' U r' y2'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "No corners have yellow on top",
+        "Often called the Back Squeezy"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 50",
+      "slug": "oll-50",
+      "setupMoves": "r U' r2' U r2' U r2' U' r",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "No corners have yellow on top",
+        "Often called the Front Squeezy"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 51",
+      "slug": "oll-51",
+      "setupMoves": "f U R U' R' U R U' R' f'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "No corners have yellow on top",
+        "Often called the Ant"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 52",
+      "slug": "oll-52",
+      "setupMoves": "F R U R' d R' U' R U' R'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "No corners have yellow on top",
+        "Often called the Rice Cooker"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 53",
+      "slug": "oll-53",
+      "setupMoves": "r' U2' R U R' U' R U R' U r",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "No corners have yellow on top",
+        "Often called the Frying Pan"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 54",
+      "slug": "oll-54",
+      "setupMoves": "r U2' R' U' R U R' U' R U' r'",
+      "recognition": [
+        "Two adjacent edges oriented: a small L in the middle",
+        "No corners have yellow on top",
+        "Often called the Anti-Frying Pan"
+      ],
+      "probability": 0.018519
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 55",
+      "slug": "oll-55",
+      "setupMoves": "F R' F' U2' R U R' U R2' U2' R'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "No corners have yellow on top",
+        "Often called the Highway"
+      ],
+      "probability": 0.009259
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 56",
+      "slug": "oll-56",
+      "setupMoves": "r U r' R U R' U' R U R' U' r U' r'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "No corners have yellow on top",
+        "Often called the Streetlights"
+      ],
+      "probability": 0.009259
+    },
+    {
+      "setSlug": "oll",
+      "caseName": "OLL 57",
+      "slug": "oll-57",
+      "setupMoves": "r U R' U' M U R U' R'",
+      "recognition": [
+        "Two opposite edges oriented: a line through the middle",
+        "All four corners have yellow on top",
+        "Often called the H"
+      ],
+      "probability": 0.009259
+    }
+  ],
+  "algorithms": [
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-1",
+      "notation": "R U2 R2' F R F' U2 R' F R F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R U2 R', then a sledgehammer (R' F R F'), U2, and another sledgehammer."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-1",
+      "notation": "R U2 R2 F R F' U2 R' F R F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-1",
+      "notation": "y R U' R2 D' r U' r' D R2 U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-1",
+      "notation": "f R U R' U' R f' U' r' U' R U M'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-1",
+      "notation": "L' U2 L2 F' L' F U2 L F' L' F",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-2",
+      "notation": "F R U R' U' F' f R U R' U' f'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "F, sexy move, F', then f, sexy move, f'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-2",
+      "notation": "y' R U' R2 D' r U r' D R2 U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-2",
+      "notation": "F R U R' U' S R U R' U' f'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-2",
+      "notation": "y r U r' U2 R U2 R' U2 r U' r'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-3",
+      "notation": "y' f R U R' U' f' U' F R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "f, sexy move, f', then U' and the T case: F, sexy move, F'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-3",
+      "notation": "y R' F2 R2 U2 R' F R U2 R2 F2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-3",
+      "notation": "r' R2 U R' U r U2 r' U M'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-3",
+      "notation": "M R U R' U r U2 r' U M'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-4",
+      "notation": "y' f R U R' U' f' U F R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "f, sexy move, f', then U and the T case: F, sexy move, F'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-4",
+      "notation": "y' R' F2 R2 U2 R' F' R U2 R2 F2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-4",
+      "notation": "R' F R F' U' S R' U' R U R S'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-4",
+      "notation": "y F U R U' R' F' U' F R U R' U' F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-5",
+      "notation": "r' U2 R U R' U r",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of OLL 6."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-5",
+      "notation": "y2 l' U2 L U L' U l",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-5",
+      "notation": "y2 R' F2 r U r' F R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-5",
+      "notation": "y2 R' F2 L F L' F R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-6",
+      "notation": "r U2 R' U' R U' r'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "An Anti-Sune that starts and ends with wide r moves."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-6",
+      "notation": "F U' R2 D R' U' R D' R2 U F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-6",
+      "notation": "y2 l U2 L' U' L U' l'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-6",
+      "notation": "L F2 l' U' l F' L'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-7",
+      "notation": "r U R' U R U2 r'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "A Sune done with wide r moves."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-7",
+      "notation": "S' R U R' U R U2 R' U S",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-7",
+      "notation": "L' U2 L U2 L F' L' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-7",
+      "notation": "y2 f R U R' U' f' y2 F R' F' r U R U' r'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-8",
+      "notation": "y2 r' U' R U' R' U2 r",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of OLL 7, done with wide moves."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-8",
+      "notation": "l' U' L U' L' U2 l",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-8",
+      "notation": "R U2 R' U2 R' F R F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-8",
+      "notation": "R' F' r U' r' F2 R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-9",
+      "notation": "y R U R' U' R' F R2 U R' U' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-9",
+      "notation": "R U2 R' U' S' R U' R' S",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-9",
+      "notation": "y' L' U' L U' L F' L' F L' U2 L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-9",
+      "notation": "y2 F' U' F r U' r' U r U r'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-10",
+      "notation": "R U R' U R' F R F' R U2 R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "A Sune with a sledgehammer in the middle: R U R' U, sledgehammer, R U2 R'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-10",
+      "notation": "y F U F' R' F R U' R' F' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-10",
+      "notation": "y2 L' U' L U L F' L2 U' L U F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-10",
+      "notation": "y M' R' U2 R U R' U R U M",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-11",
+      "notation": "M R U R' U R U2 R' U M'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "M, then a Sune, then U M'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-11",
+      "notation": "r' R2 U R' U R U2 R' U M'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-11",
+      "notation": "y2 r U R' U R' F R F' R U2 r'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-11",
+      "notation": "S R U R' U R U2 R' U2 S'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-12",
+      "notation": "y' M' R' U' R U' R' U2 R U' M",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "M', then a mirrored Sune, then U' M."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-12",
+      "notation": "F R U R' U' F' U F R U R' U' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-12",
+      "notation": "y' S R' U' R U' R' U2 R U2 S'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-12",
+      "notation": "y M L' U' L U' L' U2 L U' M'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-13",
+      "notation": "r U' r' U' r U r' F' U F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-13",
+      "notation": "F U R U2 R' U' R U R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-13",
+      "notation": "F U R U' R2 F' R U R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-13",
+      "notation": "y2 f R U R2 U' R' U R U' f'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-14",
+      "notation": "R' F R U R' F' R F U' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-14",
+      "notation": "r U R' U' r' F R2 U R' U' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-14",
+      "notation": "l' U l U l' U' l F U' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-14",
+      "notation": "S R U R' U' R' F R2 U R' U' f'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-15",
+      "notation": "r' U' r R' U' R U r' U r",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-15",
+      "notation": "y2 l' U' l L' U' L U l' U l",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-15",
+      "notation": "r' U' M' U' R U r' U r",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-15",
+      "notation": "y2 R' F' R L' U' L U R' F R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-16",
+      "notation": "r U r' R U R' U' r U' r'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of OLL 15."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-16",
+      "notation": "r U M U R' U' r U' r'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-16",
+      "notation": "y2 R' F R U R' U' F' R U' R' U2 R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-16",
+      "notation": "y2 l U l' L U L' U' l U' l'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-17",
+      "notation": "R U R' U R' F R F' U2 R' F R F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R U R' U, a sledgehammer, U2, and another sledgehammer."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-17",
+      "notation": "y2 F R' F' R U S' R U' R' S",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-17",
+      "notation": "y2 F R' F' R2 r' U R U' R' U' M'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-17",
+      "notation": "y' F' r U r' U' S r' F r S'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-18",
+      "notation": "y R U2 R2' F R F' U2 M' U R U' r'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-18",
+      "notation": "y R U2 R2 F R F' U2 M' U R U' r'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-18",
+      "notation": "r U R' U R U2 r2 U' R U' R' U2 r",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-18",
+      "notation": "y F S' R U' R' S R U2 R' U' F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-18",
+      "notation": "R D r' U' r D' R' U' R2 F R F' R",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-19",
+      "notation": "M U R U R' U' M' R' F R F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "M U, sexy move, M', then a sledgehammer."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-19",
+      "notation": "y S' R U R' S U' R' F R F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-19",
+      "notation": "R' U2 F R U R' U' F2 U2 F R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-19",
+      "notation": "r' R U R U R' U' r R2 F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-20",
+      "notation": "r U R' U' M2 U R U' R' U' M'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-20",
+      "notation": "M' U2 M U2 M' U M U2 M' U2 M",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-20",
+      "notation": "S' R U R' S U' M' U R U' r'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-20",
+      "notation": "S R' U' R U R U R U' R' S'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-21",
+      "notation": "R U R' U R U' R' U R U2 R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Starts and ends like a Sune."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-21",
+      "notation": "y R U2 R' U' R U R' U' R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-21",
+      "notation": "y F R U R' U' R U R' U' R U R' U' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-21",
+      "notation": "R' U' R U' R' U R U' R' U2 R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-22",
+      "notation": "R U2 R2' U' R2 U' R2' U2' R",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Keep your right hand on the R face the whole time and turn U with your left hand."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-22",
+      "notation": "R U2 R2 U' R2 U' R2 U2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-22",
+      "notation": "f R U R' U' S' R U R' U' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-22",
+      "notation": "R' U2 R2 U R2 U R2 U2 R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-22",
+      "notation": "f R U R' U' f' F R U R' U' F'",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-23",
+      "notation": "R2 D R' U2 R D' R' U2 R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The D and D' moves are the hard part. Practise them slowly first."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-23",
+      "notation": "y2 R2 D' R U2 R' D R U2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-23",
+      "notation": "R U R' U R U2 R2 U' R U' R' U2 R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-23",
+      "notation": "y R U R' U' R U' R' U2 R U' R' U2 R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-24",
+      "notation": "r U R' U' r' F R F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "A sexy move done with r instead of R, then a sledgehammer that starts with r'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-24",
+      "notation": "y2 R' F' r U R U' r' F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-24",
+      "notation": "y R U R D R' U' R D' R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-24",
+      "notation": "y' x' R U R' D R U' R' D' x",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-25",
+      "notation": "y F' r U R' U' r' F R",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "OLL 24's algorithm with its final F' moved to the front."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-25",
+      "notation": "R U2 R D R' U2 R D' R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-25",
+      "notation": "F R' F' r U R U' r'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-25",
+      "notation": "x R' U R D' R' U' R D x'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-26",
+      "notation": "y R U2 R' U' R U' R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The Sune done backwards."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-26",
+      "notation": "R' U' R U' R' U2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-26",
+      "notation": "y2 L' U' L U' L' U2 L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-26",
+      "notation": "y2 L' U R U' L U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-27",
+      "notation": "R U R' U R U2 R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The Sune. Many other OLLs are built from it, so learn it well."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-27",
+      "notation": "y' R' U2 R U R' U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-27",
+      "notation": "y L' U2 L U L' U L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-27",
+      "notation": "y2 L U L' U L U2 L'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-28",
+      "notation": "r U R' U' M U R U' R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "A wide sexy move (r U R' U'), M, then U R U' R'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-28",
+      "notation": "r U R' U' r' R U R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-28",
+      "notation": "R' F R S R' F' R S'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-28",
+      "notation": "y2 M' U M U2 M' U M",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-29",
+      "notation": "y R U R' U' R U' R' F' U' F R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-29",
+      "notation": "r2 D' r U r' D r2 U' r' U' r",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-29",
+      "notation": "y S' R U R' U' R' F R F' U S",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-29",
+      "notation": "M U R U R' U' R' F R F' M'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-30",
+      "notation": "y2 F U R U2 R' U' R U2 R' U' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-30",
+      "notation": "y' r' D' r U' r' D r2 U' r' U r U r'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-30",
+      "notation": "y2 F R' F R2 U' R' U' R U R' F2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-30",
+      "notation": "y S' R' U' R f R' U R U' F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-31",
+      "notation": "R' U' F U R U' R' F' R",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The inverse of OLL 40's algorithm."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-31",
+      "notation": "y S R U R' U' f' U' F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-31",
+      "notation": "y2 S' L' U' L U L F' L' f",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-31",
+      "notation": "y' F R' F' R U R U R' U' R U' R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-32",
+      "notation": "S R U R' U' R' F R f'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-32",
+      "notation": "y2 L U F' U' L' U L F L'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-32",
+      "notation": "R U B' U' R' U R B R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-32",
+      "notation": "y' R' F R F' U' r U' r' U r U r'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-33",
+      "notation": "R U R' U' R' F R F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "A sexy move, then a sledgehammer."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-33",
+      "notation": "y2 L' U' L U L F' L' F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-33",
+      "notation": "y2 r' F' r U r U' r' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-33",
+      "notation": "R U R' F' U' F R U' R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-34",
+      "notation": "y2 R U R2 U' R' F R U R U' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-34",
+      "notation": "y f R f' U' r' U' R U M'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-34",
+      "notation": "F R U R' U' R' F' r U R U' r'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-34",
+      "notation": "y2 R U R' U' B' R' F R F' B",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-35",
+      "notation": "R U2 R2' F R F' R U2 R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R U2 R', a sledgehammer, then R U2 R'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-35",
+      "notation": "R U2 R2 F R F' R U2 R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-35",
+      "notation": "f R U R' U' f' R U R' U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-35",
+      "notation": "R U2 R' d' R' F R U' R' F' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-35",
+      "notation": "y L' U2 L2 F' L' F L' U2 L",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-36",
+      "notation": "y2 L' U' L U' L' U L U L F' L' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-36",
+      "notation": "y R U R2 F' U' F U R2 U2 R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-36",
+      "notation": "y2 R U R' F' R U R' U' R' F R U' R' F R F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-36",
+      "notation": "R U R' U' F' U2 F U R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-37",
+      "notation": "F R U' R' U' R U R' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-37",
+      "notation": "F R' F' R U R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-37",
+      "notation": "y F' r U r' U' r' F r",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-37",
+      "notation": "R F R2 F' R U R2 U' R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-38",
+      "notation": "R U R' U R U' R' U' R' F R F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Starts like a Sune (R U R' U R U' R' U'), then a sledgehammer."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-38",
+      "notation": "y F R U' R' S U' R U R' f'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-38",
+      "notation": "r U R' U' r' F R U R U' R' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-38",
+      "notation": "y2 L U L' U L U' L' U' L' B L B'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-39",
+      "notation": "y L F' L' U' L U F U' L'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of OLL 40."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-39",
+      "notation": "y' f' r U r' U' r' F r S",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-39",
+      "notation": "y' R U R' F' U' F U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-39",
+      "notation": "y' f' L F L' U' L' U L S",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-40",
+      "notation": "y R' F R U R' U' F' U R",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R' F, a sexy move, F', then U R."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-40",
+      "notation": "y' f R' F' R U R U' R' S'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-40",
+      "notation": "R r D r' U r D' r' U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-40",
+      "notation": "y' L' U' L F U F' U' L' U2 L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-41",
+      "notation": "y2 R U R' U R U2 R' F R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "A Sune, then the T case: F, sexy move, F'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-41",
+      "notation": "y2 F U R2 D R' U' R D' R2 F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-41",
+      "notation": "y' S U' R' F' U' F U R S'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-41",
+      "notation": "M U' F' L' U' L U F M'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-42",
+      "notation": "R' U' R U' R' U2 R F R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R' U' R U' R' U2 R, then the T case: F, sexy move, F'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-42",
+      "notation": "y F S' R U R' U' F' U S",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-42",
+      "notation": "y R' F R F' R' F R F' R U R' U' R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-42",
+      "notation": "y R' U' F2 u' R U R' D R2 B",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-43",
+      "notation": "y R' U' F' U F R",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of OLL 44."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-43",
+      "notation": "y2 F' U' L' U L F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-43",
+      "notation": "f' L' U' L U f",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-43",
+      "notation": "B' U' R' U R B",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-44",
+      "notation": "f R U R' U' f'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "f, a sexy move, f'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-44",
+      "notation": "y2 F U R U' R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-44",
+      "notation": "y R U B U' B' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-44",
+      "notation": "y' L U F U' F' L'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-45",
+      "notation": "F R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "F, a sexy move, F'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-45",
+      "notation": "y R' F' U' F U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-45",
+      "notation": "y2 f U R U' R' f'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-45",
+      "notation": "y2 F' L' U' L U F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-46",
+      "notation": "R' U' R' F R F' U R",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R' U', a sledgehammer, then U R."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-46",
+      "notation": "R' F' U' F R U' R' U2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-46",
+      "notation": "y F R U R' U' F' U' R U R' U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-46",
+      "notation": "l' U2 L2 F' L' F U L' U l",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-47",
+      "notation": "F' L' U' L U L' U' L U F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-47",
+      "notation": "y' F R' F' R U2 R U' R' U R U2 R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-47",
+      "notation": "R' U' R' F R F' R' F R F' U R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-47",
+      "notation": "y' R' F' U' F U F' U' F U R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-48",
+      "notation": "F R U R' U' R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "F, two sexy moves, F'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-48",
+      "notation": "y2 f U R U' R' U R U' R' f'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-48",
+      "notation": "F l F l' U' l F l' U' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-48",
+      "notation": "R U2 R' U' R U R' U2 R' F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-49",
+      "notation": "y2 r U' r2 U r2 U r2 U' r",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of OLL 50."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-49",
+      "notation": "l U' l2 U l2 U l2 U' l",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-49",
+      "notation": "R B' R2 F R2 B R2 F' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-49",
+      "notation": "y2 R' F R' F' R2 U2 B' R B R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-50",
+      "notation": "r' U r2 U' r2 U' r2 U r'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Keep holding the r slice and don't regrip."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-50",
+      "notation": "y2 R' F R2 B' R2 F' R2 B R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-50",
+      "notation": "y' R U2 R' U' R U' R' F R U R' U' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-50",
+      "notation": "y2 l' U l2 U' l2 U' l2 U l'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-51",
+      "notation": "f R U R' U' R U R' U' f'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-51",
+      "notation": "y2 F U R U' R' U R U' R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-51",
+      "notation": "y' R' U' R' F R F' R U' R' U2 R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-51",
+      "notation": "y r' F' U' F U F' U' F U r",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-52",
+      "notation": "y2 R' F' U' F U' R U R' U R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-52",
+      "notation": "R U R' U R U' B U' B' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-52",
+      "notation": "R U R' U R d' R U' R' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-52",
+      "notation": "R U R' U R U' y R U' R' F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-53",
+      "notation": "r' U' R U' R' U R U' R' U2 r",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Like a double Anti-Sune (R' U' R U' R' U R U' R' U2 R) with wide r moves at the start and end."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-53",
+      "notation": "y r' U2 R U R' U' R U R' U r",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-53",
+      "notation": "y2 l' U' L U' L' U L U' L' U2 l",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-53",
+      "notation": "y' l' U2 L U L' U' L U L' U l",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-54",
+      "notation": "r U R' U R U' R' U R U2 r'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of OLL 53."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-54",
+      "notation": "y' r U2 R' U' R U R' U' R U' r'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-54",
+      "notation": "y' r U r' R U R' U' R U R' U' r U' r'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-54",
+      "notation": "y2 l U L' U L U' L' U L U2 l'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-55",
+      "notation": "R U2 R2 U' R U' R' U2 F R F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-55",
+      "notation": "y R' F U R U' R2 F' R2 U R' U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-55",
+      "notation": "y R' F R U R U' R2 F' R2 U' R' U R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-55",
+      "notation": "r U2 R2 F R F' U2 r' F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-56",
+      "notation": "r U r' U R U' R' U R U' R' r U' r'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-56",
+      "notation": "r U r' U R U' R' M' U R U2 r'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-56",
+      "notation": "F R U R' U' R F' r U R' U' r'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-56",
+      "notation": "r' U' r U' R' U R U' R' U R r' U r",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-57",
+      "notation": "R U R' U' M' U R U' r'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "A sexy move, M', then U R U' r'."
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-57",
+      "notation": "y R U' R' S' R U R' S",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-57",
+      "notation": "y R U R' S' R U' R' S",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "oll",
+      "caseSlug": "oll-57",
+      "notation": "R U R' U' R' r U R U' r'",
+      "popularity": 60,
+      "isDefault": false
+    }
+  ]
+}

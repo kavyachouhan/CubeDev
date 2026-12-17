@@ -4,9 +4,9 @@ import { useId, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import { X, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
+import { Checkbox, Input, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { AdminSelect } from "../../AdminDropdown";
 import {
@@ -14,6 +14,7 @@ import {
   DIFFICULTY_OPTIONS,
   PUZZLE_TYPES,
 } from "../shared";
+import { useAdminAction } from "../useAdminAction";
 
 interface SetFormData {
   name: string;
@@ -65,12 +66,13 @@ export function EditSetModal({
     isPublished: set?.isPublished ?? false,
   });
   const formId = useId();
+  const run = useAdminAction();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showCustomCategory, setShowCustomCategory] =
     useState(isCustomCategory);
 
-  const createSet = useMutation(api.admin.createAlgorithmSet);
-  const updateSet = useMutation(api.admin.updateAlgorithmSet);
+  const createSet = useMutation(api.adminAlgorithms.createSet);
+  const updateSet = useMutation(api.adminAlgorithms.updateSet);
 
   const generateSlug = (name: string) => {
     return name
@@ -109,7 +111,7 @@ export function EditSetModal({
           ? "Other"
           : formData.category;
 
-    try {
+    const saved = await run("save_set", isNew ? "Set created" : "Set saved", async () => {
       if (isNew) {
         await createSet({
           name: formData.name,
@@ -134,19 +136,16 @@ export function EditSetModal({
           isPublished: formData.isPublished,
         });
       }
-      onClose();
-    } catch (error) {
-      console.error("Failed to save set:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
+    });
+    if (saved) onClose();
+    else setIsSubmitting(false);
   };
 
   return (
     <Modal open onClose={onClose} size="lg" mobile="fullscreen">
       <Modal.Header title={isNew ? "New Algorithm Set" : "Edit Set"} />
       <Modal.Body>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form id={formId} onSubmit={handleSubmit} className="space-y-4">
           {/* Name */}
           <div>
             <label className="type-label block mb-1.5">Name *</label>
@@ -207,7 +206,7 @@ export function EditSetModal({
                     setFormData({ ...formData, customCategory: e.target.value })
                   }
                   placeholder="Enter custom category name"
-                  className="flex-1 px-3 py-2.5 bg-(--surface-elevated) border border-(--border) rounded-(--radius-control) text-(--text-primary) placeholder-(--text-muted) focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent font-inter text-sm"
+                  className="flex-1"
                 />
                 <button
                   type="button"

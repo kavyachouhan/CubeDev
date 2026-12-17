@@ -1,17 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ClipboardPaste, File, FolderOpen, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { CardIcon } from "@/components/ui/Card";
-import { Field, Textarea } from "@/components/ui/Field";
+import { ImportSource } from "@/components/ui/ImportSource";
 import { Modal } from "@/components/ui/Modal";
-import { Tabs } from "@/components/ui/Tabs";
 import type { TimerRecord } from "@/lib/stats-utils";
 import { getEvent } from "@/lib/cubing/events";
 import type { Penalty } from "@/lib/cubing/penalty";
 import { reviveSolve } from "@/lib/cubing/solve-io";
+import { parseDelimitedLine } from "@/lib/delimited";
 
 /** A parsed solve before its final time is derived from the raw facts. */
 type ImportedSolve = Omit<TimerRecord, "finalTime"> & { finalTime?: unknown };
@@ -24,37 +23,6 @@ interface ImportModalProps {
 
 const CSTIMER_SESSION_KEY_REGEX = /^session(\d+)$/i;
 
-
-function parseDelimitedLine(line: string, delimiter: string): string[] {
-  const fields: string[] = [];
-  let current = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-
-    if (char === '"') {
-      if (inQuotes && i + 1 < line.length && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-      continue;
-    }
-
-    if (char === delimiter && !inQuotes) {
-      fields.push(current.trim());
-      current = "";
-      continue;
-    }
-
-    current += char;
-  }
-
-  fields.push(current.trim());
-  return fields;
-}
 
 function parseDateValue(input: string): Date | undefined {
   const value = input.trim();
@@ -320,13 +288,10 @@ export default function ImportModal({
     success: boolean;
     message: string;
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<"paste" | "file">("paste");
-  const [isDragOver, setIsDragOver] = useState(false);
   const [importProgress, setImportProgress] = useState<{
     current: number;
     total: number;
   } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const successTimer = useRef<number | null>(null);
 
   // The modal stays mounted when closed, so anything typed survives a cancel
@@ -336,9 +301,6 @@ export default function ImportModal({
     setValidationStatus(null);
     setImportResult(null);
     setImportProgress(null);
-    setIsDragOver(false);
-    setActiveTab("paste");
-    if (fileInputRef.current) fileInputRef.current.value = "";
   }, []);
 
   const handleClose = useCallback(() => {
@@ -716,59 +678,6 @@ export default function ImportModal({
     }
   };
 
-  // Handle file upload
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      readFileContent(file);
-    }
-  };
-
-  // Read file content
-  const readFileContent = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const content = e.target?.result as string;
-      if (content) {
-        handleDataChange(content); // sets importData and validates in one go
-        setActiveTab("paste"); // Switch to paste tab to show content
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  // Handle drag and drop
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-
-    const files = Array.from(e.dataTransfer.files);
-    const importFile = files.find(
-      (file) =>
-        file.name.endsWith(".txt") ||
-        file.name.endsWith(".json") ||
-        file.name.endsWith(".csv") ||
-        file.type === "text/plain" ||
-        file.type === "application/json" ||
-        file.type === "text/csv" ||
-        file.type === "application/vnd.ms-excel",
-    );
-
-    if (importFile) {
-      readFileContent(importFile);
-    }
-  };
-
   return (
     <Modal
       open={isOpen}
@@ -783,74 +692,14 @@ export default function ImportModal({
         description="csTimer, CubeDesk, Twisty Timer, CubeTime and CubeDev exports are supported."
       />
       <Modal.Body className="space-y-4">
-        <Tabs
-          aria-label="Import method"
-          value={activeTab}
-          onChange={setActiveTab}
-          items={[
-            { value: "paste", label: "Paste data", icon: <ClipboardPaste /> },
-            { value: "file", label: "Upload file", icon: <File /> },
-          ]}
+        <ImportSource
+          label="Timer data"
+          placeholder="Paste your timer data here…"
+          extensions={[".txt", ".json", ".csv"]}
+          value={importData}
+          onChange={handleDataChange}
+          disabled={isImporting}
         />
-
-        {activeTab === "paste" ? (
-          <Field label="Timer data" hideLabel>
-            <Textarea
-              value={importData}
-              onChange={(e) => handleDataChange(e.target.value)}
-              placeholder="Paste your timer data here…"
-              rows={8}
-              className="type-time text-sm! resize-none"
-            />
-          </Field>
-        ) : (
-          <>
-            <div
-              className={`relative border-2 border-dashed rounded-(--radius-panel) p-8 text-center transition-colors ${
-                isDragOver
-                  ? "border-(--primary) bg-(--primary)/5"
-                  : "border-(--border) hover:border-(--primary)/50"
-              }`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".txt,.json,.csv,text/csv"
-                onChange={handleFileUpload}
-                aria-label="Choose a timer export file"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              />
-              <div className="space-y-4 pointer-events-none">
-                <CardIcon className="mx-auto w-12 h-12 [&_svg]:w-6 [&_svg]:h-6">
-                  <File />
-                </CardIcon>
-                <div>
-                  <p className="type-label mb-1">
-                    {isDragOver ? "Drop your file here" : "Choose a file or drag it here"}
-                  </p>
-                  <p className="type-caption">Supports .txt, .json, and .csv files</p>
-                </div>
-                <span className="btn btn-subtle btn-md">
-                  <FolderOpen className="w-4 h-4" aria-hidden />
-                  Browse files
-                </span>
-              </div>
-            </div>
-
-            {importData && (
-              <div className="space-y-1.5">
-                <p className="type-label">File preview</p>
-                <pre className="max-h-32 overflow-y-auto p-3 bg-(--background-subtle) border border-(--border) rounded-(--radius-control) text-xs type-time text-(--text-secondary) whitespace-pre-wrap break-all">
-                  {importData.slice(0, 500)}
-                  {importData.length > 500 && "…"}
-                </pre>
-              </div>
-            )}
-          </>
-        )}
 
         {importProgress && (
           <div className="space-y-2" role="status">

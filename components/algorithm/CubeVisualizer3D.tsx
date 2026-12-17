@@ -32,12 +32,16 @@ interface CubeVisualizer3DProps {
   showControls?: boolean;
   /**
    * Show the 3D/2D view toggle overlaid on the cube. Defaults to true so every
-   * cube is switchable; pass false where the toggle would distract (e.g. the
-   * memorize flash in recognition drills).
+   * cube is switchable; pass false where the toggle would distract.
    */
   showViewToggle?: boolean;
+  /** Show the moves under the playback controls. Off where the page already lists them. */
+  showNotation?: boolean;
+  /** Print the notation when the cube can't be drawn. Off where it is the answer. */
+  showNotationOnError?: boolean;
   height?: string;
-  onComplete?: () => void;
+  /** Called once the cube is drawn, or once it has failed to draw. */
+  onReady?: () => void;
 }
 
 export default function CubeVisualizer3D({
@@ -46,8 +50,10 @@ export default function CubeVisualizer3D({
   autoPlay = false,
   showControls = true,
   showViewToggle = true,
+  showNotation = true,
+  showNotationOnError = true,
   height = "300px",
-  onComplete,
+  onReady,
 }: CubeVisualizer3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [player, setPlayer] = useState<any>(null);
@@ -61,6 +67,8 @@ export default function CubeVisualizer3D({
   // Keep a ref to the current is2D value so that we can access it in the async initPlayer function without needing to add it to the dependency array (which would cause unnecessary re-initializations).
   const is2DRef = useRef(is2D);
   is2DRef.current = is2D;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   // Initialize Twisty Player
   useEffect(() => {
@@ -118,6 +126,7 @@ export default function CubeVisualizer3D({
         if (mounted) {
           setPlayer(currentPlayer);
           setIsLoading(false);
+          onReadyRef.current?.();
 
           if (autoPlay) {
             setTimeout(() => {
@@ -133,6 +142,7 @@ export default function CubeVisualizer3D({
             error instanceof Error ? error.message : "Unknown error"
           );
           setIsLoading(false);
+          onReadyRef.current?.();
         }
       }
     };
@@ -231,9 +241,11 @@ export default function CubeVisualizer3D({
               <div className="text-sm text-(--text-secondary) mb-1">
                 Couldn&apos;t render this case
               </div>
-              <p className="font-mono text-xs text-(--text-muted) break-all">
-                {algorithm}
-              </p>
+              {showNotationOnError && (
+                <p className="font-mono text-xs text-(--text-muted) break-all">
+                  {algorithm}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -320,11 +332,13 @@ export default function CubeVisualizer3D({
           </div>
 
           {/* Algorithm Display */}
-          <div className="p-3 bg-(--surface-elevated) rounded-(--radius-control) border border-(--border) overflow-x-auto">
-            <p className="text-center font-mono text-sm text-(--text-primary) whitespace-nowrap">
-              {algorithm}
-            </p>
-          </div>
+          {showNotation && (
+            <div className="p-3 bg-(--surface-elevated) rounded-(--radius-control) border border-(--border) overflow-x-auto">
+              <p className="text-center font-mono text-sm text-(--text-primary) whitespace-nowrap">
+                {algorithm}
+              </p>
+            </div>
+          )}
         </div>
       )}
     </div>

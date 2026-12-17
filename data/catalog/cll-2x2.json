@@ -1,0 +1,1650 @@
+{
+  "sets": [],
+  "cases": [
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "S1",
+      "slug": "s1",
+      "setupMoves": "F' L F L' U2' L' U2' L",
+      "recognition": [
+        "Yellow on top at the front left",
+        "The left side shows two opposite colours",
+        "The front sticker of the front-left corner matches the right sticker of the front-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "S2",
+      "slug": "s2",
+      "setupMoves": "R U2' R' U' R U' R' F R' F' R U R U' R'",
+      "recognition": [
+        "Yellow on top at the front left",
+        "The left side shows two opposite colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "S3",
+      "slug": "s3",
+      "setupMoves": "R' F R F' R U R'",
+      "recognition": [
+        "Yellow on top at the front left",
+        "The left side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the left sticker of the back-left corner",
+        "The front sticker of the front-left corner is the opposite colour to the back sticker of the back-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "S4",
+      "slug": "s4",
+      "setupMoves": "R U2' R' U2' R' F R F'",
+      "recognition": [
+        "Yellow on top at the front left",
+        "The left side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "S5",
+      "slug": "s5",
+      "setupMoves": "R U2' R' F R' F' R U' R U' R' y2'",
+      "recognition": [
+        "Yellow on top at the front left",
+        "The left side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the left sticker of the back-left corner",
+        "The front sticker of the front-left corner is the opposite colour to the right sticker of the front-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "S6",
+      "slug": "s6",
+      "setupMoves": "R U2' R' U' R U' R'",
+      "recognition": [
+        "Yellow on top at the front left",
+        "The left side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the right sticker of the front-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "AS1",
+      "slug": "as1",
+      "setupMoves": "R U R' U R U2' R' y'",
+      "recognition": [
+        "Yellow on top at the back left",
+        "The left side shows two neighbouring colours",
+        "The right sticker of the back-right corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "AS2",
+      "slug": "as2",
+      "setupMoves": "R U R' U R' F R F' R U2' R'",
+      "recognition": [
+        "Yellow on top at the back left",
+        "The left side shows two neighbouring colours",
+        "The back sticker of the back-left corner matches the left sticker of the front-left corner",
+        "The front sticker of the front-right corner is the opposite colour to the left sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "AS3",
+      "slug": "as3",
+      "setupMoves": "L' U2' L U2' L F' L' F y2'",
+      "recognition": [
+        "Yellow on top at the back left",
+        "The left side shows two neighbouring colours",
+        "The front sticker of the front-right corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "AS4",
+      "slug": "as4",
+      "setupMoves": "R U' R' F R' F' R y2'",
+      "recognition": [
+        "Yellow on top at the back left",
+        "The left side shows two neighbouring colours",
+        "The back sticker of the back-left corner matches the left sticker of the front-left corner",
+        "The front sticker of the front-right corner is the opposite colour to the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "AS5",
+      "slug": "as5",
+      "setupMoves": "F R' F' R U2' R U2' R' y2'",
+      "recognition": [
+        "Yellow on top at the back left",
+        "The left side shows two opposite colours",
+        "The right sticker of the back-right corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "AS6",
+      "slug": "as6",
+      "setupMoves": "U R U R' U' R' F R F' R U R' U R U2' R' y",
+      "recognition": [
+        "Yellow on top at the back left",
+        "The left side shows two opposite colours",
+        "The front sticker of the front-right corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "H1",
+      "slug": "h1",
+      "setupMoves": "F R2' U' R2' U R2' U R2' F'",
+      "recognition": [
+        "No yellow on top; the right and left sides each show two yellow stickers",
+        "Headlights on the back; the front side shows two opposite colours"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "H2",
+      "slug": "h2",
+      "setupMoves": "R' F R F' R U' R' U' R U' R'",
+      "recognition": [
+        "No yellow on top; the right and left sides each show two yellow stickers",
+        "The front and back sides each show two neighbouring colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "H3",
+      "slug": "h3",
+      "setupMoves": "F U R U' R' U R U' R' U R U' R' F' y'",
+      "recognition": [
+        "No yellow on top; the right and left sides each show two yellow stickers",
+        "Headlights on the front and back"
+      ],
+      "probability": 0.012346
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "H4",
+      "slug": "h4",
+      "setupMoves": "R2' U2' R U2' R2' y'",
+      "recognition": [
+        "No yellow on top; the right and left sides each show two yellow stickers",
+        "The front and back sides each show two opposite colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-left corner",
+        "The front sticker of the front-right corner matches the back sticker of the back-right corner"
+      ],
+      "probability": 0.012346
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "Pi1",
+      "slug": "pi1",
+      "setupMoves": "R U2' R' U' R U R' U2' R' F R F' y'",
+      "recognition": [
+        "No yellow on top; the left side shows two yellow stickers",
+        "The right side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the right sticker of the back-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "Pi2",
+      "slug": "pi2",
+      "setupMoves": "F R' F' R U2' R U' R' U R U2' R'",
+      "recognition": [
+        "No yellow on top; the left side shows two yellow stickers",
+        "The right side shows two neighbouring colours",
+        "The right sticker of the front-right corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "Pi3",
+      "slug": "pi3",
+      "setupMoves": "F R2' U' R2' U' R2' U R2' F' y'",
+      "recognition": [
+        "No yellow on top; the left side shows two yellow stickers",
+        "Headlights on the right",
+        "The front sticker of the front-left corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "Pi4",
+      "slug": "pi4",
+      "setupMoves": "R U R' U R U R' F R' F' R y2'",
+      "recognition": [
+        "No yellow on top; the left side shows two yellow stickers",
+        "The right side shows two opposite colours",
+        "The front sticker of the front-left corner matches the right sticker of the back-right corner",
+        "The right sticker of the front-right corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "Pi5",
+      "slug": "pi5",
+      "setupMoves": "R' U2' R U R' F R' F' R U R y",
+      "recognition": [
+        "No yellow on top; the left side shows two yellow stickers",
+        "Headlights on the right"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "Pi6",
+      "slug": "pi6",
+      "setupMoves": "F U R U' R' U R U' R' F'",
+      "recognition": [
+        "No yellow on top; the left side shows two yellow stickers",
+        "The right side shows two opposite colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "U1",
+      "slug": "u1",
+      "setupMoves": "F U R U' R' F' y",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "The front side shows two opposite colours; the right and left sides each show two neighbouring colours",
+        "The front sticker of the front-left corner matches the left sticker of the back-left corner",
+        "The front sticker of the front-right corner matches the right sticker of the back-right corner",
+        "The right sticker of the front-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "U2",
+      "slug": "u2",
+      "setupMoves": "R U' R U2' R' U2' R U' R2' U R",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "Headlights on the front; the right and left sides each show two neighbouring colours",
+        "The right sticker of the back-right corner matches the left sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "U3",
+      "slug": "u3",
+      "setupMoves": "F' R U R' F U2' R U' R' F' y2'",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "Headlights on the front; the right and left sides each show two opposite colours",
+        "The right sticker of the front-right corner matches the left sticker of the back-left corner",
+        "The right sticker of the back-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "U4",
+      "slug": "u4",
+      "setupMoves": "R U R' U2' R U R' U R' F R F' y",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "The front, right and left sides each show two opposite colours",
+        "The right sticker of the front-right corner matches the left sticker of the front-left corner",
+        "The right sticker of the back-right corner matches the left sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "U5",
+      "slug": "u5",
+      "setupMoves": "R U' R' U R U' R' F R' F' R2' U R'",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "The front, right and left sides each show two neighbouring colours",
+        "The front sticker of the front-left corner matches the left sticker of the back-left corner",
+        "The right sticker of the back-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "U6",
+      "slug": "u6",
+      "setupMoves": "R' U' R U2' R' F R' F' R U' R",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "The front, right and left sides each show two neighbouring colours",
+        "The front sticker of the front-right corner matches the right sticker of the back-right corner",
+        "The right sticker of the front-right corner matches the left sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "T1",
+      "slug": "t1",
+      "setupMoves": "F R' F' R U R U' R' y",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "The front and back sides each show two neighbouring colours",
+        "The front sticker of the front-right corner matches the back sticker of the back-left corner",
+        "The right sticker of the front-right corner matches the back sticker of the back-right corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "T2",
+      "slug": "t2",
+      "setupMoves": "F' L F L' U' L' U L y'",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "The front and back sides each show two neighbouring colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-right corner",
+        "The back sticker of the back-left corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "T3",
+      "slug": "t3",
+      "setupMoves": "R U' R' F2' U R U2' R' U F'",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "Headlights on the back; the front side shows two opposite colours",
+        "The right sticker of the front-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "T4",
+      "slug": "t4",
+      "setupMoves": "R2' F2' R U R' F R2' U2' R' U' R",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "Headlights on the front; the back side shows two opposite colours",
+        "The right sticker of the front-right corner matches the back sticker of the back-right corner",
+        "The back sticker of the back-left corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "T5",
+      "slug": "t5",
+      "setupMoves": "F R U' R' U R U R' U R U' R' F' y2'",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "The front and back sides each show two opposite colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-right corner",
+        "The front sticker of the front-right corner matches the back sticker of the back-left corner",
+        "The right sticker of the front-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "T6",
+      "slug": "t6",
+      "setupMoves": "R' F R' F' R2' U2' R' U' R",
+      "recognition": [
+        "Yellow on top at the front left and front right",
+        "Headlights on the front and back"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "L1",
+      "slug": "l1",
+      "setupMoves": "R' F2' R U' R U2' R' F R U2' R' y'",
+      "recognition": [
+        "Yellow on top at the front left and back right",
+        "The front side shows two opposite colours; the left side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the left sticker of the back-left corner",
+        "The front sticker of the front-right corner matches the right sticker of the back-right corner",
+        "The back sticker of the back-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "L2",
+      "slug": "l2",
+      "setupMoves": "F R' F2' R U' R' F2' R2' U2' R' y2'",
+      "recognition": [
+        "Yellow on top at the front left and back right",
+        "The left side shows two opposite colours; the front side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the right sticker of the back-right corner",
+        "The front sticker of the front-right corner matches the left sticker of the front-left corner",
+        "The back sticker of the back-right corner matches the left sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "L3",
+      "slug": "l3",
+      "setupMoves": "R2' U R' U' R U R' U2' R U' R y2'",
+      "recognition": [
+        "Yellow on top at the front left and back right",
+        "The front and left sides each show two neighbouring colours",
+        "The front sticker of the front-right corner matches the right sticker of the back-right corner",
+        "The back sticker of the back-right corner matches the left sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "L4",
+      "slug": "l4",
+      "setupMoves": "R U2' R' F R' F' R2' U2' R' y'",
+      "recognition": [
+        "Yellow on top at the front left and back right",
+        "The front and left sides each show two neighbouring colours",
+        "The front sticker of the front-left corner matches the left sticker of the back-left corner",
+        "The front sticker of the front-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "L5",
+      "slug": "l5",
+      "setupMoves": "R U R' U' R' F R F' y'",
+      "recognition": [
+        "Yellow on top at the front left and back right",
+        "The left side shows two opposite colours; the front side shows two neighbouring colours",
+        "The front sticker of the front-right corner matches the left sticker of the back-left corner",
+        "The back sticker of the back-right corner matches the left sticker of the front-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "L6",
+      "slug": "l6",
+      "setupMoves": "R' F' R U R U' R' F y2'",
+      "recognition": [
+        "Yellow on top at the front left and back right",
+        "The front side shows two opposite colours; the left side shows two neighbouring colours",
+        "The front sticker of the front-left corner matches the right sticker of the back-right corner",
+        "The front sticker of the front-right corner matches the left sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "O1",
+      "slug": "o1",
+      "setupMoves": "R U R2' F' R U R U' R' F R U' R'",
+      "recognition": [
+        "All four corners have yellow on top",
+        "Headlights on the left; the right side shows two opposite colours; the front and back sides each show two neighbouring colours",
+        "The front sticker of the front-left corner matches the right sticker of the back-right corner",
+        "The front sticker of the front-right corner matches the back sticker of the back-right corner",
+        "The right sticker of the front-right corner matches the back sticker of the back-left corner"
+      ],
+      "probability": 0.024691
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseName": "O2",
+      "slug": "o2",
+      "setupMoves": "F R' F' R U R U' R' F R U' R' U R U R' F'",
+      "recognition": [
+        "All four corners have yellow on top",
+        "The front, right, back and left sides each show two opposite colours",
+        "The front sticker of the front-left corner matches the back sticker of the back-left corner",
+        "The front sticker of the front-right corner matches the back sticker of the back-right corner",
+        "The right sticker of the front-right corner matches the left sticker of the front-left corner",
+        "The right sticker of the back-right corner matches the left sticker of the back-left corner"
+      ],
+      "probability": 0.006173
+    }
+  ],
+  "algorithms": [
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s1",
+      "notation": "L' U2 L U2 L F' L' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s1",
+      "notation": "y2 R' U2 R U2 R B' R' B",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s1",
+      "notation": "R' F2 R U2 R U' R' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s1",
+      "notation": "R' F2 R U2 L F' L' F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s2",
+      "notation": "R U R' U' R' F R F' R U R' U R U2 R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s2",
+      "notation": "R U2 R' F R U2 R' U R U' R' F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s2",
+      "notation": "y2 R U' R U' R' U R' U' y R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s2",
+      "notation": "R2 F' U' R2 F R2 U F R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s3",
+      "notation": "R U' R' F R' F' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s3",
+      "notation": "R U' R' F L' U' L",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s3",
+      "notation": "L F' L' F L' U' L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s3",
+      "notation": "R U' L' U R' U' L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s4",
+      "notation": "F R' F' R U2 R U2 R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s4",
+      "notation": "y2 x' U R' F' R F2 R U2 R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s4",
+      "notation": "y R U' R' F R' F2 R U R U' R' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s4",
+      "notation": "y' x' R U' R' U R' F2 R F R U' R' U x",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s5",
+      "notation": "y2 R U R' U R' F R F' R U2 R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s5",
+      "notation": "R U R' U' R' F R F' R U' R' F R' F' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s5",
+      "notation": "y' R' F R2 F' U' R' U' R2 U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s6",
+      "notation": "R U R' U R U2 R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s6",
+      "notation": "R U R2 U' R2 U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s6",
+      "notation": "y' R' U2 R U R' U R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "s6",
+      "notation": "y L' U2 L U L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as1",
+      "notation": "y R U2 R' U' R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as1",
+      "notation": "R' U' R U' R' U2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as1",
+      "notation": "y2 L' U' L U' L' U2 L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as2",
+      "notation": "R U2 R' F R' F' R U' R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as2",
+      "notation": "y2 R' U R U' R2 F R F' R U R' U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as2",
+      "notation": "L' U' L U' L F' L' F L' U2 L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as2",
+      "notation": "y' R' U' R U' R' U R' F R F' U R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as3",
+      "notation": "y2 F' L F L' U2 L' U2 L",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as3",
+      "notation": "y2 F' R U R' U2 R' F2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as3",
+      "notation": "y R' F R F' R U2 R' U' R' F R F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as4",
+      "notation": "y2 R' F R F' R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as4",
+      "notation": "U2 L' U R U' L U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as4",
+      "notation": "y2 L' U L F' R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as4",
+      "notation": "x' R' F R U' R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as5",
+      "notation": "y2 R U2 R' U2 R' F R F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as5",
+      "notation": "L U2 L' U2 x' L' U L U'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as5",
+      "notation": "x' R U2 R' F2 R' F R U'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as5",
+      "notation": "y' z F R2 F' R' U' R' U z' y' R U' R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as6",
+      "notation": "y' R U2 R' U' R U' R' F R' F' R U R U' R' U'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as6",
+      "notation": "R2 F' U' R2 F' R2 U F R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as6",
+      "notation": "R2 F R U2 R U' R' U2 F' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "as6",
+      "notation": "y R U R2 F' R F R U' R2 F R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h1",
+      "notation": "F R2 U' R2 U' R2 U R2 F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h1",
+      "notation": "F R U' R' U R U2 R' U' R U R' U' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h1",
+      "notation": "y' R' U2 R y R' U R' U' R U' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h1",
+      "notation": "y2 F R U R' U' R F' R U R' U' R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h2",
+      "notation": "R U R' U R U R' F R' F' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h2",
+      "notation": "y2 R' F' R U' R' F' R F' R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h2",
+      "notation": "R U R' U R U L' U R' U' L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h2",
+      "notation": "y R U' R' F U2 R2 F R U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h3",
+      "notation": "y F R U R' U' R U R' U' R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h3",
+      "notation": "y x' U2 R U2 R2 F2 R U2 x",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h3",
+      "notation": "R U' R' F R' F' R2 U' R' F R' F' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h3",
+      "notation": "R2 F' U2 F2 R2 F' R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h4",
+      "notation": "y R2 U2 R' U2 R2",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h4",
+      "notation": "y R2 U2 R U2 R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h4",
+      "notation": "R U R' U R U' R' U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "h4",
+      "notation": "y' R U2 R' U' R U R' U' R U' R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi1",
+      "notation": "y F R' F' R U2 R U' R' U R U2 R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi1",
+      "notation": "R' F2 R F' U2 R U' R' U' F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi1",
+      "notation": "U F U R U' R' U R U' R2 F' R U R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi1",
+      "notation": "y2 L' U2 L U L' U' L U2 L F' L' F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi2",
+      "notation": "R U2 R' U' R U R' U2 R' F R F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi2",
+      "notation": "y F' R U R' U2 R' F R U' R' F2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi2",
+      "notation": "R U R' U' R' F R2 U R' U' R U R' U' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi2",
+      "notation": "R2 U' R' U' F R2 U2 F' R2 F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi3",
+      "notation": "y F R2 U' R2 U R2 U R2 F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi3",
+      "notation": "y' R U' R U' R' U R' F R2 F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi3",
+      "notation": "y2 F R' F' R U2 F R' F' R2 U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi3",
+      "notation": "U' R' F R U F U' R U R' U' F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi4",
+      "notation": "y2 R' F R F' R U' R' U' R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi4",
+      "notation": "R U' R' F R' F R U R' F R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi4",
+      "notation": "R U' R' F L' U L U L' U L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi4",
+      "notation": "y' R U' R2 D' R U R' D R2 U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi5",
+      "notation": "y' R' U' R' F R F' R U' R' U2 R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi5",
+      "notation": "R2 U R' U' F R F' R U' R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi5",
+      "notation": "y' R U R' U R' F R F' R U' R' U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi6",
+      "notation": "F R U R' U' R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi6",
+      "notation": "R U' R2 U R2 U R2 U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi6",
+      "notation": "R' U R2 U' R2 U' R2 U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "pi6",
+      "notation": "R U2 R2 U' R2 U' R2 U2 R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u1",
+      "notation": "y' F R U R' U' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u1",
+      "notation": "y F U R U' R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u1",
+      "notation": "R' F' U' F U R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u1",
+      "notation": "y' R' U' F R' F' R U R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u2",
+      "notation": "R' U' R2 U R' U2 R U2 R' U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u2",
+      "notation": "y' R2 F2 R U R' F R2 U2 R' U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u2",
+      "notation": "R' F U' R U' R' U2 F2 R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u2",
+      "notation": "y2 R2 F2 R U R' F U' R U R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u3",
+      "notation": "y2 F R U R' U2 F' R U' R' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u3",
+      "notation": "R' F R U' R' U' R U R' F' R U R' U' R' F R F' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u3",
+      "notation": "y' R U2 R U' R' F R' F2 U' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u3",
+      "notation": "y' z' U2 R' U' R2 U' R' U' R U' R' U' x2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u4",
+      "notation": "y' F R' F' R U' R U' R' U2 R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u4",
+      "notation": "F R U' R' U R U R' U R U' R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u4",
+      "notation": "y F' R U R' U' R' F R2 U R' U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u4",
+      "notation": "R2 F R F' R' F2 R U R' F R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u5",
+      "notation": "R U' R2 F R F' R U R' U' R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u5",
+      "notation": "y2 R U2 R' U R' F2 R F' R' F2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u5",
+      "notation": "R2 D' R U2 R' D R U2 R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u5",
+      "notation": "y2 R2 U R2 F' R U R U' R' F R U' R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u6",
+      "notation": "R' U R' F R F' R U2 R' U R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u6",
+      "notation": "L' U L2 F' L' F L' U' L U L' U' L",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u6",
+      "notation": "R' F R2 U' R' F R' F' R U R' F' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "u6",
+      "notation": "y' R' U' R2 U' R' U2 R B' R2 F z'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t1",
+      "notation": "y' R U R' U' R' F R F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t1",
+      "notation": "y2 R' U' R U F R F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t1",
+      "notation": "U' x L U R' U' L' U R U' x'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t1",
+      "notation": "y R B R' U' R' U R F' z",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t2",
+      "notation": "y L' U' L U L F' L' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t2",
+      "notation": "y R' F' R U R U' R' F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t2",
+      "notation": "R U R' U' y L' U' L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t2",
+      "notation": "y' F R U' R' U R U R' F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t3",
+      "notation": "F U' R U2 R' U' F2 R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t3",
+      "notation": "y R U2 R2 F R F' R U' R' U R U2 R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t3",
+      "notation": "y2 R U F R' F' R U2 R U2 R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t3",
+      "notation": "y' R U' B U2 B' U' R2 F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t4",
+      "notation": "R' U R U2 R2 F' R U' R' F2 R2",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t4",
+      "notation": "y R' U R' F U' R U F2 R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t4",
+      "notation": "y2 R' U R' U2 R U2 R' U R2 U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t4",
+      "notation": "y' R U R' U R U2 R' L' U' L U' L' U2 L U",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t5",
+      "notation": "y2 F R U R' U' R U' R' U' R U R' F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t5",
+      "notation": "y' R U R' U' R U' R' F' U' F R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t5",
+      "notation": "y R U R' U2 R U R' U R' F R F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t5",
+      "notation": "y R2 F' R U' R' F2 R F R' F' R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t6",
+      "notation": "R' U R U2 R2 F R F' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t6",
+      "notation": "U2 y z R U R' U' R' F R2 U' R' U' R U R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t6",
+      "notation": "y2 R U' R' U2 L2 F' L' U L'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "t6",
+      "notation": "y2 R' F R U2 R2 F R U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l1",
+      "notation": "y R U2 R' F' R U2 R' U R' F2 R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l1",
+      "notation": "y R' U' R U2 R' F R' F' R U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l1",
+      "notation": "R' F' R U R' U' R' F R2 U' R' U2 R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l1",
+      "notation": "U' R U R' U R' F R F' U2 R' F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l2",
+      "notation": "y2 R U2 R2 F2 R U R' F2 R F'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l2",
+      "notation": "R U' R' U R U' R' F R' F' R2 U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l2",
+      "notation": "R' U2 R' U' F R2 F' U R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l2",
+      "notation": "y2 R' F2 R2 U2 R' U R' F2 R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l3",
+      "notation": "y2 R' U R' U2 R U' R' U R U' R2",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l3",
+      "notation": "y2 R2 U' R U2 R' U2 R U' R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l3",
+      "notation": "y' R U R' U R U' R' U R U' R' U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l3",
+      "notation": "y R U' R U' R U2 R' U R' U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l4",
+      "notation": "y R U2 R2 F R F' R U2 R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l4",
+      "notation": "R U2 R' F R' F' R2 U2 R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l4",
+      "notation": "y2 R U R' L' U2 R U R' U2 L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l4",
+      "notation": "y' R' U' R U R' F' R U R' U' R' F R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l5",
+      "notation": "y F R' F' R U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l5",
+      "notation": "y F R' F' U' R' U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l5",
+      "notation": "y F' U R U' R' F2 R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l5",
+      "notation": "y' R' F' L' F R F' L F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l6",
+      "notation": "y2 F' R U R' U' R' F R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l6",
+      "notation": "y F R U' R' U' R U R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l6",
+      "notation": "R U R U' R' F R' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "l6",
+      "notation": "y R' F R U F U' F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "o1",
+      "notation": "R U R' F' R U R' U' R' F R2 U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "o1",
+      "notation": "R U R' U' R' F R2 U' R' U' R U R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "cll-2x2",
+      "caseSlug": "o2",
+      "notation": "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+      "popularity": 100,
+      "isDefault": true
+    }
+  ]
+}

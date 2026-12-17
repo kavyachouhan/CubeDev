@@ -1335,24 +1335,15 @@ export const dismissNotification = mutation({
       throw new Error("User not found");
     }
 
-    const dismissedNotifications = user.dismissedNotifications || [];
-
-    // Check if already dismissed
-    const alreadyDismissed = dismissedNotifications.some(
-      (d) => d.progressId === progressId,
-    );
-
-    if (alreadyDismissed) {
-      return; // Already dismissed, nothing to do
-    }
-
-    // Add to dismissed list
-    dismissedNotifications.push({
-      progressId,
-      dismissedAt: Date.now(),
+    // A dismissal lasts until the next review, so dismissing again refreshes it.
+    await ctx.db.patch(userId, {
+      dismissedNotifications: [
+        ...(user.dismissedNotifications || []).filter(
+          (d) => d.progressId !== progressId,
+        ),
+        { progressId, dismissedAt: Date.now() },
+      ],
     });
-
-    await ctx.db.patch(userId, { dismissedNotifications });
   },
 });
 

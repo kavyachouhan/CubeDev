@@ -1,506 +1,255 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { useMutation } from "convex/react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { Upload } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import {
-  X,
-  Upload,
-  FileJson,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  ClipboardPaste,
-  FileUp,
-} from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { Input, Textarea } from "@/components/ui/Field";
+  Alert,
+  Button,
+  ImportSource,
+  Modal,
+  ProgressBar,
+  ProgressLabel,
+  SwitchRow,
+} from "@/components/ui";
+import type { FunctionReturnType } from "convex/server";
+import { catalogBatches, parseCatalogFile, type CatalogFile } from "@/lib/algorithms/catalog-file";
+import { logger } from "@/lib/logger";
 
-interface ImportResult {
-  setsCreated: number;
-  setsUpdated: number;
-  casesCreated: number;
-  casesUpdated: number;
-  algorithmsCreated: number;
-  algorithmsUpdated: number;
-  errors: string[];
-}
-
-interface ValidationStatus {
-  isValid: boolean;
-  message: string;
-  summary?: {
-    sets: number;
-    cases: number;
-    algorithms: number;
-  };
-}
-
-interface ImportModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export function ImportModal({ isOpen, onClose }: ImportModalProps) {
-  const [activeTab, setActiveTab] = useState<"paste" | "file">("paste");
-  const [importData, setImportData] = useState("");
-  const [validationStatus, setValidationStatus] =
-    useState<ValidationStatus | null>(null);
-  const [isImporting, setIsImporting] = useState(false);
-  const [importResult, setImportResult] = useState<ImportResult | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const importAlgorithmData = useMutation(api.admin.importAlgorithmData);
-
-  const validateImportData = (data: string): ValidationStatus => {
-    if (!data.trim()) {
-      return { isValid: false, message: "No data provided" };
-    }
-
-    try {
-      const parsed = JSON.parse(data);
-
-      // Check for valid structure
-      if (!parsed || typeof parsed !== "object") {
-        return { isValid: false, message: "Invalid JSON structure" };
-      }
-
-      // Count items
-      const sets = Array.isArray(parsed.sets) ? parsed.sets.length : 0;
-      const cases = Array.isArray(parsed.cases) ? parsed.cases.length : 0;
-      const algorithms = Array.isArray(parsed.algorithms)
-        ? parsed.algorithms.length
-        : 0;
-
-      // Also support direct export format
-      if (sets === 0 && cases === 0 && algorithms === 0) {
-        // Check if it's a single set
-        if (parsed.name && parsed.category) {
-          return {
-            isValid: true,
-            message: "Valid single set data",
-            summary: { sets: 1, cases: 0, algorithms: 0 },
-          };
-        }
-        // Check if it's an array of sets
-        if (Array.isArray(parsed) && parsed[0]?.name && parsed[0]?.category) {
-          return {
-            isValid: true,
-            message: `Valid data: ${parsed.length} sets`,
-            summary: { sets: parsed.length, cases: 0, algorithms: 0 },
-          };
-        }
-        return {
-          isValid: false,
-          message: "No valid sets, cases, or algorithms found",
-        };
-      }
-
-      // Validate sets structure
-      if (sets > 0) {
-        const invalidSets = parsed.sets.filter(
-          (s: unknown) =>
-            !s ||
-            typeof s !== "object" ||
-            !("name" in (s as object)) ||
-            !("category" in (s as object)),
-        );
-        if (invalidSets.length > 0) {
-          return {
-            isValid: false,
-            message: `${invalidSets.length} sets missing required fields (name, category)`,
-          };
-        }
-      }
-
-      // Validate cases structure
-      if (cases > 0) {
-        const invalidCases = parsed.cases.filter(
-          (c: unknown) =>
-            !c ||
-            typeof c !== "object" ||
-            !("caseName" in (c as object)) ||
-            !("setupMoves" in (c as object)),
-        );
-        if (invalidCases.length > 0) {
-          return {
-            isValid: false,
-            message: `${invalidCases.length} cases missing required fields (caseName, setupMoves)`,
-          };
-        }
-      }
-
-      // Validate algorithms structure
-      if (algorithms > 0) {
-        const invalidAlgs = parsed.algorithms.filter(
-          (a: unknown) =>
-            !a || typeof a !== "object" || !("notation" in (a as object)),
-        );
-        if (invalidAlgs.length > 0) {
-          return {
-            isValid: false,
-            message: `${invalidAlgs.length} algorithms missing required fields (notation)`,
-          };
-        }
-      }
-
-      return {
-        isValid: true,
-        message: `Valid data found`,
-        summary: { sets, cases, algorithms },
-      };
-    } catch (error) {
-      return { isValid: false, message: "Invalid JSON format" };
-    }
-  };
-
-  const handleImport = async () => {
-    if (!validationStatus?.isValid || !importData) return;
-
-    setIsImporting(true);
-    setImportResult(null);
-
-    try {
-      const parsed = JSON.parse(importData);
-
-      // Normalize data structure
-      let sets: unknown[] = [];
-      let cases: unknown[] = [];
-      let algorithms: unknown[] = [];
-
-      if (Array.isArray(parsed)) {
-        // Array of sets
-        sets = parsed;
-      } else if (parsed.name && parsed.category) {
-        // Single set
-        sets = [parsed];
-      } else {
-        // Standard export format
-        sets = parsed.sets || [];
-        cases = parsed.cases || [];
-        algorithms = parsed.algorithms || [];
-      }
-
-      const result = await importAlgorithmData({
-        sets: sets as {
-          name: string;
-          slug?: string;
-          category: string;
-          description?: string;
-          difficulty?: "beginner" | "intermediate" | "advanced";
-          puzzleType?: string;
-          order?: number;
-          isPublished?: boolean;
-          caseCount?: number;
-        }[],
-        cases: cases as {
-          setSlug?: string;
-          setName?: string;
-          caseName: string;
-          setupMoves: string;
-          solutionMoves?: string;
-          visualizerState?: string;
-          difficulty?: number;
-          frequency?: number;
-        }[],
-        algorithms: algorithms as {
-          caseSlug?: string;
-          caseName?: string;
-          setSlug?: string;
-          setName?: string;
-          notation: string;
-          moveCount?: number;
-          fingerTricks?: string;
-          isDefault?: boolean;
-        }[],
-      });
-
-      setImportResult(result);
-
-      // Clear form after successful import (if no errors)
-      if (result.errors.length === 0) {
-        setTimeout(() => {
-          setImportData("");
-          setValidationStatus(null);
-          setImportResult(null);
-          onClose();
-        }, 2000);
-      }
-    } catch (error) {
-      console.error("Import error:", error);
-      setImportResult({
-        setsCreated: 0,
-        setsUpdated: 0,
-        casesCreated: 0,
-        casesUpdated: 0,
-        algorithmsCreated: 0,
-        algorithmsUpdated: 0,
-        errors: [
-          error instanceof Error ? error.message : "Unknown error occurred",
-        ],
-      });
-    } finally {
-      setIsImporting(false);
-    }
-  };
-
-  const handleDataChange = (value: string) => {
-    setImportData(value);
-    if (value.trim()) {
-      const status = validateImportData(value);
-      setValidationStatus(status);
-    } else {
-      setValidationStatus(null);
-    }
-  };
-
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      readFileContent(file);
-    }
-  };
-
-  const readFileContent = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const content = e.target?.result as string;
-      if (content) {
-        setImportData(content);
-        handleDataChange(content);
-        setActiveTab("paste");
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-
-    const files = Array.from(e.dataTransfer.files);
-    const jsonFile = files.find(
-      (file) => file.name.endsWith(".json") || file.type === "application/json",
-    );
-
-    if (jsonFile) {
-      readFileContent(jsonFile);
-    }
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <Modal open onClose={onClose} size="2xl" mobile="fullscreen">
-      <Modal.Header title="Import algorithm data" />
-      <Modal.Body>
-        <div className="space-y-4">
-          {/* Tab Navigation */}
-          <div className="flex border-b border-(--border)">
-            <button
-              onClick={() => setActiveTab("paste")}
-              className={`flex items-center gap-2 px-4 py-2 text-sm font-inter border-b-2 transition-colors ${
-                activeTab === "paste"
-                  ? "border-(--primary) text-(--primary)"
-                  : "border-transparent text-(--text-muted) hover:text-(--text-primary)"
-              }`}
-            >
-              <ClipboardPaste className="w-4 h-4" />
-              Paste JSON
-            </button>
-            <button
-              onClick={() => setActiveTab("file")}
-              className={`flex items-center gap-2 px-4 py-2 text-sm font-inter border-b-2 transition-colors ${
-                activeTab === "file"
-                  ? "border-(--primary) text-(--primary)"
-                  : "border-transparent text-(--text-muted) hover:text-(--text-primary)"
-              }`}
-            >
-              <FileUp className="w-4 h-4" />
-              Upload File
-            </button>
-          </div>
-
-          {/* Tab Content */}
-          {activeTab === "paste" ? (
-            <div>
-              <label className="type-label block mb-1.5">Paste JSON Data</label>
-              <Textarea
-                value={importData}
-                onChange={(e) => handleDataChange(e.target.value)}
-                rows={10}
-                placeholder={`{
+const PLACEHOLDER = `{
   "sets": [...],
   "cases": [...],
   "algorithms": [...]
-}`}
-              />
-            </div>
-          ) : (
-            <div
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              className={`relative border-2 border-dashed rounded-(--radius-control) p-8 text-center transition-colors ${
-                isDragOver
-                  ? "border-(--primary) bg-(--primary)/5"
-                  : "border-(--border) hover:border-(--text-muted)"
-              }`}
-            >
-              <Input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <FileJson className="w-12 h-12 text-(--text-muted) mx-auto mb-3" />
-              <p className="text-(--text-primary) font-inter font-medium mb-1">
-                Drop JSON file here
-              </p>
-              <p className="text-sm text-(--text-muted) font-inter mb-3">
-                or click to browse
-              </p>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-(--surface-elevated) hover:bg-(--border) text-(--text-primary) rounded-(--radius-control) transition-colors font-inter text-sm"
-              >
-                <Upload className="w-4 h-4 inline-block mr-2" />
-                Choose File
-              </button>
-            </div>
-          )}
+}`;
+const SHOWN_ERRORS = 8;
+const SHOWN_REMOVALS = 8;
 
-          {/* Validation Status */}
-          {validationStatus && (
-            <div
-              className={`flex items-start gap-3 p-3 rounded-(--radius-control) ${
-                validationStatus.isValid
-                  ? "bg-(--success)/10 border border-(--success)/20"
-                  : "bg-(--error)/10 border border-(--error)/20"
-              }`}
-            >
-              {validationStatus.isValid ? (
-                <CheckCircle2 className="w-5 h-5 text-(--success) shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="w-5 h-5 text-(--error) shrink-0 mt-0.5" />
-              )}
-              <div className="flex-1 min-w-0">
-                <p
-                  className={`text-sm font-inter ${
-                    validationStatus.isValid
-                      ? "text-(--success)"
-                      : "text-(--error)"
-                  }`}
-                >
-                  {validationStatus.message}
-                </p>
-                {validationStatus.summary && (
-                  <div className="flex flex-wrap gap-4 mt-2 text-xs text-(--text-muted) font-inter">
-                    <span>{validationStatus.summary.sets} sets</span>
-                    <span>{validationStatus.summary.cases} cases</span>
-                    <span>
-                      {validationStatus.summary.algorithms} algorithms
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+interface ImportOutcome {
+  created: number;
+  updated: number;
+  errors: string[];
+  /** False when a request failed part-way. */
+  complete: boolean;
+  /** Set when "Replace" was on and the import completed. */
+  removed?: { cases: number; algorithms: number };
+}
 
-          {/* Import Result */}
-          {importResult && (
-            <div
-              className={`p-3 rounded-(--radius-control) ${
-                importResult.errors.length === 0
-                  ? "bg-(--success)/10 border border-(--success)/20"
-                  : "bg-(--warning)/10 border border-(--warning)/20"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                {importResult.errors.length === 0 ? (
-                  <CheckCircle2 className="w-5 h-5 text-(--success) shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-5 h-5 text-(--warning) shrink-0 mt-0.5" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-inter text-(--text-primary) font-medium mb-1">
-                    Import Complete
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-(--text-muted) font-inter">
-                    <span>
-                      Sets: {importResult.setsCreated} created,{" "}
-                      {importResult.setsUpdated} updated
-                    </span>
-                    <span>
-                      Cases: {importResult.casesCreated} created,{" "}
-                      {importResult.casesUpdated} updated
-                    </span>
-                    <span>
-                      Algs: {importResult.algorithmsCreated} created,{" "}
-                      {importResult.algorithmsUpdated} updated
-                    </span>
-                  </div>
-                  {importResult.errors.length > 0 && (
-                    <div className="mt-2">
-                      <p className="text-xs text-(--error) font-inter font-medium">
-                        Errors ({importResult.errors.length}):
-                      </p>
-                      <ul className="text-xs text-(--error) font-inter mt-1 space-y-0.5 max-h-20 overflow-y-auto">
-                        {importResult.errors.slice(0, 5).map((err, i) => (
-                          <li key={i} className="truncate">
-                            {err}
-                          </li>
-                        ))}
-                        {importResult.errors.length > 5 && (
-                          <li>...and {importResult.errors.length - 5} more</li>
-                        )}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
+/** What a file says its sets contain, for "Replace". */
+function replaceArgs(file: CatalogFile) {
+  return {
+    cases: file.cases.map(({ setSlug, setName, caseName, slug }) => ({ setSlug, setName, caseName, slug })),
+    algorithms: file.algorithms.map(({ setSlug, setName, caseSlug, caseName, notation }) => ({
+      setSlug,
+      setName,
+      caseSlug,
+      caseName,
+      notation,
+    })),
+  };
+}
 
-          {/* Help Text */}
-          <div className="p-3 bg-(--surface-elevated) rounded-(--radius-control) border border-(--border)">
-            <p className="text-xs text-(--text-muted) font-inter">
-              <strong className="text-(--text-secondary)">
-                Supported formats:
-              </strong>{" "}
-              CubeDev export format with sets, cases, and algorithms arrays.
-              Existing items will be updated based on matching slug or name.
-            </p>
+function read(text: string): { file?: CatalogFile; error?: string } {
+  if (!text.trim()) return {};
+  try {
+    return { file: parseCatalogFile(text) };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "This file can't be read." };
+  }
+}
+
+/** Adds or updates library sets, cases and algorithms from a file. Mount to open. */
+export function ImportModal({ onClose }: { onClose: () => void }) {
+  const importBatch = useMutation(api.adminAlgorithms.importCatalogBatch);
+  const applyReplace = useMutation(api.adminAlgorithms.applyReplace);
+  const [text, setText] = useState("");
+  const [replace, setReplace] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
+  const { file, error } = useMemo(() => read(text), [text]);
+  const replacement = useMemo(() => (file ? replaceArgs(file) : null), [file]);
+  // Only while choosing: once the import starts, the preview would change under the user.
+  const plan = useQuery(
+    api.adminAlgorithms.previewReplace,
+    replace && replacement && !progress && !outcome ? replacement : "skip",
+  );
+  const removals = plan ? plan.cases.length + plan.algorithms.length : 0;
+
+  const submit = async () => {
+    if (!file) return;
+    const batches = catalogBatches(file);
+    const result: ImportOutcome = { created: 0, updated: 0, errors: [], complete: true };
+    setOutcome(null);
+    setProgress({ done: 0, total: batches.length });
+    try {
+      // In order: cases need their set to exist, and algorithms their case.
+      for (const [index, batch] of batches.entries()) {
+        const { errors, ...counts } = await importBatch(batch);
+        for (const { created, updated } of Object.values(counts)) {
+          result.created += created;
+          result.updated += updated;
+        }
+        result.errors.push(...errors);
+        setProgress({ done: index + 1, total: batches.length });
+      }
+      // Only after everything is imported, so the file's own algorithms exist.
+      if (replace && replacement) {
+        const { casesRemoved, algorithmsRemoved, skipped } = await applyReplace(replacement);
+        result.removed = { cases: casesRemoved, algorithms: algorithmsRemoved };
+        result.errors.push(...skipped);
+      }
+    } catch (failure) {
+      logger.error("admin_algorithms.import_failed", { error: String(failure) });
+      result.complete = false;
+    }
+    setProgress(null);
+    setOutcome(result);
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      size="xl"
+      mobile="fullscreen"
+      dismissible={progress === null}
+      closeOnBackdrop={false}
+    >
+      <Modal.Header
+        title="Import catalog"
+        description={
+          replace
+            ? "Adds and updates what's in the file, then removes what isn't from the sets it covers."
+            : "Adds new sets, cases and algorithms, and updates ones that already exist. Nothing is deleted."
+        }
+      />
+      <Modal.Body className="space-y-4">
+        <ImportSource
+          label="Catalog data"
+          placeholder={PLACEHOLDER}
+          extensions={[".json"]}
+          value={text}
+          onChange={(value) => {
+            setText(value);
+            setOutcome(null);
+          }}
+          disabled={progress !== null}
+        />
+
+        {error && <Alert tone="error">{error}</Alert>}
+        {file && !outcome && !progress && (
+          <Alert tone="success" title="Ready to import">
+            {file.sets.length} sets, {file.cases.length} cases and {file.algorithms.length}{" "}
+            algorithms.
+          </Alert>
+        )}
+        {file && !outcome && (
+          <SwitchRow
+            label="Replace"
+            description="For each set the file has cases for, remove the cases and algorithms the file doesn't include. Use it with a complete, reviewed file."
+            checked={replace}
+            onChange={setReplace}
+            disabled={progress !== null || file.cases.length === 0}
+            disabledReason={file.cases.length === 0 ? "This file has no cases." : undefined}
+          />
+        )}
+        {replace && file && !outcome && !progress && plan && (
+          <ReplacePreview plan={plan} />
+        )}
+        {progress && (
+          <div role="status">
+            <ProgressLabel value={`${progress.done} / ${progress.total}`}>Importing</ProgressLabel>
+            <ProgressBar value={progress.done} max={progress.total} label="Import progress" />
           </div>
-        </div>
+        )}
+        {outcome && (
+          <Alert
+            tone={!outcome.complete ? "error" : outcome.errors.length > 0 ? "warning" : "success"}
+            title={outcome.complete ? "Import finished" : "The import stopped part-way"}
+          >
+            <p>
+              {outcome.created} created, {outcome.updated} updated.
+              {outcome.removed &&
+                ` ${outcome.removed.cases} cases and ${outcome.removed.algorithms} algorithms removed.`}
+              {!outcome.complete && " It's safe to import the same file again."}
+            </p>
+            {outcome.errors.length > 0 && (
+              <ul className="mt-2 space-y-0.5">
+                {outcome.errors.slice(0, SHOWN_ERRORS).map((message, index) => (
+                  <li key={index} className="wrap-break-word">
+                    {message}
+                  </li>
+                ))}
+                {outcome.errors.length > SHOWN_ERRORS && (
+                  <li>and {outcome.errors.length - SHOWN_ERRORS} more</li>
+                )}
+              </ul>
+            )}
+          </Alert>
+        )}
+
+        <section className="rounded-(--radius-panel) bg-(--surface-elevated) border border-(--border) p-3">
+          <h3 className="type-overline mb-2">What this accepts</h3>
+          <p className="type-body">
+            A file from Export on this page, including older ones. Items are matched by slug, then
+            by name. New sets without a published setting start as drafts. Run Catalog health
+            afterwards to check the algorithms.
+          </p>
+        </section>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onClose} disabled={isImporting}>
-          Cancel
+        <Button variant="secondary" onClick={onClose} disabled={progress !== null}>
+          {outcome?.complete ? "Close" : "Cancel"}
         </Button>
         <Button
-          onClick={handleImport}
-          disabled={!validationStatus?.isValid}
-          loading={isImporting}
+          onClick={() => void submit()}
+          disabled={!file || outcome?.complete === true || (replace && plan === undefined)}
+          loading={progress !== null}
           loadingText="Importing…"
-          iconLeft={<Upload className="w-4 h-4" />}
+          iconLeft={<Upload aria-hidden className="w-4 h-4" />}
         >
-          Import data
+          {replace && removals > 0 ? `Import and remove ${removals}` : "Import"}
         </Button>
       </Modal.Footer>
     </Modal>
+  );
+}
+
+type ReplacePlan = NonNullable<FunctionReturnType<typeof api.adminAlgorithms.previewReplace>>;
+
+/** What "Replace" would remove, and who it affects, before anything changes. */
+function ReplacePreview({ plan }: { plan: ReplacePlan }) {
+  const total = plan.cases.length + plan.algorithms.length;
+  if (total === 0) {
+    return (
+      <Alert tone="info" title="Nothing to remove">
+        {plan.sets.join(", ")} already contain only what this file has.
+      </Alert>
+    );
+  }
+  const movedLearners = plan.algorithms.reduce((sum, a) => sum + a.learners, 0);
+  const lostLearners = plan.cases.reduce((sum, c) => sum + c.learners, 0);
+  const items = [
+    ...plan.cases.map((c) => ({ id: c.id, text: `${c.setName} ${c.caseName}: the whole case` })),
+    ...plan.algorithms.map((a) => ({ id: a.id, text: `${a.setName} ${a.caseName}: ${a.notation}` })),
+  ];
+  return (
+    <Alert tone="warning" title={`After importing, ${total} items will be removed from ${plan.sets.join(", ")}`}>
+      <p>
+        {plan.algorithms.length} algorithms and {plan.cases.length} cases aren&apos;t in this file.
+        {movedLearners > 0 &&
+          ` ${movedLearners} learner${movedLearners === 1 ? "" : "s"} using a removed algorithm will move to the case's recommended one.`}
+        {lostLearners > 0 &&
+          ` ${lostLearners} learner${lostLearners === 1 ? "" : "s"} will lose their progress on removed cases.`}
+      </p>
+      <ul className="mt-2 space-y-0.5">
+        {items.slice(0, SHOWN_REMOVALS).map((item) => (
+          <li key={item.id} className="wrap-break-word type-time text-sm">
+            {item.text}
+          </li>
+        ))}
+        {items.length > SHOWN_REMOVALS && <li>and {items.length - SHOWN_REMOVALS} more</li>}
+      </ul>
+    </Alert>
   );
 }

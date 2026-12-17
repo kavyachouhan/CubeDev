@@ -1,214 +1,222 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import { Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import type { Id } from "@/convex/_generated/dataModel";
 import {
-  ChevronLeft,
-  Search,
-  Plus,
-  Eye,
-  Edit2,
-  Trash2,
-  Layers,
-} from "lucide-react";
-import { SearchInput } from "@/components/ui/Field";
-import { EditCaseModal } from "./modals/EditCaseModal";
-import { AlgorithmsListView } from "./AlgorithmsListView";
-import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
+  Badge,
+  Button,
+  Card,
+  ConfirmDeleteModal,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  PaginationFooter,
+  SearchInput,
+  SelectMenu,
+  SkeletonList,
+  usePagination,
+} from "@/components/ui";
 import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
+import { AlgorithmsListView } from "./AlgorithmsListView";
+import { EditCaseModal } from "./modals/EditCaseModal";
+import { useAdminAction } from "./useAdminAction";
+
+interface CaseTarget {
+  caseId: Id<"algorithmCases">;
+  caseName: string;
+}
 
 interface CasesListViewProps {
   setId: Id<"algorithmSets">;
   setName: string;
+  /** Opens straight on this case's algorithms. */
+  initialCase?: CaseTarget;
   onBack: () => void;
 }
 
-export function CasesListView({ setId, setName, onBack }: CasesListViewProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [editingCase, setEditingCase] = useState<Id<"algorithmCases"> | null>(
-    null,
-  );
-  const [showNewCaseModal, setShowNewCaseModal] = useState(false);
-  const [viewingAlgorithms, setViewingAlgorithms] = useState<{
-    caseId: Id<"algorithmCases">;
-    caseName: string;
-  } | null>(null);
+export function CasesListView({ setId, setName, initialCase, onBack }: CasesListViewProps) {
+  const run = useAdminAction();
+  const cases = useQuery(api.adminAlgorithms.listCases, { setId });
+  const deleteCase = useMutation(api.adminAlgorithms.deleteCase);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "starter">("all");
+  const [openCase, setOpenCase] = useState<CaseTarget | null>(initialCase ?? null);
+  const [editing, setEditing] = useState<Id<"algorithmCases"> | "new" | null>(null);
 
-  const cases = useQuery(api.admin.getCasesForSetAdmin, { setId });
-  const deleteCaseMutation = useMutation(api.admin.deleteAlgorithmCase);
-
-  const caseDelete = useConfirmDelete<{
-    _id: Id<"algorithmCases">;
-    name: string;
-  }>(async (caseItem) => {
-    await deleteCaseMutation({ caseId: caseItem._id });
+  const removal = useConfirmDelete<{ _id: Id<"algorithmCases">; name: string }>(async (item) => {
+    await run("delete_case", "Case deleted", () => deleteCase({ caseId: item._id }));
   });
 
-  const filteredCases = cases?.filter((c) =>
-    c.caseName.toLowerCase().includes(searchQuery.toLowerCase()),
+  const query = search.trim().toLowerCase();
+  const visible = (cases ?? []).filter(
+    (item) =>
+      (filter === "all" || item.effectiveStarter) &&
+      `${item.caseName} ${item.effectiveGroup} ${item.recommended ?? ""}`
+        .toLowerCase()
+        .includes(query),
+  );
+  const pager = usePagination({ total: visible.length, pageSize: 25, resetKeys: [query, filter] });
+  const editedCase = cases?.find((item) => item._id === editing);
+  const slugsInUse = (except?: Id<"algorithmCases">) =>
+    (cases ?? []).flatMap((item) => (item._id !== except && item.slug ? [item.slug] : []));
+
+  const editor = editedCase && (
+    <EditCaseModal
+      caseItem={editedCase}
+      setId={setId}
+      slugsInUse={slugsInUse(editedCase._id)}
+      onClose={() => setEditing(null)}
+    />
   );
 
-  const currentCase = editingCase
-    ? cases?.find((c) => c._id === editingCase)
-    : null;
-
-  if (viewingAlgorithms) {
+  if (openCase) {
+    const current = cases?.find((item) => item._id === openCase.caseId);
     return (
-      <AlgorithmsListView
-        caseId={viewingAlgorithms.caseId}
-        caseName={viewingAlgorithms.caseName}
-        onBack={() => setViewingAlgorithms(null)}
-      />
+      <>
+        <AlgorithmsListView
+          caseId={openCase.caseId}
+          caseName={current?.caseName ?? openCase.caseName}
+          setName={setName}
+          onEditCase={() => setEditing(openCase.caseId)}
+          // Opened from elsewhere on the page, so Back returns there.
+          onBack={initialCase ? onBack : () => setOpenCase(null)}
+        />
+        {editor}
+      </>
     );
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div className="flex items-center gap-2 sm:gap-3 mb-4">
-        <button
-          onClick={onBack}
-          className="p-2 hover:bg-(--surface-elevated) rounded-(--radius-control) transition-colors shrink-0"
-        >
-          <ChevronLeft className="w-5 h-5 text-(--text-muted)" />
-        </button>
+    <div className="space-y-4">
+      <PageHeader
+        back={{ onClick: onBack, label: "All sets" }}
+        title={setName}
+        description={cases ? `${cases.length} cases` : undefined}
+        className="mb-0"
+        stretchActionsOnMobile
+        actions={
+          <Button
+            onClick={() => setEditing("new")}
+            disabled={cases === undefined}
+            iconLeft={<Plus aria-hidden className="w-4 h-4" />}
+          >
+            Add case
+          </Button>
+        }
+      />
+      <div className="flex flex-col sm:flex-row gap-3">
         <div className="flex-1 min-w-0">
-          <h2 className="text-lg sm:text-xl font-bold text-(--text-primary) font-statement truncate">
-            {setName}
-          </h2>
-          <p className="text-xs sm:text-sm text-(--text-muted) font-inter">
-            {cases?.length || 0} cases
-          </p>
+          <SearchInput
+            placeholder="Search names, groups or moves…"
+            aria-label="Search cases"
+            value={search}
+            onChange={setSearch}
+          />
         </div>
-        <button
-          onClick={() => setShowNewCaseModal(true)}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-(--primary) hover:bg-(--primary-hover) text-(--on-primary) rounded-(--radius-control) transition-colors font-inter text-sm shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">Add Case</span>
-        </button>
+        <SelectMenu
+          label="Show"
+          fullWidth={false}
+          className="w-full sm:w-44"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All cases" },
+            { value: "starter", label: "Starter only" },
+          ]}
+        />
       </div>
 
-      {/* Search */}
-      <SearchInput
-        size="sm"
-        placeholder="Search cases..."
-        aria-label="Search cases"
-        value={searchQuery}
-        onChange={setSearchQuery}
-        className="mb-4"
-      />
-
-      {/* Cases List */}
       {cases === undefined ? (
-        <div className="space-y-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="timer-card animate-pulse h-24" />
-          ))}
-        </div>
-      ) : filteredCases && filteredCases.length > 0 ? (
-        <div className="space-y-3">
-          {filteredCases.map((caseItem) => (
-            <div
-              key={caseItem._id}
-              className="timer-card hover:border-(--border-hover) transition-colors"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <h4 className="font-semibold text-(--text-primary) font-statement">
-                      {caseItem.caseName}
-                    </h4>
-                    <span className="text-xs px-2 py-0.5 bg-(--surface-elevated) text-(--text-muted) rounded-full font-inter">
-                      {caseItem.algorithmCount} algs
-                    </span>
-                    {caseItem.learnerCount > 0 && (
-                      <span className="text-xs px-2 py-0.5 bg-(--primary)/10 text-(--primary) rounded-full font-inter">
-                        {caseItem.learnerCount} learners
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-(--text-muted) font-inter font-mono truncate">
-                    Setup: {caseItem.setupMoves}
-                  </p>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-(--text-muted) font-inter">
-                    <span>Difficulty: {caseItem.difficulty}/10</span>
-                    <span>Frequency: {"*".repeat(caseItem.frequency)}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0 self-end sm:self-start">
-                  <button
-                    onClick={() =>
-                      setViewingAlgorithms({
-                        caseId: caseItem._id,
-                        caseName: caseItem.caseName,
-                      })
-                    }
-                    className="p-2 hover:bg-(--primary)/10 text-(--text-muted) hover:text-(--primary) rounded-(--radius-control) transition-colors"
-                    title="View algorithms"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setEditingCase(caseItem._id)}
-                    className="p-2 hover:bg-(--surface-elevated) text-(--text-muted) hover:text-(--primary) rounded-(--radius-control) transition-colors"
-                    title="Edit case"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() =>
-                      caseDelete.request({
-                        _id: caseItem._id,
-                        name: caseItem.caseName,
-                      })
-                    }
-                    className="p-2 hover:bg-(--error)/10 text-(--text-muted) hover:text-(--error) rounded-(--radius-control) transition-colors"
-                    title="Delete case"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <SkeletonList rows={6} />
+      ) : visible.length === 0 ? (
+        <Card variant="static">
+          <EmptyState icon={<Layers />} title="No cases found" />
+        </Card>
       ) : (
-        <div className="timer-card text-center py-8">
-          <Layers className="w-12 h-12 text-(--text-muted) mx-auto mb-3" />
-          <p className="text-(--text-muted) font-inter">No cases found</p>
-        </div>
+        <>
+          <ul className="space-y-2">
+            {pager.slice(visible).map((item) => (
+              <Card as="li" key={item._id} variant="static" padding="md">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="type-label">{item.caseName}</h3>
+                      <Badge>{item.effectiveGroup}</Badge>
+                      {item.effectiveStarter && <Badge tone="accent">Starter</Badge>}
+                    </div>
+                    {item.recommended ? (
+                      <p className="type-time text-sm text-(--text-secondary) mt-1 wrap-break-word">
+                        {item.recommended}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-(--error) mt-1 font-inter">
+                        No recommended algorithm
+                      </p>
+                    )}
+                    <p className="type-caption mt-1">
+                      Difficulty {item.difficulty}/10, frequency {item.frequency}/5.{" "}
+                      {item.learners === 0
+                        ? "No learners yet."
+                        : `${item.learners} learner${item.learners === 1 ? "" : "s"}, forgotten by ${item.forgotBy}.`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1 sm:flex-none"
+                      onClick={() =>
+                        setOpenCase({ caseId: item._id, caseName: item.caseName })
+                      }
+                    >
+                      {item.algorithmCount} algorithm{item.algorithmCount === 1 ? "" : "s"}
+                    </Button>
+                    <IconButton
+                      size="sm"
+                      aria-label={`Edit ${item.caseName}`}
+                      onClick={() => setEditing(item._id)}
+                      icon={<Pencil />}
+                    />
+                    <IconButton
+                      size="sm"
+                      aria-label={`Delete ${item.caseName}`}
+                      onClick={() => removal.request({ _id: item._id, name: item.caseName })}
+                      icon={<Trash2 />}
+                    />
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </ul>
+          <PaginationFooter
+            {...pager.footerProps}
+            total={visible.length}
+            itemLabel={visible.length === 1 ? "case" : "cases"}
+          />
+        </>
       )}
 
-      {/* Modals */}
-      {showNewCaseModal && (
+      {editing === "new" && (
         <EditCaseModal
           setId={setId}
-          onClose={() => setShowNewCaseModal(false)}
-          isNew
+          slugsInUse={slugsInUse()}
+          onClose={() => setEditing(null)}
         />
       )}
-
-      {editingCase && currentCase && (
-        <EditCaseModal
-          caseItem={currentCase}
-          setId={setId}
-          onClose={() => setEditingCase(null)}
-        />
-      )}
-
+      {editor}
       <ConfirmDeleteModal
-        isOpen={caseDelete.isOpen}
-        onClose={caseDelete.cancel}
-        onConfirm={caseDelete.confirm}
-        isDeleting={caseDelete.isDeleting}
-        title="Delete Case?"
+        isOpen={removal.isOpen}
+        onClose={removal.cancel}
+        onConfirm={removal.confirm}
+        isDeleting={removal.isDeleting}
+        title="Delete case?"
         description="Are you sure you want to delete this case?"
-        itemName={caseDelete.target?.name}
-        warning="This will permanently delete this case and all its algorithms. User progress will also be removed."
-        confirmLabel="Delete Case"
+        itemName={removal.target?.name}
+        warning="This permanently deletes the case, its algorithms and everyone's progress on it."
+        confirmLabel="Delete case"
       />
     </div>
   );

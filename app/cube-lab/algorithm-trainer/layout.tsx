@@ -3,7 +3,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Algorithm Trainer | Cube Lab | CubeDev",
   description:
-    "Master speedcubing algorithms with spaced repetition, 3D and 2D visualization, and recognition training. Learn algorithms for 3x3, 2x2, and more puzzles with optimal review scheduling.",
+    "Master speedcubing algorithms with spaced repetition, scheduled reviews and 3D and 2D visualization. Learn algorithms for 3x3, 2x2, and more puzzles with optimal review scheduling.",
   keywords: [
     "speedcubing",
     "algorithms",
@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     "3x3",
     "algorithm trainer",
     "spaced repetition",
-    "recognition training",
+    "algorithm reviews",
     "3D cube visualization",
   ],
   openGraph: {
     title: "Algorithm Trainer | CubeDev",
     description:
-      "Master speedcubing algorithms with spaced repetition, 3D and 2D visualization, and recognition training for all puzzle types.",
+      "Master speedcubing algorithms with spaced repetition, scheduled reviews and 3D and 2D visualization.",
     url: "https://cubedev.xyz/cube-lab/algorithm-trainer",
     siteName: "CubeDev",
     type: "website",
