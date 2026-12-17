@@ -17,6 +17,11 @@ export function formatInterval(preview: { days: number; scheduled: boolean }): s
   return preview.days === 1 ? "Tomorrow" : `${preview.days} days`;
 }
 
+/** "1 in 54": how often a case comes up, from its probability. */
+export function formatOdds(probability: number): string {
+  return `1 in ${Math.round(1 / probability)}`;
+}
+
 export function formatSeconds(ms: number): string {
   return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)}s`;
 }

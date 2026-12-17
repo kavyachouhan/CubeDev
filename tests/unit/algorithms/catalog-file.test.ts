@@ -19,6 +19,17 @@ describe("parseCatalogFile", () => {
     expect(JSON.stringify(file)).not.toMatch(/createdAt|caseCount|"id"/);
   });
 
+  it("keeps a probability only when it is one", () => {
+    const cases = [0.25, 0, 1.5, "1/4"].map((probability) => ({
+      setSlug: "oll",
+      caseName: `OLL ${String(probability)}`,
+      setupMoves: "R",
+      probability,
+    }));
+    const parsed = parseCatalogFile(JSON.stringify({ cases })).cases;
+    expect(parsed.map((item) => item.probability)).toEqual([0.25, undefined, undefined, undefined]);
+  });
+
   it("accepts sets on their own", () => {
     expect(parseCatalogFile('{"name":"A","category":"CFOP"}').sets).toHaveLength(1);
     expect(parseCatalogFile('[{"name":"A","category":"CFOP"}]').sets).toHaveLength(1);

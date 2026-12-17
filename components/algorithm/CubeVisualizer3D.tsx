@@ -40,6 +40,8 @@ interface CubeVisualizer3DProps {
   /** Print the notation when the cube can't be drawn. Off where it is the answer. */
   showNotationOnError?: boolean;
   height?: string;
+  /** Called once the cube is drawn, or once it has failed to draw. */
+  onReady?: () => void;
 }
 
 export default function CubeVisualizer3D({
@@ -51,6 +53,7 @@ export default function CubeVisualizer3D({
   showNotation = true,
   showNotationOnError = true,
   height = "300px",
+  onReady,
 }: CubeVisualizer3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [player, setPlayer] = useState<any>(null);
@@ -64,6 +67,8 @@ export default function CubeVisualizer3D({
   // Keep a ref to the current is2D value so that we can access it in the async initPlayer function without needing to add it to the dependency array (which would cause unnecessary re-initializations).
   const is2DRef = useRef(is2D);
   is2DRef.current = is2D;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   // Initialize Twisty Player
   useEffect(() => {
@@ -121,6 +126,7 @@ export default function CubeVisualizer3D({
         if (mounted) {
           setPlayer(currentPlayer);
           setIsLoading(false);
+          onReadyRef.current?.();
 
           if (autoPlay) {
             setTimeout(() => {
@@ -136,6 +142,7 @@ export default function CubeVisualizer3D({
             error instanceof Error ? error.message : "Unknown error"
           );
           setIsLoading(false);
+          onReadyRef.current?.();
         }
       }
     };

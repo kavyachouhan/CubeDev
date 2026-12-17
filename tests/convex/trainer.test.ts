@@ -193,6 +193,45 @@ describe("learning and review", () => {
     expect(stats).toMatchObject({ reviews: 0, spacedReviews: 0, limitedReviews: 0 });
   });
 
+  it("times recognition only on real recalls, and undo takes the time back", async () => {
+    const { a, caseIds, requireProgress, patch } = await setup();
+    const [caseId] = caseIds;
+    await a.mutation(api.trainer.startLearning, { ref: caseRef(caseId), day: today() });
+    let n = 0;
+    const answer = async (rating: Rating, recallMs: number) => {
+      const clientReviewId = `timed-${n++}-padding`;
+      await a.mutation(api.trainer.recordReview, {
+        ref: caseRef(caseId),
+        rating,
+        mode: "due",
+        recallMs,
+        clientReviewId,
+        expectedReviewCount: (await requireProgress(caseId)).reviewCount,
+        day: today(),
+      });
+      return clientReviewId;
+    };
+    const dueForReview = () =>
+      patch(caseId, { learningStage: "reviewing", nextReviewDate: T0 - DAY_MS, stability: 5 });
+
+    // Straight after the introduction the case has just been seen.
+    await answer("good", 1500);
+    expect((await requireProgress(caseId)).recallTimes).toBeUndefined();
+
+    await dueForReview();
+    await answer("again", 4000);
+    expect((await requireProgress(caseId)).recallTimes).toBeUndefined();
+
+    await dueForReview();
+    const timed = await answer("good", 1200);
+    expect((await requireProgress(caseId)).recallTimes).toEqual([1200]);
+    const view = await a.query(api.trainerViews.getCase, { slug: "t-perm", setSlug: "pll", day: today() });
+    expect(view?.progress?.recognition).toEqual({ medianMs: null, samples: 1, slow: false });
+
+    await a.mutation(api.trainer.undoReview, { clientReviewId: timed });
+    expect((await requireProgress(caseId)).recallTimes).toBeUndefined();
+  });
+
   it("does not let extra practice move the schedule", async () => {
     const { a, caseIds, review, requireProgress } = await setup();
     await a.mutation(api.trainer.markKnown, { refs: [caseRef(caseIds[0])], day: today() });

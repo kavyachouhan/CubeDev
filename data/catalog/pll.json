@@ -1,0 +1,835 @@
+{
+  "sets": [],
+  "cases": [
+    {
+      "setSlug": "pll",
+      "caseName": "Aa Perm",
+      "slug": "aa-perm",
+      "setupMoves": "x R2' D2' R U R' D2' R U' R x'",
+      "recognition": [
+        "Only corners move: a 2×2 block and one pair of headlights",
+        "Hold the block at the front left; the headlights are at the back"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Ab Perm",
+      "slug": "ab-perm",
+      "setupMoves": "x R' U R' D2' R U' R' D2' R2' x'",
+      "recognition": [
+        "Only corners move: a 2×2 block and one pair of headlights",
+        "Hold the block at the front left; the headlights are on the right"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "E Perm",
+      "slug": "e-perm",
+      "setupMoves": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y'",
+      "recognition": [
+        "No headlights and no bars on any side",
+        "On every side, the two corners are opposite colours"
+      ],
+      "probability": 0.027778
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "F Perm",
+      "slug": "f-perm",
+      "setupMoves": "R' U' R U' R' U R U R2' F' R U R U' R' F U R y'",
+      "recognition": [
+        "One side completely solved: a bar of three",
+        "The side opposite it has two opposite-coloured corners and no headlights",
+        "Hold the solved side at the front"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Ga Perm",
+      "slug": "ga-perm",
+      "setupMoves": "R' U' R D' U R2' U R' U R U' R U' R2' D",
+      "recognition": [
+        "Headlights, and a bar on the next side that doesn't touch them",
+        "Hold the headlights on the left; the bar is on the front, at the right-hand corner"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Gb Perm",
+      "slug": "gb-perm",
+      "setupMoves": "R2' U R' U R' U' R U' R2' D U' R' U R D'",
+      "recognition": [
+        "Headlights with an opposite-coloured edge between them, and a bar that doesn't touch them",
+        "Hold the headlights on the left; the bar is on the right side, at the back"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Gc Perm",
+      "slug": "gc-perm",
+      "setupMoves": "D' R U R' U' D R2' U' R U' R' U R' U R2'",
+      "recognition": [
+        "Headlights, and a bar on the next side that doesn't touch them",
+        "Hold the headlights on the left; the bar is on the back, at the right-hand corner"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Gd Perm",
+      "slug": "gd-perm",
+      "setupMoves": "R2' U' R U' R U R' U R2' D' U R U' R' D",
+      "recognition": [
+        "Headlights with an opposite-coloured edge between them, and a bar that doesn't touch them",
+        "Hold the headlights on the left; the bar is on the right side, at the front"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "H Perm",
+      "slug": "h-perm",
+      "setupMoves": "M2' U' M2' U2' M2' U' M2'",
+      "recognition": [
+        "Every side has headlights with an opposite-coloured edge between them"
+      ],
+      "probability": 0.013889
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Ja Perm",
+      "slug": "ja-perm",
+      "setupMoves": "L' R' U2' R U R' U2' L U' R y'",
+      "recognition": [
+        "One side completely solved, and every other side has a bar of two",
+        "Looking at each of the other sides, its bar is on the left-hand end",
+        "Hold the solved side on the right"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Jb Perm",
+      "slug": "jb-perm",
+      "setupMoves": "R U R2' F' R U R U' R' F R U' R'",
+      "recognition": [
+        "One side completely solved, and every other side has a bar of two",
+        "Looking at each of the other sides, its bar is on the right-hand end",
+        "Hold the solved side on the left"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Na Perm",
+      "slug": "na-perm",
+      "setupMoves": "R U R' U2' R U R2' F' R U R U' R' F R U' R' U' R U' R'",
+      "recognition": [
+        "Every side has a bar of two and there are no headlights",
+        "Looking at each side, its bar is on the right-hand end"
+      ],
+      "probability": 0.013889
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Nb Perm",
+      "slug": "nb-perm",
+      "setupMoves": "F r' F' r U r U' r2' D' F r U r' F' D r",
+      "recognition": [
+        "Every side has a bar of two and there are no headlights",
+        "Looking at each side, its bar is on the left-hand end"
+      ],
+      "probability": 0.013889
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Ra Perm",
+      "slug": "ra-perm",
+      "setupMoves": "R U2' R D R' U R D' R' U' R' U R U R' y'",
+      "recognition": [
+        "Headlights with a bar touching them on one side only",
+        "Hold the headlights at the front; the bar is on the right side, touching them"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Rb Perm",
+      "slug": "rb-perm",
+      "setupMoves": "R' U R U R' U' R' D' R U R' D R U2' R",
+      "recognition": [
+        "Headlights with a bar touching them on one side only",
+        "Hold the headlights at the front; the bar is on the left side, touching them"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "T Perm",
+      "slug": "t-perm",
+      "setupMoves": "F R U' R' U R U R2' F' R U R U' R'",
+      "recognition": [
+        "Headlights with a bar touching them on both sides",
+        "Hold the headlights on the left"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Ua Perm",
+      "slug": "ua-perm",
+      "setupMoves": "M2' U' M' U2' M U' M2'",
+      "recognition": [
+        "One side completely solved, and headlights on the other three",
+        "Hold the solved side at the front; the left side's middle edge is the opposite colour to its corners"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Ub Perm",
+      "slug": "ub-perm",
+      "setupMoves": "M2' U M' U2' M U M2'",
+      "recognition": [
+        "One side completely solved, and headlights on the other three",
+        "Hold the solved side at the front; the right side's middle edge is the opposite colour to its corners"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "V Perm",
+      "slug": "v-perm",
+      "setupMoves": "D2' R' U R D' R2' U' R' U R' U R' D' R U2' R'",
+      "recognition": [
+        "A 2×2 block and no headlights",
+        "Hold the block at the front left"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Y Perm",
+      "slug": "y-perm",
+      "setupMoves": "F R' F' R U R U' R' F R U' R' U R U R' F'",
+      "recognition": [
+        "Two bars with one corner between them, and no headlights",
+        "Hold the bars on the front and right, with that corner at the front right"
+      ],
+      "probability": 0.055556
+    },
+    {
+      "setSlug": "pll",
+      "caseName": "Z Perm",
+      "slug": "z-perm",
+      "setupMoves": "M U2' M2' U2' M U' M2' U' M2'",
+      "recognition": [
+        "Every side has headlights with a neighbouring colour between them",
+        "Hold it so the front edge is the same colour as the corners on the left"
+      ],
+      "probability": 0.027778
+    }
+  ],
+  "algorithms": [
+    {
+      "setSlug": "pll",
+      "caseSlug": "aa-perm",
+      "notation": "x R' U R' D2 R U' R' D2 R2 x'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Do the opening x and R' together as one l'. Alternate fingers for the D2 moves."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "aa-perm",
+      "notation": "y' x L2 D2 L' U' L D2 L' U L'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "aa-perm",
+      "notation": "l' U R' D2 R U' R' D2 R2 x'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "aa-perm",
+      "notation": "y x' R2 D2 R' U' R D2 R' U R' x",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ab-perm",
+      "notation": "x R2 D2 R U R' D2 R U' R x'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "The mirror of Aa. Alternate fingers for the D2 moves."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ab-perm",
+      "notation": "y' x L U' L D2 L' U L D2 L2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ab-perm",
+      "notation": "y x' R U' R D2 R' U R D2 R2 x",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ab-perm",
+      "notation": "R' B' R U' R D R' U R D' R2 B R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "e-perm",
+      "notation": "y x' R U' R' D R U R' D' R U R' D R U' R' D' x",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Push each D' with your ring finger."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "e-perm",
+      "notation": "y R' U' R' D' R U' R' D R U R' D' R U R' D R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "e-perm",
+      "notation": "R2 U F' R' U R U' R' U R U' R' U R U' F U' R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "e-perm",
+      "notation": "y x' L' U L D' L' U' L D L' U' L D' L' U L D",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "f-perm",
+      "notation": "y R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R' U' F', then a T perm with a different ending."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "f-perm",
+      "notation": "y R' F R f' R' F R2 U R' U' R' F' R2 U R' S",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "f-perm",
+      "notation": "R' U R U' R2 F' U' F U R F R' F' R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "f-perm",
+      "notation": "y R2 F R F' R' U' F' U F R2 U R' U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ga-perm",
+      "notation": "R2 U R' U R' U' R U' R2 D U' R' U R D'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Push the final D' with your left ring finger."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ga-perm",
+      "notation": "y R U R' F' R U R' U' R' F R U' R' F R2 U' R' U' R U R' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ga-perm",
+      "notation": "R2 u R' U R' U' R u' R2 F' U F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ga-perm",
+      "notation": "L2 F2 L' U2 L' U2 L F' L' U' L U L F' L2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gb-perm",
+      "notation": "R' U' R U D' R2 U R' U R U' R U' R2 D",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gb-perm",
+      "notation": "D R' U' R U D' R2 U R' U R U' R U' R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gb-perm",
+      "notation": "y F' U' F R2 u R' U R U' R u' R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gb-perm",
+      "notation": "R' d' F R2 u R' U R U' R u' R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gc-perm",
+      "notation": "R2 U' R U' R U R' U R2 D' U R U' R' D",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gc-perm",
+      "notation": "y2 R2 F2 R U2 R U2 R' F R U R' U' R' F R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gc-perm",
+      "notation": "D R2 U' R U' R U R' U R2 D' U R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gc-perm",
+      "notation": "R2 u' R U' R U R' u R2 f R' f'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gd-perm",
+      "notation": "R U R' U' D R2 U' R U' R' U R' U R2 D'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Do the U' and the D at the same time."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gd-perm",
+      "notation": "D' R U R' U' D R2 U' R U' R' U R' U R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gd-perm",
+      "notation": "R U R' y' R2 u' R U' R' U R' u R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "gd-perm",
+      "notation": "y R2 F' R U R U' R' F' R U2 R' U2 R' F2 R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "h-perm",
+      "notation": "M2 U' M2 U2 M2 U' M2",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Works from any side. Double-flick the U2."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "h-perm",
+      "notation": "M2 U M2 U2 M2 U M2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "h-perm",
+      "notation": "R2 S2 R2 U' R2 S2 R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "h-perm",
+      "notation": "M2 U2 M2 U M2 U2 M2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ja-perm",
+      "notation": "y R' U L' U2 R U' R' U2 R L",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Alternating R and L moves feels awkward at first but becomes very fast."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ja-perm",
+      "notation": "y2 x R2 F R F' R U2 r' U r U2 x'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ja-perm",
+      "notation": "L' U' L F L' U' L U L F' L2 U L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ja-perm",
+      "notation": "R U' L' U R' U2 L U' L' U2 L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "jb-perm",
+      "notation": "R U R' F' R U R' U' R' F R2 U' R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Starts with R U R' F', which feels almost like R U R' U'."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "jb-perm",
+      "notation": "R U2 R' U' R U2 L' U R' U' L",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "jb-perm",
+      "notation": "r' F R F' r U2 R' U R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "jb-perm",
+      "notation": "L' U R U' L U2 R' U R U2 R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "na-perm",
+      "notation": "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "R U R' U, then a Jb perm, then U2 R U' R'."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "na-perm",
+      "notation": "F' R U R' U' R' F R2 F U' R' U' R U F' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "na-perm",
+      "notation": "R F U' R' U R U F' R2 F' R U R U' R' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "na-perm",
+      "notation": "r' D r U2 r' D r U2 r' D r U2 r' D r U2 r' D r",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "nb-perm",
+      "notation": "R' U R U' R' F' U' F R U R' F R' F' R U' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "nb-perm",
+      "notation": "r' D' F r U' r' F' D r2 U r' U' r' F r F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "nb-perm",
+      "notation": "R' U L' U2 R U' L R' U L' U2 R U' L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "nb-perm",
+      "notation": "R' U R U' R' F' U' F R U R' U' R U' f R f'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ra-perm",
+      "notation": "y R U' R' U' R U R D R' U' R D' R' U2 R'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Push the D' with your left ring finger."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ra-perm",
+      "notation": "y R U R' F' R U2 R' U2 R' F R U R U2 R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ra-perm",
+      "notation": "L U2 L' U2 L F' L' U' L U L F L2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ra-perm",
+      "notation": "y R U' R' U' R U R' U R' D' R U' R' D R2 U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "rb-perm",
+      "notation": "R' U2 R U2 R' F R U R' U' R' F' R2",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Double-flick the U2 moves."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "rb-perm",
+      "notation": "y R2 F R U R U' R' F' R U2 R' U2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "rb-perm",
+      "notation": "R' U2 R' D' R U' R' D R U R U' R' U' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "rb-perm",
+      "notation": "y R' U R U R' U' R' D' R U R' D R U2 R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "t-perm",
+      "notation": "R U R' U' R' F R2 U' R' U' R U R' F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Track the pairs of pieces as they move; it makes the algorithm easier to memorise."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "t-perm",
+      "notation": "R U R' U' R' F R2 U' R' U F' L' U L",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "t-perm",
+      "notation": "R2 u R2 u' R2 F2 u' F2 u F2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ua-perm",
+      "notation": "y2 M2 U M U2 M' U M2",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ua-perm",
+      "notation": "R U R' U R' U' R2 U' R' U R' U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ua-perm",
+      "notation": "y R2 U' S' U2 S U' R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ua-perm",
+      "notation": "y2 R U' R U R U R U' R' U' R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ub-perm",
+      "notation": "y2 M2 U' M U2 M' U' M2",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ub-perm",
+      "notation": "R' U R' U' R' U' R' U R U R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ub-perm",
+      "notation": "R2' U R U R' U' R' U' R' U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "ub-perm",
+      "notation": "y2 R2 U R U R' U' R' U' R' U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "v-perm",
+      "notation": "R' U R' U' R D' R' D R' U D' R2 U' R2 D R2",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "v-perm",
+      "notation": "R' U R U' R' f' U' R U2 R' U' R U' R' f R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "v-perm",
+      "notation": "R' U R' U' y R' F' R2 U' R' U R' F R F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "v-perm",
+      "notation": "y R U' R U R' D R D' R U' D R2 U R2 D' R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "y-perm",
+      "notation": "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+      "popularity": 100,
+      "isDefault": true,
+      "notes": "Two OLL algorithms joined: F R U' R' U' R U R' F', then R U R' U' R' F R F'."
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "y-perm",
+      "notation": "F R' F R2 U' R' U' R U R' F' R U R' U' F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "y-perm",
+      "notation": "R2 U' R2 U' R2 U F U F' R2 F U' F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "y-perm",
+      "notation": "F R' F' R U R U' R2 U' R U R f' U' f",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "z-perm",
+      "notation": "M2 U M2 U M' U2 M2 U2 M'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "z-perm",
+      "notation": "M' U' M2 U' M2 U' M' U2 M2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "z-perm",
+      "notation": "y M' U M2 U M2 U M' U2 M2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "pll",
+      "caseSlug": "z-perm",
+      "notation": "y M2 U' M2 U' M' U2 M2 U2 M'",
+      "popularity": 60,
+      "isDefault": false
+    }
+  ]
+}

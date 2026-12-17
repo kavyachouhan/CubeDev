@@ -19,7 +19,7 @@ const LIBRARY = "/cube-lab/algorithm-trainer/library";
 const MODES: Record<PracticeMode, { title: string; description: string }> = {
   due: { title: "Due for Review", description: "Most likely to be forgotten first." },
   learn: { title: "Learn New", description: "See each algorithm, then recall it." },
-  weak: { title: "Weak Algorithms", description: "The ones you keep missing." },
+  weak: { title: "Weak Algorithms", description: "The ones you keep missing or are slow to spot." },
   revision: { title: "Full Revision", description: "Everything you've started in this set." },
   custom: { title: "Custom Practice", description: "The algorithms you chose." },
 };
@@ -139,7 +139,7 @@ function NothingToPractise({ mode, queue }: { mode: PracticeMode; queue: Practic
           size="page"
           icon={<CheckCircle2 />}
           title="No weak algorithms"
-          description="Algorithms show up here when you keep missing them."
+          description="Algorithms show up here when you keep missing them or are slow to recognise them."
           action={today}
         />
       );

@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { caseGroup, caseHref, isStarterCase, slugify, STARTER_SET_SLUGS } from "../lib/algorithms/catalog";
 import { isValidDay, type TrainerDay } from "../lib/algorithms/day";
 import { compareNew, DEFAULT_LIMITS } from "../lib/algorithms/queue";
+import { measureRecallSpeeds, type RecallSpeed } from "../lib/algorithms/recall-speed";
 import { fromLegacy, isDue, type MemoryState } from "../lib/algorithms/srs";
 import type {
   algorithmRefValidator,
@@ -81,12 +82,13 @@ export function takeSnapshot(row: Progress): ProgressSnapshot {
     ...stateColumns(toState(row)),
     accuracyRate: row.accuracyRate,
     recognitionTimes: row.recognitionTimes,
+    recallTimes: row.recallTimes,
   };
 }
 
-/** Patch that restores a snapshot; listing masteredAt clears it when it was unset. */
+/** Patch that restores a snapshot; listing optional columns clears those that were unset. */
 export function restoreSnapshot(snapshot: ProgressSnapshot) {
-  return { ...snapshot, masteredAt: snapshot.masteredAt };
+  return { ...snapshot, masteredAt: snapshot.masteredAt, recallTimes: snapshot.recallTimes };
 }
 
 export function canUndoKnown(row: Progress): boolean {
@@ -118,6 +120,8 @@ export interface TrackedAlgorithm {
   row: Progress;
   state: MemoryState;
   setId: Id<"algorithmSets"> | null;
+  /** Null until enough recalls have been timed. */
+  speed: RecallSpeed | null;
 }
 
 /** Everything the user has started. One indexed read, whatever the catalogue size. */
@@ -134,9 +138,17 @@ export async function loadTracked(ctx: Ctx, userId: Id<"users">): Promise<Tracke
     // Only rows that predate the setId column need the extra read.
     const setId =
       row.setId ?? (row.caseId ? ((await ctx.db.get(row.caseId))?.setId ?? null) : null);
-    tracked.push({ key: refKey(ref), ref, row, state: toState(row), setId });
+    tracked.push({ key: refKey(ref), ref, row, state: toState(row), setId, speed: null });
   }
-  return tracked;
+
+  // Each algorithm is compared with the rest of its set.
+  const speeds = measureRecallSpeeds(
+    tracked.map((t) => ({
+      group: t.setId ?? (t.ref.kind === "custom" ? t.ref.customSetId : "none"),
+      times: t.row.recallTimes ?? [],
+    })),
+  );
+  return tracked.map((t, i) => ({ ...t, speed: speeds[i] }));
 }
 
 export async function loadSettings(ctx: Ctx, userId: Id<"users">) {
@@ -219,6 +231,8 @@ export interface AlgorithmDetails {
   ref: AlgorithmRef;
   name: string;
   setName: string;
+  /** The library set's slug; null for the user's own algorithms. */
+  setSlug: string | null;
   href: string;
   puzzle: string;
   /** The user's algorithm. Its inverse draws the case, at the angle they solve it from. */
@@ -249,6 +263,7 @@ export function detailLoader(ctx: Ctx) {
         ref,
         name: custom.name,
         setName: set.name,
+        setSlug: null,
         href: `/cube-lab/algorithm-trainer/custom/${set._id}`,
         puzzle: "3x3x3",
         notation: custom.notation,
@@ -271,6 +286,7 @@ export function detailLoader(ctx: Ctx) {
       ref,
       name: item.caseName,
       setName: set.name,
+      setSlug: setSlug(set),
       href: caseHref(caseSlug(item), setSlug(set)),
       puzzle: set.puzzleType ?? "3x3x3",
       notation: algorithm?.notation ?? item.setupMoves,
@@ -449,5 +465,6 @@ export function describeCase(slug: string, item: Doc<"algorithmCases">) {
     isStarter: isStarterCase(slug, item),
     difficulty: item.difficulty,
     frequency: item.frequency,
+    probability: item.probability ?? null,
   };
 }

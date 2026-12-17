@@ -25,7 +25,8 @@ export type PracticeItem = PracticeQueue["items"][number];
 interface Answer {
   key: string;
   rating: Rating;
-  recallMs: number;
+  /** Null when the answer was shown before the case was drawn. */
+  recallMs: number | null;
 }
 
 interface SessionState {
@@ -97,7 +98,7 @@ export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
   }, []);
 
   const answer = useCallback(
-    (rating: Rating, recallMs: number) => {
+    (rating: Rating, recallMs: number | null) => {
       const memory = item ? session.memory[item.key] : null;
       if (!item || !memory || card?.phase !== "recall") return;
 
@@ -109,7 +110,7 @@ export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
           ref: item.ref,
           rating,
           mode,
-          recallMs,
+          recallMs: recallMs ?? undefined,
           clientReviewId: reviewId,
           expectedReviewCount: memory.reviewCount,
           day,
@@ -152,12 +153,13 @@ export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
   useEffect(() => {
     if (!finished || summaryRecorded.current || session.answers.length === 0) return;
     summaryRecorded.current = true;
-    const total = session.answers.reduce((sum, a) => sum + a.recallMs, 0);
+    const timed = session.answers.flatMap((a) => (a.recallMs === null ? [] : [a.recallMs]));
     // Only feeds usage reports, so a failure isn't worth interrupting the user.
     recordSession({
       mode,
       casesReviewed: summary.practised,
-      averageRecallMs: total / session.answers.length,
+      averageRecallMs:
+        timed.length > 0 ? timed.reduce((sum, ms) => sum + ms, 0) / timed.length : undefined,
       accuracyRate: (summary.remembered / summary.practised) * 100,
       durationMs: Date.now() - startedAt.current,
     }).catch((error) => {

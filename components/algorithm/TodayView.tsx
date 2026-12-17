@@ -105,7 +105,7 @@ export default function TodayView() {
             icon={<Target aria-hidden />}
             title="Weak Algorithms"
             count={today.weak}
-            detail={today.weak > 0 ? "You keep missing these" : "None right now"}
+            detail={today.weak > 0 ? "Missed often or slow to spot" : "None right now"}
             href={today.weak > 0 ? practiceHref({ mode: "weak" }) : undefined}
           />
         </div>

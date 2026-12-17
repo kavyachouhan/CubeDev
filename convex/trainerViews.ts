@@ -11,7 +11,6 @@ import {
   describeCase,
   detailLoader,
   existingCustomSetRefs,
-  findProgress,
   getDailyStats,
   loadPublishedSets,
   loadSettings,
@@ -22,7 +21,6 @@ import {
   requireValidDay,
   resolveFocus,
   setSlug,
-  toState,
   type AlgorithmRef,
   type TrackedAlgorithm,
 } from "./trainerModel";
@@ -208,15 +206,17 @@ export const getLibrary = query({
 });
 
 function describeProgress(
-  entry: Pick<TrackedAlgorithm, "row" | "state">,
+  entry: Pick<TrackedAlgorithm, "row" | "state" | "speed">,
   day: TrainerDay,
 ) {
+  const weakness = assessWeakness(entry.state, entry.speed);
   return {
     stage: entry.state.stage,
     dueAt: entry.state.dueAt,
     due: isDue(entry.state, day),
     canUndoKnown: canUndoKnown(entry.row),
-    weakReason: assessWeakness(entry.state)?.reason ?? null,
+    weakReason: weakness?.reason ?? null,
+    weakKind: weakness?.kind ?? null,
   };
 }
 
@@ -308,10 +308,11 @@ export const getCase = query({
         .collect(),
       getIdentityUser(ctx),
     ]);
-    const row = user
-      ? await findProgress(ctx, user._id, { kind: "case", caseId: item._id })
+    // All of the user's progress, because recognition speed is judged against the set.
+    const caseKey = refKey({ kind: "case", caseId: item._id });
+    const entry = user
+      ? ((await loadTracked(ctx, user._id)).find((t) => t.key === caseKey) ?? null)
       : null;
-    const state = row ? toState(row) : null;
     const index = siblings.findIndex((s) => s._id === item._id);
     const neighbour = (offset: number) => {
       const sibling = siblings[index + offset];
@@ -329,19 +330,23 @@ export const getCase = query({
         (a, b) => Number(b.isDefault) - Number(a.isDefault) || b.popularity - a.popularity,
       ),
       position: { index, total: siblings.length, previous: neighbour(-1), next: neighbour(1) },
-      progress:
-        row && state && state.stage !== "new"
-          ? {
-              ...describeProgress({ row, state }, args.day),
-              preferredAlgId: row.preferredAlgId ?? null,
-              recall: predictedRecall(state, args.day.start),
-              reviewCount: state.reviewCount,
-              lapseCount: state.lapseCount,
-              accuracyRate: row.accuracyRate,
-              stuck: assessWeakness(state)?.stuck ?? false,
-              executionTimes: row.executionTimes,
-            }
-          : null,
+      progress: entry
+        ? {
+            ...describeProgress(entry, args.day),
+            preferredAlgId: entry.row.preferredAlgId ?? null,
+            recall: predictedRecall(entry.state, args.day.start),
+            reviewCount: entry.state.reviewCount,
+            lapseCount: entry.state.lapseCount,
+            accuracyRate: entry.row.accuracyRate,
+            stuck: assessWeakness(entry.state, entry.speed)?.stuck ?? false,
+            executionTimes: entry.row.executionTimes,
+            recognition: {
+              medianMs: entry.speed?.medianMs ?? null,
+              samples: entry.row.recallTimes?.length ?? 0,
+              slow: entry.speed?.slow ?? false,
+            },
+          }
+        : null,
     };
   },
 });

@@ -35,8 +35,9 @@ import {
   type MenuItem,
 } from "@/components/ui";
 import { caseHref } from "@/lib/algorithms/catalog";
-import { formatDue, formatSeconds } from "@/lib/algorithms/format";
+import { formatDue, formatOdds, formatSeconds } from "@/lib/algorithms/format";
 import { practiceHref } from "@/lib/algorithms/practice-url";
+import { MIN_RECALL_SAMPLES } from "@/lib/algorithms/recall-speed";
 import { setupFor } from "@/lib/algorithms/setup";
 import type { PuzzleID } from "@/lib/cubing/events";
 import { useTrainerDay } from "@/lib/hooks/useTrainerDay";
@@ -149,7 +150,11 @@ export default function CaseView({ slug }: { slug: string }) {
           { label: item.name },
         ]}
         title={item.name}
-        description={`${set.name}, ${item.group}`}
+        description={
+          item.probability !== null
+            ? `${set.name}, ${item.group}. Comes up ${formatOdds(item.probability)} solves`
+            : `${set.name}, ${item.group}`
+        }
         className="mb-0"
         eyebrow={
           <span className="flex gap-1.5">
@@ -185,7 +190,7 @@ export default function CaseView({ slug }: { slug: string }) {
               />
             </div>
           ) : (
-            <div className="flex items-center gap-2 w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+            <div className="flex items-center gap-2 w-full sm:w-auto *:flex-1 sm:*:flex-none">
               <Button
                 variant="secondary"
                 disabled={saving}
@@ -207,7 +212,7 @@ export default function CaseView({ slug }: { slug: string }) {
       />
 
       {progress && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
           <StatTile
             mobileLayout="row"
             mono={false}
@@ -229,6 +234,21 @@ export default function CaseView({ slug }: { slug: string }) {
             label="Remembered"
             value={progress.reviewCount > 0 ? `${Math.round(progress.accuracyRate)}%` : "–"}
             hint={`${progress.reviewCount} answers, forgotten ${progress.lapseCount}×`}
+          />
+          <StatTile
+            mobileLayout="row"
+            label="Recognition"
+            tone={progress.recognition.slow ? "warning" : "default"}
+            value={
+              progress.recognition.medianMs !== null
+                ? formatSeconds(progress.recognition.medianMs)
+                : "–"
+            }
+            hint={
+              progress.recognition.medianMs !== null
+                ? "Typical time to recall it"
+                : `After ${MIN_RECALL_SAMPLES} timed recalls (${progress.recognition.samples} so far)`
+            }
           />
           <StatTile
             mobileLayout="row"
@@ -256,9 +276,11 @@ export default function CaseView({ slug }: { slug: string }) {
             </ButtonLink>
           }
         >
-          {progress.stuck && algorithms.length > 1
-            ? "This algorithm may not suit you. One of the alternatives below could stick better."
-            : "A few clean recalls will get it back on track."}
+          {progress.weakKind === "speed"
+            ? "You remember it but take a while to spot it. Check the recognition hints below, then practise until it's instant."
+            : progress.stuck && algorithms.length > 1
+              ? "This algorithm may not suit you. One of the alternatives below could stick better."
+              : "A few clean recalls will get it back on track."}
         </Alert>
       )}
 

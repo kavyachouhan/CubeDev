@@ -1,0 +1,1669 @@
+{
+  "sets": [],
+  "cases": [
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 1",
+      "slug": "f2l-1",
+      "setupMoves": "F R' F' R",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the right, front-side colour on top"
+      ],
+      "group": "Free pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 2",
+      "slug": "f2l-2",
+      "setupMoves": "R' F R F'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the front, right-side colour on top"
+      ],
+      "group": "Free pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 3",
+      "slug": "f2l-3",
+      "setupMoves": "F' U F",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the left, right-side colour on top"
+      ],
+      "group": "Free pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 4",
+      "slug": "f2l-4",
+      "setupMoves": "R U' R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the back, front-side colour on top"
+      ],
+      "group": "Free pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 5",
+      "slug": "f2l-5",
+      "setupMoves": "R U R' U2' R U' R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the back, front-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 6",
+      "slug": "f2l-6",
+      "setupMoves": "F' U' F U2' F' U F U'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the left, right-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 7",
+      "slug": "f2l-7",
+      "setupMoves": "R U R' U2' R U2' R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the left, front-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 8",
+      "slug": "f2l-8",
+      "setupMoves": "r' U' R2 U' R2' U2' r",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the back, right-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 9",
+      "slug": "f2l-9",
+      "setupMoves": "F' U F U' R U R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the back, right-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 10",
+      "slug": "f2l-10",
+      "setupMoves": "R U' R' U' R U' R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the left, front-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 11",
+      "slug": "f2l-11",
+      "setupMoves": "F' U F U' R U2' R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the right, right-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 12",
+      "slug": "f2l-12",
+      "setupMoves": "R U R' U2' R U R' U' R U R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the front, front-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 13",
+      "slug": "f2l-13",
+      "setupMoves": "r U2' R' U R U' R' U M",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the front, right-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 14",
+      "slug": "f2l-14",
+      "setupMoves": "R U' R' U' R U R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the right, front-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 15",
+      "slug": "f2l-15",
+      "setupMoves": "R U R' U' R U R' U2' R U' R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in the top layer at the front, front-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 16",
+      "slug": "f2l-16",
+      "setupMoves": "F' U F U2' R U R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in the top layer at the right, right-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 17",
+      "slug": "f2l-17",
+      "setupMoves": "R U' R' U R U2' R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the right, front-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 18",
+      "slug": "f2l-18",
+      "setupMoves": "R U R' U' R U R' F R' F' R",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the front, right-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 19",
+      "slug": "f2l-19",
+      "setupMoves": "R U R' U' R U2' R' U'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the back, front-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 20",
+      "slug": "f2l-20",
+      "setupMoves": "R U R' F R' F' R2' U R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the left, right-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 21",
+      "slug": "f2l-21",
+      "setupMoves": "R U' R' U2' R U R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the left, front-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 22",
+      "slug": "f2l-22",
+      "setupMoves": "F' L' U2' L F",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the back, right-side colour on top"
+      ],
+      "group": "Disconnected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 23",
+      "slug": "f2l-23",
+      "setupMoves": "R U' R' U R U' R' U2' R U' R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the front, front-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 24",
+      "slug": "f2l-24",
+      "setupMoves": "R U R' F R U R' U' F'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in the top layer at the right, right-side colour on top"
+      ],
+      "group": "Connected pairs"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 25",
+      "slug": "f2l-25",
+      "setupMoves": "F' R U R' U' R' F R",
+      "recognition": [
+        "Corner in its slot, white facing down",
+        "Edge in the top layer at the right, front-side colour on top"
+      ],
+      "group": "Corner in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 26",
+      "slug": "f2l-26",
+      "setupMoves": "F' U' F U R U R' U'",
+      "recognition": [
+        "Corner in its slot, white facing down",
+        "Edge in the top layer at the front, right-side colour on top"
+      ],
+      "group": "Corner in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 27",
+      "slug": "f2l-27",
+      "setupMoves": "R U R' U' R U R'",
+      "recognition": [
+        "Corner in its slot, white facing right",
+        "Edge in the top layer at the right, front-side colour on top"
+      ],
+      "group": "Corner in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 28",
+      "slug": "f2l-28",
+      "setupMoves": "R' F R F' U R U' R'",
+      "recognition": [
+        "Corner in its slot, white facing front",
+        "Edge in the top layer at the front, right-side colour on top"
+      ],
+      "group": "Corner in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 29",
+      "slug": "f2l-29",
+      "setupMoves": "F R' F' R F R' F' R",
+      "recognition": [
+        "Corner in its slot, white facing right",
+        "Edge in the top layer at the front, right-side colour on top"
+      ],
+      "group": "Corner in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 30",
+      "slug": "f2l-30",
+      "setupMoves": "R U' R' U R U' R'",
+      "recognition": [
+        "Corner in its slot, white facing front",
+        "Edge in the top layer at the right, front-side colour on top"
+      ],
+      "group": "Corner in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 31",
+      "slug": "f2l-31",
+      "setupMoves": "R U R' F R' F' R U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in its slot, flipped"
+      ],
+      "group": "Edge in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 32",
+      "slug": "f2l-32",
+      "setupMoves": "R U' R' U R U' R' U R U' R'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing up",
+        "Edge in its slot, correctly placed"
+      ],
+      "group": "Edge in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 33",
+      "slug": "f2l-33",
+      "setupMoves": "R U R' U2' R U R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in its slot, correctly placed"
+      ],
+      "group": "Edge in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 34",
+      "slug": "f2l-34",
+      "setupMoves": "R U' R' U2' R U' R' U'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in its slot, correctly placed"
+      ],
+      "group": "Edge in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 35",
+      "slug": "f2l-35",
+      "setupMoves": "F' U F U' R U' R' U",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing front",
+        "Edge in its slot, flipped"
+      ],
+      "group": "Edge in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 36",
+      "slug": "f2l-36",
+      "setupMoves": "R U' R' U2' F R' F' R U2'",
+      "recognition": [
+        "Corner in the top layer at the front right, white facing right",
+        "Edge in its slot, flipped"
+      ],
+      "group": "Edge in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 37",
+      "slug": "f2l-37",
+      "setupMoves": "R U' R U2' F R2' F' U2' R2'",
+      "recognition": [
+        "Corner in its slot, white facing down",
+        "Edge in its slot, flipped"
+      ],
+      "group": "Pieces in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 38",
+      "slug": "f2l-38",
+      "setupMoves": "R U' R' U R U2' R' U R U' R'",
+      "recognition": [
+        "Corner in its slot, white facing right",
+        "Edge in its slot, correctly placed"
+      ],
+      "group": "Pieces in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 39",
+      "slug": "f2l-39",
+      "setupMoves": "R U' R' U' R U R' U2' R U' R'",
+      "recognition": [
+        "Corner in its slot, white facing front",
+        "Edge in its slot, correctly placed"
+      ],
+      "group": "Pieces in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 40",
+      "slug": "f2l-40",
+      "setupMoves": "R U R' F U R U' R' F' R U R'",
+      "recognition": [
+        "Corner in its slot, white facing right",
+        "Edge in its slot, flipped"
+      ],
+      "group": "Pieces in slot"
+    },
+    {
+      "setSlug": "f2l",
+      "caseName": "F2L 41",
+      "slug": "f2l-41",
+      "setupMoves": "R F U R U' R' F' U' R'",
+      "recognition": [
+        "Corner in its slot, white facing front",
+        "Edge in its slot, flipped"
+      ],
+      "group": "Pieces in slot"
+    }
+  ],
+  "algorithms": [
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-1",
+      "notation": "U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-1",
+      "notation": "R' F R F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-1",
+      "notation": "y' r' U' R U M'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-1",
+      "notation": "y U F' L F L2 U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-2",
+      "notation": "F R' F' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-2",
+      "notation": "y' U' R' U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-2",
+      "notation": "U' F' U F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-2",
+      "notation": "y U' L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-3",
+      "notation": "F' U' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-3",
+      "notation": "y' R' U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-3",
+      "notation": "y L' U' L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-3",
+      "notation": "S U R U' R' S'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-4",
+      "notation": "R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-4",
+      "notation": "y' f R f'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-4",
+      "notation": "y F U F'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-4",
+      "notation": "y2 L U L'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-5",
+      "notation": "U' R U R' U2 R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-5",
+      "notation": "F2 L' U' L U F2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-5",
+      "notation": "U' R U R' U' R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-5",
+      "notation": "U' R U R' U R' F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-6",
+      "notation": "U' r U' R' U R U r'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-6",
+      "notation": "y' U R' U' R U2 R' U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-6",
+      "notation": "d R' U' R U2 R' U R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-6",
+      "notation": "y U L' U' L U2 L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-7",
+      "notation": "U' R U2 R' U' R U2 R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-7",
+      "notation": "M' U' M U2 r U' r'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-7",
+      "notation": "U' R U2 R' U2 R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-7",
+      "notation": "U' R U2 R' U R' F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-8",
+      "notation": "r' U2 R2 U R2 U r",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-8",
+      "notation": "d R' U2 R U R' U2 R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-8",
+      "notation": "y' U R' U2 R U2 R' U R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-8",
+      "notation": "y U L' U2 L U2 L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-8",
+      "notation": "d R' U2 R U2' R' U R",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-9",
+      "notation": "U' R U' R' U F' U' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-9",
+      "notation": "F R U R' U' F' R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-9",
+      "notation": "U' R U' R' d R' U' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-9",
+      "notation": "d R' U' R U' R' U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-9",
+      "notation": "U' R U' R' U y' R' U' R",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-9",
+      "notation": "y' U R' U' R U' R' U' R",
+      "popularity": 40,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-10",
+      "notation": "U' R U R' U R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-10",
+      "notation": "U2 R U' R' U' R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-10",
+      "notation": "d R' U R d' R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-10",
+      "notation": "y' U R' U R U' f R f'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-11",
+      "notation": "U' R U2 R' U F' U' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-11",
+      "notation": "y' R U2 R2 U' R2 U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-11",
+      "notation": "U' R U2 R' d R' U' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-11",
+      "notation": "F' U L' U2 L U2 F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-11",
+      "notation": "U' R U2' R' U y' R' U' R",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-12",
+      "notation": "R U' R' U R U' R' U2 R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-12",
+      "notation": "R' U2 R2 U R2 U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-12",
+      "notation": "U F' U2 F U' R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-12",
+      "notation": "U R U' R' U' R U R' U' R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-12",
+      "notation": "y' U R' U2 R U' y R U R'",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-13",
+      "notation": "y' U R' U R U' R' U' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-13",
+      "notation": "M' U' R U R' U2 R U' r'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-13",
+      "notation": "d R' U R U' R' U' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-13",
+      "notation": "R U' R' U R' F R F' R U' R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-14",
+      "notation": "U' R U' R' U R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-14",
+      "notation": "R U2 R' U2 R U R' U2 R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-14",
+      "notation": "U' R2 D R' U R D' R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-14",
+      "notation": "U2 R2 U R' U R U2 R2",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-15",
+      "notation": "M U r U' r' U' M'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-15",
+      "notation": "R U R' U2 R U' R' U R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-15",
+      "notation": "R' D' R U' R' D R U R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-15",
+      "notation": "F' U F U2 R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-15",
+      "notation": "y' R' U R U2' y R U R'",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-16",
+      "notation": "R U' R' U2 F' U' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-16",
+      "notation": "R U' R' U2 y' R' U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-16",
+      "notation": "U M' U R U' r' U' R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-16",
+      "notation": "R U' R' U d R' U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-16",
+      "notation": "U F R U R' U' F' U R U' R'",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-17",
+      "notation": "R U2 R' U' R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-17",
+      "notation": "y2 L U2 L' U' L U L'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-17",
+      "notation": "R U R' U' R U2 R' U2 R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-17",
+      "notation": "y L F' L' F L' U L U' L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-18",
+      "notation": "y' R' U2 R U R' U' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-18",
+      "notation": "y L' U2 L U L' U' L",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-18",
+      "notation": "F' U2 F U F' U' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-18",
+      "notation": "R' F R F' R U' R' U R U' R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-19",
+      "notation": "U R U2 R' U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-19",
+      "notation": "U R U2 R2 F R F'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-19",
+      "notation": "d f R2 f' U f R' f'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-19",
+      "notation": "R U' R' U R U' R' U R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-20",
+      "notation": "y' U' R' U2 R U' R' U R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-20",
+      "notation": "U' R U' R2 F R F' R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-20",
+      "notation": "y U' L' U2 L U' L' U L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-20",
+      "notation": "U' F' U2 F U' F' U F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-21",
+      "notation": "U2 R U R' U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-21",
+      "notation": "R U' R' U2 R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-21",
+      "notation": "R B U2 B' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-21",
+      "notation": "y' f R' f' U2 f R f'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-22",
+      "notation": "r U' r' U2 r U r'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-22",
+      "notation": "F' L' U2 L F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-22",
+      "notation": "y' U2 R' U' R U' R' U R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-22",
+      "notation": "y U2 L' U' L U' L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-23",
+      "notation": "U R U' R' U' R U' R' U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-23",
+      "notation": "R U R' U2 R U R' U' R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-23",
+      "notation": "U2 R2 U2 R' U' R U' R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-23",
+      "notation": "R U' R2 D' R U2 R' D R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-24",
+      "notation": "F U R U' R' F' R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-24",
+      "notation": "U' R U R2 F R F' R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-24",
+      "notation": "y' R' U' R U2 R' U' R U R' U' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-24",
+      "notation": "U F' L' U L F R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-25",
+      "notation": "U' R' F R F' R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-25",
+      "notation": "R' F' R U R U' R' F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-25",
+      "notation": "U' F' U F U R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-25",
+      "notation": "l' U' l U l F' l' F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-25",
+      "notation": "U' F' R U R' U' R' F R",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-26",
+      "notation": "U R U' R' F R' F' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-26",
+      "notation": "R S' R' U R S R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-26",
+      "notation": "U R U R' U' y L' U' L",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-26",
+      "notation": "U R U' R' U' F' U F",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-27",
+      "notation": "R U' R' U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-27",
+      "notation": "F' U' F U2 R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-27",
+      "notation": "y' f R' f' U f R' f'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-27",
+      "notation": "y' f R' f' r' U' R U M'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-28",
+      "notation": "R U R' U' F R' F' R",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-28",
+      "notation": "y L' U L U' L' U L",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-28",
+      "notation": "F' U F U' F' U F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-28",
+      "notation": "y' R' U R U' R' U R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-29",
+      "notation": "R' F R F' U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-29",
+      "notation": "y L' U' L U L' U' L",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-29",
+      "notation": "y' R' U' R U R' U' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-29",
+      "notation": "R' F R F' R' F R F'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-30",
+      "notation": "R U R' U' R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-30",
+      "notation": "U' R U2 R' U2 R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-30",
+      "notation": "U' F R' F' R2 U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-30",
+      "notation": "U2 F' U F R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-31",
+      "notation": "U' R' F R F' R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-31",
+      "notation": "R U' R' U y' R' U R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-31",
+      "notation": "F' U F R U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-31",
+      "notation": "R U' R' U y L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-32",
+      "notation": "U R U' R' U R U' R' U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-32",
+      "notation": "R U R' U' R U R' U' R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-32",
+      "notation": "R2 U R2 U R2 U2 R2",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-32",
+      "notation": "U' F R' F' R U' R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-33",
+      "notation": "U' R U' R' U2 R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-33",
+      "notation": "y R' D R U' R' D' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-33",
+      "notation": "R U R' U' R U' R' U R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-33",
+      "notation": "U' R U' R' U' R U2 R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-34",
+      "notation": "U R U R' U2 R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-34",
+      "notation": "U' R U2 R' U R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-34",
+      "notation": "U R' D' R U' R' D R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-34",
+      "notation": "y U L' U L U2 L' U L",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-35",
+      "notation": "U' R U R' U F' U' F",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-35",
+      "notation": "U' R U R' d R' U' R",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-35",
+      "notation": "U2 R U R' F R' F' R",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-35",
+      "notation": "U' R U R' U y' R' U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-36",
+      "notation": "U F' U' F U' R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-36",
+      "notation": "U2 R' F R F' U2 R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-36",
+      "notation": "R U R' U R U R' U' F' U' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-36",
+      "notation": "R2 u R U R' U' u' R' U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-37",
+      "notation": "R2 U2 F R2 F' U2 R' U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-37",
+      "notation": "R' F R F' R U' R' U R U' R' U2 R U' R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-37",
+      "notation": "R U2 R' U R U2 R' U F' U' F",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-37",
+      "notation": "R U R' U2 R U2 R' U y' R' U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-37",
+      "notation": "R U' R' d R' U2 R U2' R' U R",
+      "popularity": 50,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-38",
+      "notation": "R U' R' U' R U R' U2 R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-38",
+      "notation": "R U R' U' R U2 R' U' R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-38",
+      "notation": "R2 U2 R' U' R U' R' U2 R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-38",
+      "notation": "R U' R' U' R U R' U' R U2 R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-39",
+      "notation": "R U' R' U R U2 R' U R U' R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-39",
+      "notation": "R U2 R U R' U R U2 R2",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-39",
+      "notation": "R U R' U2 R U' R' U R U R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-39",
+      "notation": "R U2 R' U R U' R' U R U R'",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-40",
+      "notation": "r U' r' U2 r U r' R U R'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-40",
+      "notation": "F' L' U2 L F R U R'",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-40",
+      "notation": "R U' R' F R U R' U' F' R U' R'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-40",
+      "notation": "R U' R' U' R U' R' U y' R' U' R",
+      "popularity": 60,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-41",
+      "notation": "R U' R' r U' r' U2 r U r'",
+      "popularity": 100,
+      "isDefault": true
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-41",
+      "notation": "R U' R' F' L' U2 L F",
+      "popularity": 80,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-41",
+      "notation": "R U R' U' y M U' R' F R U M'",
+      "popularity": 70,
+      "isDefault": false
+    },
+    {
+      "setSlug": "f2l",
+      "caseSlug": "f2l-41",
+      "notation": "R U R' U' R U' R' U2 y' R' U' R",
+      "popularity": 60,
+      "isDefault": false
+    }
+  ]
+}

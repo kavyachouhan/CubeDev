@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eye } from "lucide-react";
 import { Button, Card } from "@/components/ui";
+import { anglePlayerAlg, randomAngle } from "@/lib/algorithms/angle";
 import { localDay } from "@/lib/algorithms/day";
 import { formatInterval, formatSeconds } from "@/lib/algorithms/format";
 import { setupFor } from "@/lib/algorithms/setup";
@@ -41,34 +42,46 @@ const GRADES: Record<Rating, { label: string; hint: string; className: string }>
 interface RecallCardProps {
   item: PracticeItem;
   memory: MemoryState;
-  onAnswer: (rating: Rating, recallMs: number) => void;
+  /** `recallMs` is null when the answer was shown before the case was drawn. */
+  onAnswer: (rating: Rating, recallMs: number | null) => void;
 }
 
 /**
  * See the case, recall the algorithm, check, grade. Mount with a fresh key per
- * card: the recall time runs from mount to reveal.
+ * card: the recall time runs from when the case is drawn to the reveal, and
+ * the case is drawn at a new random angle.
  */
 export default function RecallCard({ item, memory, onAnswer }: RecallCardProps) {
-  const shownAt = useRef(0);
+  /** When the case became visible; null until then. */
+  const shownAt = useRef<number | null>(null);
   const graded = useRef(false);
+  const [revealed, setRevealed] = useState(false);
   const [recallMs, setRecallMs] = useState<number | null>(null);
   const [showSetup, setShowSetup] = useState(false);
-  const revealed = recallMs !== null;
   // The user's own notation may not be drawable. Then the name is the question.
   const drawable = isNotationCompatibleWithPlayer(item.notation);
-  const setup = drawable ? setupFor(item.notation) : null;
+  const [angle] = useState(() => (drawable ? randomAngle(item.setSlug, item.puzzle) : null));
+  const playerAlg = anglePlayerAlg(item.notation, angle);
+  const setup = drawable ? setupFor(playerAlg) : null;
 
+  // Without a cube the name is shown at once; with one, timing waits for it to load.
   useEffect(() => {
-    shownAt.current = performance.now();
+    if (!drawable) shownAt.current = performance.now();
+  }, [drawable]);
+
+  const caseShown = useCallback(() => {
+    shownAt.current ??= performance.now();
   }, []);
 
   const reveal = useCallback(() => {
-    setRecallMs((current) => current ?? performance.now() - shownAt.current);
-  }, []);
+    if (revealed) return;
+    setRevealed(true);
+    setRecallMs(shownAt.current === null ? null : performance.now() - shownAt.current);
+  }, [revealed]);
 
   // Two quick presses can arrive before the next card replaces this one.
   const grade = useCallback(
-    (rating: Rating, ms: number) => {
+    (rating: Rating, ms: number | null) => {
       if (graded.current) return;
       graded.current = true;
       onAnswer(rating, ms);
@@ -80,7 +93,7 @@ export default function RecallCard({ item, memory, onAnswer }: RecallCardProps) 
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isTypingTarget(event)) return;
-      if (recallMs === null) {
+      if (!revealed) {
         // A focused button or link handles Space itself.
         const onControl =
           event.target instanceof Element && event.target.closest("button, a") !== null;
@@ -95,7 +108,7 @@ export default function RecallCard({ item, memory, onAnswer }: RecallCardProps) 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [grade, recallMs, reveal]);
+  }, [grade, recallMs, revealed, reveal]);
 
   const previews = previewIntervals(memory, {
     now: Date.now(),
@@ -107,11 +120,12 @@ export default function RecallCard({ item, memory, onAnswer }: RecallCardProps) 
     <Card variant="static" className="max-w-2xl mx-auto space-y-5">
       {drawable ? (
         <CubeVisualizer3D
-          algorithm={item.notation}
+          algorithm={playerAlg}
           puzzle={item.puzzle as PuzzleID}
           showControls={false}
           showNotationOnError={false}
           height="260px"
+          onReady={caseShown}
         />
       ) : (
         <div className="text-center rounded-(--radius-panel) bg-(--surface-elevated) border border-(--border) p-8">
@@ -122,11 +136,13 @@ export default function RecallCard({ item, memory, onAnswer }: RecallCardProps) 
 
       {revealed ? (
         <>
-          <AlgorithmAnswer item={item} />
+          <AlgorithmAnswer item={item} auf={angle?.auf} />
           <div>
             <div className="flex items-baseline justify-between gap-3 mb-2">
               <h3 className="type-label">How did it go?</h3>
-              <span className="type-caption">Recalled in {formatSeconds(recallMs)}</span>
+              {recallMs !== null && (
+                <span className="type-caption">Recalled in {formatSeconds(recallMs)}</span>
+              )}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {RATINGS.map((rating, index) => (

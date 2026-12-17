@@ -25,6 +25,8 @@ export interface CatalogCase {
   recognition?: string[];
   difficulty?: number;
   frequency?: number;
+  /** Exact chance a solve meets the case, 0 to 1. */
+  probability?: number;
   order?: number;
   group?: string;
   isStarter?: boolean;
@@ -58,6 +60,11 @@ const text = (value: unknown) =>
   typeof value === "string" && value.trim() ? value.trim() : undefined;
 const number = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
+/** A probability: above 0 and at most 1. */
+const fraction = (value: unknown) => {
+  const n = number(value);
+  return n !== undefined && n > 0 && n <= 1 ? n : undefined;
+};
 const flag = (value: unknown) => (typeof value === "boolean" ? value : undefined);
 const list = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
 
@@ -123,6 +130,7 @@ export function parseCatalogFile(input: string): CatalogFile {
         : undefined,
       difficulty: number(item.difficulty),
       frequency: number(item.frequency),
+      probability: fraction(item.probability),
       order: number(item.order),
       group: text(item.group),
       isStarter: flag(item.isStarter),

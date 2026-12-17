@@ -526,6 +526,7 @@ export const getCatalog = query({
                 recognition: item.recognition,
                 difficulty: item.difficulty,
                 frequency: item.frequency,
+                probability: item.probability,
                 order: item.order,
                 group: item.group,
                 isStarter: item.isStarter,
@@ -576,6 +577,7 @@ const importCaseValidator = v.object({
   recognition: v.optional(v.array(v.string())),
   difficulty: v.optional(v.number()),
   frequency: v.optional(v.number()),
+  probability: v.optional(v.number()),
   order: v.optional(v.number()),
   group: v.optional(v.string()),
   isStarter: v.optional(v.boolean()),
@@ -622,10 +624,10 @@ async function findCase(
         .first()
     : null;
   if (bySlug || !name) return bySlug;
+  // Indexed: a scan of a large set (ZBLL has hundreds of cases) per lookup exceeds the read limit.
   return await ctx.db
     .query("algorithmCases")
-    .withIndex("by_set", (q) => q.eq("setId", setId))
-    .filter((q) => q.eq(q.field("caseName"), name))
+    .withIndex("by_set_name", (q) => q.eq("setId", setId).eq("caseName", name))
     .first();
 }
 
@@ -681,6 +683,10 @@ export const importCatalogBatch = mutation({
       const set = await findSet(ctx, parentSlug, setName);
       if (!set) {
         result.errors.push(`Case "${data.caseName}": its set wasn't found`);
+        continue;
+      }
+      if (data.probability !== undefined && !(data.probability > 0 && data.probability <= 1)) {
+        result.errors.push(`Case "${data.caseName}": probability must be between 0 and 1`);
         continue;
       }
       const slug = data.slug ?? slugify(data.caseName);
@@ -752,6 +758,180 @@ export const importCatalogBatch = mutation({
       }
       await syncRecommended(ctx, item._id, data.isDefault ? algorithmId : undefined);
     }
+    return result;
+  },
+});
+
+/** The parts of a catalogue file that say what each set should contain. */
+const replaceArgs = {
+  cases: v.array(
+    v.object({
+      setSlug: v.optional(v.string()),
+      setName: v.optional(v.string()),
+      caseName: v.string(),
+      slug: v.optional(v.string()),
+    }),
+  ),
+  algorithms: v.array(
+    v.object({
+      setSlug: v.optional(v.string()),
+      setName: v.optional(v.string()),
+      caseSlug: v.optional(v.string()),
+      caseName: v.optional(v.string()),
+      notation: v.string(),
+    }),
+  ),
+};
+
+type ReplaceFile = {
+  cases: Array<{ setSlug?: string; setName?: string; caseName: string; slug?: string }>;
+  algorithms: Array<{
+    setSlug?: string;
+    setName?: string;
+    caseSlug?: string;
+    caseName?: string;
+    notation: string;
+  }>;
+};
+
+/**
+ * What replacing sets with a file would remove: in every set the file lists
+ * cases for, the cases it doesn't list, and the algorithms of listed cases
+ * that it doesn't list. Matching follows the import: slug, then name.
+ */
+async function planReplace(ctx: QueryCtx, file: ReplaceFile) {
+  const setCache = new Map<string, Doc<"algorithmSets"> | null>();
+  const resolveSet = async (slug?: string, name?: string) => {
+    const key = `${slug ?? ""}|${name ?? ""}`;
+    if (!setCache.has(key)) setCache.set(key, await findSet(ctx, slug, name));
+    return setCache.get(key) ?? null;
+  };
+
+  const listed = new Map<Id<"algorithmSets">, { slugs: Set<string>; names: Set<string> }>();
+  for (const item of file.cases) {
+    const set = await resolveSet(item.setSlug, item.setName);
+    if (!set) continue;
+    const entry = listed.get(set._id) ?? { slugs: new Set(), names: new Set() };
+    entry.slugs.add(item.slug ?? slugify(item.caseName));
+    entry.names.add(item.caseName);
+    listed.set(set._id, entry);
+  }
+  const fileAlgorithms = new Map<Id<"algorithmSets">, ReplaceFile["algorithms"]>();
+  for (const algorithm of file.algorithms) {
+    const set = await resolveSet(algorithm.setSlug, algorithm.setName);
+    if (!set || !listed.has(set._id)) continue;
+    fileAlgorithms.set(set._id, [...(fileAlgorithms.get(set._id) ?? []), algorithm]);
+  }
+
+  const cases: Array<{ caseId: Id<"algorithmCases">; setName: string; caseName: string; learners: number }> = [];
+  const algorithms: Array<{
+    algorithmId: Id<"algorithms">;
+    caseId: Id<"algorithmCases">;
+    setName: string;
+    caseName: string;
+    notation: string;
+    learners: number;
+  }> = [];
+  const sets: Array<{ setId: Id<"algorithmSets">; name: string }> = [];
+
+  for (const [setId, keep] of listed) {
+    const set = await ctx.db.get(setId);
+    if (!set) continue;
+    sets.push({ setId, name: set.name });
+    const items = await ctx.db
+      .query("algorithmCases")
+      .withIndex("by_set", (q) => q.eq("setId", setId))
+      .collect();
+    for (const item of items) {
+      const slug = caseSlug(item);
+      const progress = await caseProgress(ctx, item._id);
+      if (!keep.slugs.has(slug) && !keep.names.has(item.caseName)) {
+        cases.push({
+          caseId: item._id,
+          setName: set.name,
+          caseName: item.caseName,
+          learners: countLearners(progress),
+        });
+        continue;
+      }
+      const notations = new Set(
+        (fileAlgorithms.get(setId) ?? [])
+          .filter((a) => a.caseSlug === slug || a.caseName === item.caseName)
+          .map((a) => a.notation),
+      );
+      for (const algorithm of await caseAlgorithms(ctx, item._id)) {
+        if (notations.has(algorithm.notation)) continue;
+        algorithms.push({
+          algorithmId: algorithm._id,
+          caseId: item._id,
+          setName: set.name,
+          caseName: item.caseName,
+          notation: algorithm.notation,
+          learners: countLearners(progress.filter((row) => row.preferredAlgId === algorithm._id)),
+        });
+      }
+    }
+  }
+  return { sets, cases, algorithms };
+}
+
+/** Preview for "Replace": what applying the file would remove, and who is affected. */
+export const previewReplace = query({
+  args: replaceArgs,
+  handler: async (ctx, file) => {
+    const plan = await planReplace(ctx, file);
+    return {
+      sets: plan.sets.map((s) => s.name),
+      cases: plan.cases.map(({ caseId, ...rest }) => ({ id: caseId, ...rest })),
+      algorithms: plan.algorithms.map(({ algorithmId, caseId: _caseId, ...rest }) => ({
+        id: algorithmId,
+        ...rest,
+      })),
+    };
+  },
+});
+
+/**
+ * Removes what `previewReplace` lists. Run it after importing the file, so
+ * the file's own algorithms exist. A case is never left without an algorithm.
+ * Learners on a removed algorithm move to the case's recommended one; those
+ * on a removed case lose it, as with deleting a case.
+ */
+export const applyReplace = mutation({
+  args: replaceArgs,
+  handler: async (ctx, file) => {
+    const plan = await planReplace(ctx, file);
+    const result = { casesRemoved: 0, algorithmsRemoved: 0, skipped: [] as string[] };
+
+    const byCase = new Map<Id<"algorithmCases">, typeof plan.algorithms>();
+    for (const algorithm of plan.algorithms) {
+      byCase.set(algorithm.caseId, [...(byCase.get(algorithm.caseId) ?? []), algorithm]);
+    }
+    for (const [caseId, removals] of byCase) {
+      const all = await caseAlgorithms(ctx, caseId);
+      if (all.length <= removals.length) {
+        result.skipped.push(
+          `${removals[0].setName} ${removals[0].caseName}: kept its algorithms, because the file's aren't imported`,
+        );
+        continue;
+      }
+      for (const { algorithmId } of removals) await ctx.db.delete(algorithmId);
+      await syncRecommended(ctx, caseId);
+      const recommended = (await caseAlgorithms(ctx, caseId)).find((a) => a.isDefault);
+      const removed = new Set<Id<"algorithms">>(removals.map((r) => r.algorithmId));
+      for (const row of await caseProgress(ctx, caseId)) {
+        if (row.preferredAlgId && removed.has(row.preferredAlgId)) {
+          await ctx.db.patch(row._id, { preferredAlgId: recommended?._id });
+        }
+      }
+      result.algorithmsRemoved += removals.length;
+    }
+
+    for (const { caseId } of plan.cases) {
+      await removeCase(ctx, caseId);
+      result.casesRemoved++;
+    }
+    for (const { setId } of plan.sets) await recountSet(ctx, setId);
     return result;
   },
 });

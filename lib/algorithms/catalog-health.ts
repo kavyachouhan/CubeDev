@@ -43,8 +43,13 @@ const LAST_LAYER_SETS: Record<
   zbll: { edges: "oriented", corners: "any", compare: "full" },
 };
 
+/** F2L algorithms are checked for the front-right slot, the angle the catalogue is written from. */
+const F2L_SET = "f2l";
+
 interface LastLayerState {
   keepsFirstTwoLayers: boolean;
+  /** For F2L: the cross and the other three slots, and where the front-right pair starts. */
+  pair: { keepsRest: boolean; identity: string };
   edgesOriented: boolean;
   cornersOriented: boolean;
   /** Same for two algorithms that solve the same case, whatever the angle. */
@@ -56,6 +61,9 @@ type Analyse = (moves: string) => LastLayerState;
 const LAST_LAYER = [0, 1, 2, 3];
 const FIRST_TWO_LAYER_EDGES = [4, 5, 6, 7, 8, 9, 10, 11];
 const FIRST_LAYER_CORNERS = [4, 5, 6, 7];
+/** The front-right pair: the DFR corner and the FR edge. */
+const PAIR_CORNER = 4;
+const PAIR_EDGE = 8;
 
 async function loadAnalyser(): Promise<Analyse> {
   const [{ cube3x3x3 }, { Alg }] = await Promise.all([
@@ -86,6 +94,16 @@ async function loadAnalyser(): Promise<Analyse> {
     const keepsFirstTwoLayers =
       FIRST_TWO_LAYER_EDGES.every((i) => inPlace(EDGES, i)) &&
       FIRST_LAYER_CORNERS.every((i) => inPlace(CORNERS, i));
+    const keepsRest =
+      FIRST_TWO_LAYER_EDGES.every((i) => i === PAIR_EDGE || inPlace(EDGES, i)) &&
+      FIRST_LAYER_CORNERS.every((i) => i === PAIR_CORNER || inPlace(CORNERS, i));
+    // The same F2L case with the top layer turned is the same case.
+    const pairVariants = turns.map((turn) => {
+      const seen = state.applyTransformation(turn).patternData;
+      const corner = seen.CORNERS.pieces.indexOf(PAIR_CORNER);
+      const edge = seen.EDGES.pieces.indexOf(PAIR_EDGE);
+      return `${corner}${seen.CORNERS.orientation[corner]}|${edge}${seen.EDGES.orientation[edge]}`;
+    });
 
     const variants = { orientation: [] as string[], corners: [] as string[], full: [] as string[] };
     if (keepsFirstTwoLayers) {
@@ -114,6 +132,7 @@ async function loadAnalyser(): Promise<Analyse> {
     const smallest = (values: string[]) => [...values].sort()[0] ?? "";
     return {
       keepsFirstTwoLayers,
+      pair: { keepsRest, identity: keepsRest ? [...pairVariants].sort()[0] : "" },
       edgesOriented: LAST_LAYER.every((i) => EDGES.orientation[i] === 0),
       cornersOriented: LAST_LAYER.every((i) => CORNERS.orientation[i] === 0),
       identity: {
@@ -184,32 +203,45 @@ export async function checkCatalog(
           if (twin) report("error", `Has the same algorithm as ${twin}`);
           else sameMoves.set(moves, item.caseName);
         }
-        if (!rules) continue;
+        let identity: string;
+        if (set.slug === F2L_SET) {
+          const pair = analyse(moves);
+          if (!pair.pair.keepsRest) {
+            report("error", `${label} breaks the cross or another slot`);
+            continue;
+          }
+          if (pair.keepsFirstTwoLayers) {
+            report("error", `${label} doesn't solve a pair`);
+            continue;
+          }
+          identity = pair.pair.identity;
+        } else {
+          if (!rules) continue;
+          const state = analyse(moves);
+          if (!state.keepsFirstTwoLayers) {
+            report("error", `${label} breaks the first two layers`);
+            continue;
+          }
+          const needsEdges = rules.edges === "oriented" || caseGroup(set.slug, item) === "Cross";
+          if (needsEdges && set.slug !== "oll" && !state.edgesOriented) {
+            report("error", `${label} is for a case with flipped edges, which ${set.name} doesn't have`);
+            continue;
+          }
+          if (needsEdges && !state.edgesOriented) {
+            report("error", `${label} is for a case without a cross, but this is a Cross case`);
+            continue;
+          }
+          if (rules.corners === "oriented" && !state.cornersOriented) {
+            report("error", `${label} is for a case with twisted corners, which ${set.name} doesn't have`);
+            continue;
+          }
+          if (set.slug === "oll" && state.edgesOriented && state.cornersOriented) {
+            report("error", `${label} doesn't change orientation`);
+            continue;
+          }
 
-        const state = analyse(moves);
-        if (!state.keepsFirstTwoLayers) {
-          report("error", `${label} breaks the first two layers`);
-          continue;
+          identity = state.identity[rules.compare];
         }
-        const needsEdges = rules.edges === "oriented" || caseGroup(set.slug, item) === "Cross";
-        if (needsEdges && set.slug !== "oll" && !state.edgesOriented) {
-          report("error", `${label} is for a case with flipped edges, which ${set.name} doesn't have`);
-          continue;
-        }
-        if (needsEdges && !state.edgesOriented) {
-          report("error", `${label} is for a case without a cross, but this is a Cross case`);
-          continue;
-        }
-        if (rules.corners === "oriented" && !state.cornersOriented) {
-          report("error", `${label} is for a case with twisted corners, which ${set.name} doesn't have`);
-          continue;
-        }
-        if (set.slug === "oll" && state.edgesOriented && state.cornersOriented) {
-          report("error", `${label} doesn't change orientation`);
-          continue;
-        }
-
-        const identity = state.identity[rules.compare];
         if (isMain) {
           expected = identity;
           const twin = sameCase.get(identity);

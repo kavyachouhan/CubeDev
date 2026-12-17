@@ -109,7 +109,7 @@ export default function ProgressView() {
             <EmptyState
               icon={<CheckCircle2 />}
               title="Nothing is slipping"
-              description="Algorithms you keep missing will be listed here."
+              description="Algorithms you keep missing, or are slow to recognise, will be listed here."
             />
           ) : (
             <ul className="divide-y divide-(--border)">

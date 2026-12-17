@@ -7,8 +7,9 @@
 const STARTER_CASES: Record<string, ReadonlySet<string>> = {
   // Two-look PLL.
   pll: new Set(["t", "y", "ua", "ub", "h", "z"]),
-  // The seven cross cases, the corner step of two-look OLL.
-  oll: new Set(["21", "22", "23", "24", "25", "26", "27"]),
+  // Two-look OLL. The edge step uses the line (45) and the L shape (44);
+  // the dot is one then the other. The corner step is the seven cross cases.
+  oll: new Set(["44", "45", "21", "22", "23", "24", "25", "26", "27"]),
   // The four basic inserts.
   f2l: new Set(["1", "2", "3", "4"]),
 };

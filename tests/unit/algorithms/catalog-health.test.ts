@@ -81,6 +81,30 @@ describe("checkCatalog", () => {
     ]);
   });
 
+  it("checks F2L algorithms for the front-right slot, whatever the rotation", async () => {
+    expect(
+      await messages(
+        catalog("f2l", {
+          "F2L 1": ["U R U' R'", "R' F R F'", "y' r' U' R U M'", "y U F' L F L2 U L"],
+          "F2L 4": ["R U R'", "y2 L U L'"],
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      await messages(
+        catalog("f2l", {
+          "F2L 1": ["U R U' R'", "R U R'", "R"],
+          "F2L 4": ["U2 R U R'"],
+          "F2L 5": ["U"],
+        }),
+      ),
+    ).toEqual([
+      `F2L 1: Alternative "R U R'" solves a different case from the recommended one`,
+      `F2L 1: Alternative "R" breaks the cross or another slot`,
+      "F2L 5: Recommended algorithm doesn't solve a pair",
+    ]);
+  });
+
   it("finds incomplete records in any set and puts errors first", async () => {
     const input = catalog("cll-2x2", { A: ["R U R'"], B: [], C: ["R U2 R'", "L U L'"] });
     input.sets[0].caseCount = 9;

@@ -364,6 +364,7 @@ export default defineSchema({
     recognition: v.array(v.string()), // Recognition tips
     difficulty: v.number(), // 1-10 scale
     frequency: v.number(), // How common (1-5 stars)
+    probability: v.optional(v.number()), // Exact chance a solve meets this case (0-1)
     order: v.number(), // Order within set
     group: v.optional(v.string()), // Subcategory; overrides the default in lib/algorithms/catalog.ts
     isStarter: v.optional(v.boolean()), // Beginner case; overrides the same defaults
@@ -374,7 +375,8 @@ export default defineSchema({
     .index("by_set_order", ["setId", "order"])
     .index("by_difficulty", ["difficulty"])
     .index("by_slug", ["slug"])
-    .index("by_set_slug", ["setId", "slug"]),
+    .index("by_set_slug", ["setId", "slug"])
+    .index("by_set_name", ["setId", "caseName"]), // Import matches by name when a slug is missing
 
   // Algorithms - individual algorithm variations
   algorithms: defineTable({
@@ -427,7 +429,10 @@ export default defineSchema({
     known: v.optional(knownValidator),
 
     // Performance Metrics
-    recognitionTimes: v.array(v.number()), // Last 10 recall times (ms)
+    // Legacy: timed from card mount, so it includes cube loading. No longer written.
+    recognitionTimes: v.array(v.number()),
+    // Last 10 correct recalls (ms), timed from when the case is drawn
+    recallTimes: v.optional(v.array(v.number())),
     executionTimes: v.array(v.number()), // Last 10 execution times (ms)
     accuracyRate: v.number(), // % recalled (0-100)
 

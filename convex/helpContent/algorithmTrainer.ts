@@ -43,7 +43,7 @@ export const ALGORITHM_TRAINER_ARTICLES: HelpArticle[] = [
       ],
       [
         "Recall it yourself",
-        "You'll see only the case. Do the algorithm from memory, click Show answer, and grade yourself honestly. New algorithms come back a little later in the same session.",
+        "You'll see only the case. Do the algorithm from memory, click Show answer, and grade yourself honestly. New algorithms come back a little later in the same session. Last-layer cases are shown at a random angle, as they would be in a solve. When a case needs a turn of the top layer before your algorithm, the answer shows it in brackets, such as (U).",
       ],
       [
         "Come back tomorrow",
@@ -108,7 +108,7 @@ export const ALGORITHM_TRAINER_ARTICLES: HelpArticle[] = [
     summary:
       "Follow the suggestion on Today. The other modes are for fixing weak cases, revising a whole set or working on speed.",
     content:
-      "From Today\n• Due for Review: algorithms scheduled for today, with the ones you're most likely to forget first. Do this before anything else.\n• Learn New: the next algorithms from your focus set.\n• Weak Algorithms: ones you've missed recently or forgotten more than once. They leave the list after three clean recalls.\n\nFrom a set's page\n• Revise all: every algorithm you've started in that set. Useful before a competition.\n• Practise: tick the cases you want, or a whole group, then click Practise in the bar that appears.\n\nFrom a case's page\n• Speed drill: timed repetitions of one algorithm, with your best and average. It trains execution and doesn't change your review schedule. It's available once you've started learning the case.\n\nOn a keyboard, press Space to show the answer and 1 to 4 to grade it.",
+      "From Today\n• Due for Review: algorithms scheduled for today, with the ones you're most likely to forget first. Do this before anything else.\n• Learn New: the next algorithms from your focus set.\n• Weak Algorithms: ones you've missed recently or forgotten more than once, and ones you remember but take much longer to recognise than the rest of their set. Missed ones leave the list after three clean recalls.\n\nFrom a set's page\n• Revise all: every algorithm you've started in that set. Useful before a competition.\n• Practise: tick the cases you want, or a whole group, then click Practise in the bar that appears.\n\nFrom a case's page\n• Speed drill: timed repetitions of one algorithm, with your best and average. It trains execution and doesn't change your review schedule. It's available once you've started learning the case.\n\nOn a keyboard, press Space to show the answer and 1 to 4 to grade it.",
     searchTags: [
       "practice modes",
       "due",
@@ -191,7 +191,7 @@ export const ALGORITHM_TRAINER_ARTICLES: HelpArticle[] = [
     summary:
       "Progress shows how well you remember, what's slipping, what's coming up and how regularly you practise.",
     content:
-      "• Learned: algorithms you've started.\n• Mastered: algorithms you've remembered several times in a row over long gaps. If you forget one, it leaves this count until you win it back.\n• Recall, 30 days: how often you remembered an algorithm when it was due. The trainer aims for 90%. If yours is well below that, learn fewer new ones for a while.\n• Streak: days in a row with any algorithm practice. Today doesn't break it until the day is over.\n• Weakest algorithms: the ones you keep missing, and why each is listed. If you've forgotten one many times, a different algorithm for the same case may suit you better.\n• Upcoming reviews: how many are due on each of the next 14 days.\n• Learned and mastered: how both have grown over 12 weeks.\n• Practice Activity: your answers on each day. Hover over or tap a square for details.",
+      "• Learned: algorithms you've started.\n• Mastered: algorithms you've remembered several times in a row over long gaps. If you forget one, it leaves this count until you win it back.\n• Recall, 30 days: how often you remembered an algorithm when it was due. The trainer aims for 90%. If yours is well below that, learn fewer new ones for a while.\n• Streak: days in a row with any algorithm practice. Today doesn't break it until the day is over.\n• Weakest algorithms: the ones you keep missing or are slow to recognise, and why each is listed. Recognition is timed from when the case appears to when you show the answer, and judged once an algorithm has five timed recalls. If you've forgotten one many times, a different algorithm for the same case may suit you better.\n• Upcoming reviews: how many are due on each of the next 14 days.\n• Learned and mastered: how both have grown over 12 weeks.\n• Practice Activity: your answers on each day. Hover over or tap a square for details.",
     searchTags: [
       "progress",
       "mastered",

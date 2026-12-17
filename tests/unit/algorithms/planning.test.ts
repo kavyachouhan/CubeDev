@@ -152,6 +152,8 @@ describe("catalog", () => {
     ["pll", "T Perm", "Adjacent corner swap", true],
     ["pll", "Na Perm", "Diagonal corner swap", false],
     ["oll", "OLL 27", "Cross", true],
+    ["oll", "OLL 45", "T shapes", true],
+    ["oll", "OLL 44", "P shapes", true],
     ["oll", "OLL 2", "Dots", false],
     ["f2l", "F2L 4", "Basic inserts", true],
     ["f2l", "F2L 14", "All other cases", false],

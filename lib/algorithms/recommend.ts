@@ -60,7 +60,8 @@ export function recommendSession(input: RecommendationInput): Recommendation {
     return {
       kind: "weak",
       title: `Fix ${plural(input.weak, "weak algorithm")}`,
-      reason: "You keep missing these. A short session now saves repeated reviews later.",
+      reason:
+        "You keep missing these, or take a while to recognise them. A short session now saves repeated reviews later.",
       minutes: minutes(input.weak * SECONDS_PER_REVIEW),
     };
   }

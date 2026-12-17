@@ -232,6 +232,91 @@ describe("catalogue files", () => {
     expect(withoutIds(restored)).toEqual(withoutIds(exported));
   });
 
+  it("replace a set with a file: preview first, then remove what it leaves out", async () => {
+    const { t, admin, userAId, userBId, setId, tPerm, addCase, learn } = await setup();
+    const oldAlg = await admin.mutation(api.adminAlgorithms.createAlgorithm, {
+      caseId: tPerm,
+      notation: "L U L'",
+      isDefault: false,
+    });
+    const extra = await addCase("Z Perm", "M2 U M2");
+    await learn(userAId, tPerm);
+    await asUser(t, userAId).mutation(api.trainer.changeAlgorithm, { caseId: tPerm, algorithmId: oldAlg });
+    await learn(userBId, extra);
+
+    const file = {
+      cases: [
+        { setSlug: "pll", caseName: "T Perm", slug: "t-perm" },
+        { setSlug: "pll", caseName: "Y Perm", slug: "y-perm" },
+      ],
+      algorithms: [
+        { setSlug: "pll", caseSlug: "t-perm", notation: "R U R'" },
+        { setSlug: "pll", caseSlug: "t-perm", notation: "R' U' R" },
+        { setSlug: "pll", caseSlug: "y-perm", notation: "F R U'" },
+      ],
+    };
+    await expect(asUser(t, userAId).query(api.adminAlgorithms.previewReplace, file)).rejects.toThrow(
+      /Not authorized/,
+    );
+    const preview = await admin.query(api.adminAlgorithms.previewReplace, file);
+    expect(preview).toMatchObject({
+      sets: ["PLL"],
+      cases: [{ caseName: "Z Perm", learners: 1 }],
+      algorithms: [{ caseName: "T Perm", notation: "L U L'", learners: 1 }],
+    });
+
+    // A file whose algorithm for Y Perm hasn't been imported would remove its only one:
+    // that case is skipped instead of left empty.
+    const notImported = {
+      cases: [...file.cases, { setSlug: "pll", caseName: "Z Perm", slug: "z-perm" }],
+      algorithms: [
+        { setSlug: "pll", caseSlug: "t-perm", notation: "R U R'" },
+        { setSlug: "pll", caseSlug: "t-perm", notation: "L U L'" },
+        { setSlug: "pll", caseSlug: "y-perm", notation: "F R U2" },
+        { setSlug: "pll", caseSlug: "z-perm", notation: "M2 U M2" },
+      ],
+    };
+    expect(await admin.mutation(api.adminAlgorithms.applyReplace, notImported)).toEqual({
+      casesRemoved: 0,
+      algorithmsRemoved: 0,
+      skipped: [expect.stringContaining("Y Perm")],
+    });
+
+    for (const batch of catalogBatches(parseCatalogFile(JSON.stringify({
+      cases: file.cases.map((c) => ({ ...c, setupMoves: "R" })),
+      algorithms: file.algorithms,
+    })))) {
+      await admin.mutation(api.adminAlgorithms.importCatalogBatch, batch);
+    }
+    expect(await admin.mutation(api.adminAlgorithms.applyReplace, file)).toEqual({
+      casesRemoved: 1,
+      algorithmsRemoved: 1,
+      skipped: [],
+    });
+
+    const after = await t.run(async (ctx) => ({
+      set: await ctx.db.get(setId),
+      extra: await ctx.db.get(extra),
+      tAlgorithms: (
+        await ctx.db
+          .query("algorithms")
+          .withIndex("by_case", (q) => q.eq("caseId", tPerm))
+          .collect()
+      ).map((a) => ({ id: a._id, notation: a.notation, isDefault: a.isDefault })),
+      progress: await ctx.db.query("userAlgorithmProgress").collect(),
+    }));
+    expect(after.set?.caseCount).toBe(2);
+    expect(after.extra).toBeNull();
+    expect(after.tAlgorithms.map((a) => a.notation).sort()).toEqual(["R U R'", "R' U' R"]);
+    const recommended = after.tAlgorithms.find((a) => a.isDefault);
+    expect(after.progress).toHaveLength(1);
+    expect(after.progress[0].preferredAlgId).toBe(recommended?.id);
+    expect(await admin.query(api.adminAlgorithms.previewReplace, file)).toMatchObject({
+      cases: [],
+      algorithms: [],
+    });
+  });
+
   it("report orphans and refuse oversized batches", async () => {
     const { admin } = await setup();
     const result = await importInto(

@@ -4,6 +4,8 @@
  */
 
 import type { TrainerDay } from "./day";
+import { formatSeconds } from "./format";
+import type { RecallSpeed } from "./recall-speed";
 import { isDue, predictedRecall, STUCK_LAPSES, type MemoryState } from "./srs";
 
 export const PRACTICE_MODES = ["due", "learn", "weak", "revision", "custom"] as const;
@@ -24,6 +26,8 @@ export interface TrainerLimits {
 export interface QueueEntry {
   key: string;
   state: MemoryState;
+  /** How fast its case is recognised, when enough recalls have been timed. */
+  speed?: RecallSpeed | null;
 }
 
 const byKey = (a: { key: string }, b: { key: string }) =>
@@ -54,6 +58,8 @@ export function selectDue<T extends QueueEntry>(
 }
 
 export interface Weakness {
+  /** Forgotten too often, or remembered but recognised slowly. */
+  kind: "memory" | "speed";
   /** 0-1; higher needs attention sooner. */
   score: number;
   reason: string;
@@ -61,9 +67,31 @@ export interface Weakness {
   stuck: boolean;
 }
 
-/** Why an algorithm counts as weak, or null when the evidence says it's fine. */
-export function assessWeakness(state: MemoryState): Weakness | null {
+/**
+ * Why an algorithm counts as weak, or null when the evidence says it's fine.
+ * Forgetting outranks slow recognition: there's no point timing a recall that
+ * doesn't happen.
+ */
+export function assessWeakness(
+  state: MemoryState,
+  speed?: RecallSpeed | null,
+): Weakness | null {
   if (state.stage === "new") return null;
+  return assessMemory(state) ?? assessSpeed(speed);
+}
+
+function assessSpeed(speed: RecallSpeed | null | undefined): Weakness | null {
+  if (!speed?.slow || speed.baselineMs === null) return null;
+  return {
+    kind: "speed",
+    // Below a typical memory weakness: 1.5x the set's time scores 0.125, 3x scores 0.5.
+    score: Math.min(0.5, (speed.medianMs / speed.baselineMs - 1) / 4),
+    reason: `Slow to recognise: ${formatSeconds(speed.medianMs)}, against ${formatSeconds(speed.baselineMs)} for this set`,
+    stuck: false,
+  };
+}
+
+function assessMemory(state: MemoryState): Weakness | null {
   const recent = state.recentRatings;
   const lastFive = recent.slice(-5);
   const recentFails = lastFive.filter((r) => r === "again").length;
@@ -81,6 +109,7 @@ export function assessWeakness(state: MemoryState): Weakness | null {
         ? "Missed on the last try"
         : `Missed ${recentFails} of the last ${lastFive.length} tries`;
   return {
+    kind: "memory",
     score: failRate * 0.6 + (Math.min(state.lapseCount, STUCK_LAPSES) / STUCK_LAPSES) * 0.4,
     reason,
     stuck: state.lapseCount >= STUCK_LAPSES,
@@ -93,7 +122,7 @@ export function selectWeak<T extends QueueEntry>(
 ): Array<T & { weakness: Weakness }> {
   return entries
     .flatMap((entry) => {
-      const weakness = assessWeakness(entry.state);
+      const weakness = assessWeakness(entry.state, entry.speed);
       return weakness ? [{ ...entry, weakness }] : [];
     })
     .sort((a, b) => b.weakness.score - a.weakness.score || byKey(a, b))

@@ -24,6 +24,7 @@ import {
 } from "./trainerModel";
 import { isCurrentDay, type TrainerDay } from "../lib/algorithms/day";
 import { DEFAULT_LIMITS, LIMIT_BOUNDS } from "../lib/algorithms/queue";
+import { addRecallTime } from "../lib/algorithms/recall-speed";
 import {
   applyReview,
   isCorrect,
@@ -179,15 +180,20 @@ export const recordReview = mutation({
         ? Math.round(args.recallMs)
         : undefined;
     const previouslyCorrect = (row.accuracyRate / 100) * row.reviewCount;
+    // Recognition speed counts only real recalls: not misses, and not the
+    // same-session steps right after an introduction, when the case was just seen.
+    const recallTimes =
+      recallMs !== undefined &&
+      result.correct &&
+      (result.spaced || row.learningStage !== "learning")
+        ? addRecallTime(row.recallTimes, recallMs)
+        : row.recallTimes;
 
     await ctx.db.patch(row._id, {
       ...stateColumns(result.state),
       accuracyRate:
         ((previouslyCorrect + (result.correct ? 1 : 0)) / result.state.reviewCount) * 100,
-      recognitionTimes:
-        recallMs === undefined
-          ? row.recognitionTimes
-          : [...row.recognitionTimes, recallMs].slice(-10),
+      recallTimes,
     });
     await ctx.db.insert("algorithmReviews", {
       userId: user._id,

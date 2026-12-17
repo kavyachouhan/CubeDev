@@ -62,6 +62,7 @@ export const progressSnapshotValidator = v.object({
   masteredAt: v.optional(v.number()),
   accuracyRate: v.number(),
   recognitionTimes: v.array(v.number()),
+  recallTimes: v.optional(v.array(v.number())),
 });
 
 export const knownValidator = v.object({
