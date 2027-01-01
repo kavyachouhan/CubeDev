@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import ScramblePreview from "../ScramblePreview";
 import { Download } from "lucide-react";
 import { cx } from "@/lib/cx";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
@@ -11,7 +11,6 @@ import SessionStatsModal from "../SessionStatsModal";
 import TimerHistory from "../TimerHistory";
 import { useScramble } from "../ScrambleDisplay";
 import { useSessionStats } from "../StatsDisplay";
-import { ScramblePreviewSkeleton } from "../TimerSkeletons";
 import {
   BarePanelShell,
   InsetPanelShell,
@@ -30,10 +29,6 @@ import {
 } from "./compact/CompactSheets";
 import { useCompactPanels } from "./compact/useCompactPanels";
 
-const ScramblePreview = dynamic(() => import("../ScramblePreview"), {
-  loading: () => <ScramblePreviewSkeleton />,
-  ssr: false,
-});
 
 /** Memoized so recording a solve does not re-render the timer mid-count. */
 const MemoTimerDisplay = memo(TimerDisplay);

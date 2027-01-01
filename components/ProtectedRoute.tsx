@@ -2,10 +2,13 @@
 
 import { useUser } from "@/components/UserProvider";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { wcaSignInHref } from "@/lib/wca-config";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/Spinner";
+import { useNetwork } from "@/components/offline/OfflineSyncProvider";
+import { countAllPendingOps } from "@/lib/offline/idb";
+import { plural } from "@/lib/offline/describe-sync";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -21,6 +24,15 @@ export default function ProtectedRoute({
   const { user, isLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
+  const offline = useNetwork() === "down";
+
+  // After a session ends, say so if work on this device is waiting for it.
+  const [unsynced, setUnsynced] = useState(0);
+  const signedOut = !isLoading && !user;
+  useEffect(() => {
+    if (!signedOut) return;
+    countAllPendingOps().then(setUnsynced, () => undefined);
+  }, [signedOut]);
 
   const handleWCASignIn = () => {
     window.location.href = wcaSignInHref(pathname);
@@ -33,7 +45,7 @@ export default function ProtectedRoute({
   }, [user, isLoading, router, redirectTo]);
 
   // Show loading state while checking authentication
-  if (isLoading) {
+  if (isLoading && !offline) {
     return (
       loadingComponent || (
         <div className="min-h-screen bg-(--background) flex items-center justify-center">
@@ -56,10 +68,24 @@ export default function ProtectedRoute({
               Please sign in with your WCA account to access this page. You'll
               be redirected back here after signing in.
             </p>
+            {unsynced > 0 && (
+              <p className="type-body rounded-(--radius-control) border border-(--warning)/25 bg-(--warning)/10 px-3 py-2">
+                {plural(unsynced, "change")} saved on this device{" "}
+                {unsynced === 1 ? "hasn't" : "haven't"} synced yet.{" "}
+                {unsynced === 1 ? "It syncs" : "They sync"} when you sign in to the same
+                account.
+              </p>
+            )}
           </div>
 
+          {offline && (
+            <p role="status" className="type-body text-(--warning)!">
+              You&apos;re offline. Signing in requires an internet connection.
+            </p>
+          )}
+
           <div className="space-y-3">
-            <Button size="lg" fullWidth onClick={handleWCASignIn}>
+            <Button size="lg" fullWidth onClick={handleWCASignIn} disabled={offline}>
               Sign in with WCA
             </Button>
 
@@ -67,6 +93,7 @@ export default function ProtectedRoute({
               size="lg"
               fullWidth
               variant="secondary"
+              disabled={offline}
               onClick={() => router.push("/")}
             >
               Go to home page

@@ -14,7 +14,8 @@ import {
   Target,
   Bell,
 } from "lucide-react";
-import Link from "next/link";
+// Offline, links to pages that need a connection are disabled.
+import { OfflineLink as Link } from "@/components/offline/OfflineLink";
 import {
   useNotificationPermission,
   shouldShowPermissionPrompt,

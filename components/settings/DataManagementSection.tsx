@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { useToast } from "@/components/ui/Toast";
-import { useQuery, useMutation, useConvex } from "convex/react";
+import { useMutation, useConvex } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import ImportModal from "../timer/ImportModal";
 import type { TimerRecord } from "@/lib/stats-utils";
@@ -38,18 +39,18 @@ export default function DataManagementSection() {
   const batchImportSolves = useMutation(api.users.batchImportSolves);
 
   // Fetch user solves (paginated - first page for display)
-  const solvesResult = useQuery(
+  const solvesResult = useAccountQuery(
     api.users.getUserSolves,
     user?.convexId ? { userId: user.convexId as any, limit: 1000 } : "skip"
   );
 
   // Get solve count to show user how many solves they have
-  const solveCount = useQuery(
+  const solveCount = useAccountQuery(
     api.users.getUserSolveCount,
     user?.convexId ? { userId: user.convexId as any } : "skip"
   );
 
-  const sessions = useQuery(
+  const sessions = useAccountQuery(
     api.users.getUserSessions,
     user?.convexId ? { userId: user.convexId as any } : "skip"
   );

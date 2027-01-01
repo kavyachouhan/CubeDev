@@ -15,6 +15,8 @@ export const TEST_ENV = {
   CONVEX_JWT_ISSUER: "http://localhost:3000",
   CONVEX_JWT_AUDIENCE: "test-convex-audience",
   NEXT_PUBLIC_CONVEX_URL: "https://test.convex.cloud",
+  // No Convex here: "is the network up" means "does this site answer".
+  NEXT_PUBLIC_CONNECTIVITY_URL: "/api/health",
   NEXT_PUBLIC_CONVEX_SITE_URL: "https://test.convex.site",
   NEXT_PUBLIC_CUBIE_BACKEND_URL: "http://localhost:8000",
   CUBIE_BACKEND_URL: "http://localhost:8000",

@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import { UserPen, Check } from "lucide-react";
 import { useUser } from "@/components/UserProvider";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -19,7 +20,7 @@ export default function PrivacySection() {
   const [isSaving, setIsSaving] = useState(false);
 
   // Get current privacy settings
-  const currentUser = useQuery(
+  const currentUser = useAccountQuery(
     api.users.getUserById,
     user?.convexId ? { id: user.convexId } : "skip"
   );

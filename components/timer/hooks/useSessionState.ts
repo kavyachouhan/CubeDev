@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useDatabaseSync } from "./useDatabaseSync";
 import { useLocalStorageManager } from "./useLocalStorageManager";
 
@@ -11,10 +11,24 @@ export interface Session {
   convexId?: string;
 }
 
-export const useSessionState = (userId?: string) => {
+export interface SessionStateOptions {
+  /**
+   * The server can't be reached: open from the sessions cached on this
+   * device instead of waiting for the database.
+   */
+  useCache?: boolean;
+}
+
+export const useSessionState = (
+  userId?: string,
+  { useCache = false }: SessionStateOptions = {},
+) => {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [currentSession, setCurrentSession] = useState<Session | null>(null);
   const [isSessionsInitialized, setIsSessionsInitialized] = useState(false);
+  const [isFromCache, setIsFromCache] = useState(false);
+  const currentSessionRef = useRef<Session | null>(null);
+  currentSessionRef.current = currentSession;
 
   const {
     dbSessions,
@@ -32,8 +46,21 @@ export const useSessionState = (userId?: string) => {
     // Already initialized
     if (isSessionsInitialized) return;
 
-    // Wait for database sessions to load
-    if (dbSessions === undefined) return;
+    // Offline (or still connecting): open from this device's cache. The
+    // database's sessions replace these as soon as they arrive.
+    if (dbSessions === undefined) {
+      if (!useCache) return;
+      const cached = loadFromCache("sessions", [] as Session[]);
+      if (cached.length === 0) return;
+      const cachedCurrent = loadFromCache("currentSession", null) as Session | null;
+      setSessions(cached);
+      setCurrentSession(
+        cached.find((s) => s.id === cachedCurrent?.id) ?? cached[0],
+      );
+      setIsFromCache(true);
+      setIsSessionsInitialized(true);
+      return;
+    }
 
     const initializeSessions = async () => {
       let allSessions: Session[] = [];
@@ -98,10 +125,35 @@ export const useSessionState = (userId?: string) => {
   }, [
     dbSessions,
     isSessionsInitialized,
+    useCache,
     createDbSession,
     convertDbSessionsToLocal,
+    loadFromCache,
     saveToCache,
   ]);
+
+  // Keep the list in step with the database: sessions made, renamed or
+  // deleted here or on another device, and solve counts from synced solves.
+  useEffect(() => {
+    if (!isSessionsInitialized || !dbSessions || dbSessions.length === 0) return;
+    const fresh = convertDbSessionsToLocal(dbSessions);
+    setSessions(fresh);
+    setIsFromCache(false);
+    saveToCache("sessions", fresh);
+
+    const current = currentSessionRef.current;
+    const next = fresh.find((s) => s.id === current?.id) ?? fresh[0];
+    if (
+      !current ||
+      next.id !== current.id ||
+      next.name !== current.name ||
+      next.solveCount !== current.solveCount ||
+      next.event !== current.event
+    ) {
+      setCurrentSession(next);
+      saveToCache("currentSession", next);
+    }
+  }, [dbSessions, isSessionsInitialized, convertDbSessionsToLocal, saveToCache]);
 
   // Handle changing current session
   const handleSessionChange = useCallback(
@@ -223,6 +275,8 @@ export const useSessionState = (userId?: string) => {
     currentSession,
     isSessionsInitialized,
     isLoading,
+    /** Showing this device's cached sessions until the database answers. */
+    isFromCache,
 
     // Actions
     handleSessionChange,

@@ -21,7 +21,7 @@ import {
   History,
   BarChart3,
 } from "lucide-react";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
 import { WCA_CONFIG } from "@/lib/wca-config";
@@ -163,7 +163,7 @@ export default function CompetitionOverview() {
 
   // Fetch simulations for this competition
   const userIdentifier = user?.wcaId;
-  const simulations = useQuery(
+  const simulations = useAccountQuery(
     api.competitionSimulations.getUserSimulationsForCompetition,
     userIdentifier && competitionId
       ? { wcaId: userIdentifier, competitionId }

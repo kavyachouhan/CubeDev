@@ -12,10 +12,12 @@ interface IntroCardProps {
   item: PracticeItem;
   onReady: () => void;
   onKnown: () => void;
+  /** Set when "I already know this" can't be used now (it needs the server). */
+  knownDisabledReason?: string;
 }
 
 /** First look at a new algorithm, before it is tested from memory. */
-export default function IntroCard({ item, onReady, onKnown }: IntroCardProps) {
+export default function IntroCard({ item, onReady, onKnown, knownDisabledReason }: IntroCardProps) {
   return (
     <Card variant="static" className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -35,11 +37,18 @@ export default function IntroCard({ item, onReady, onKnown }: IntroCardProps) {
           </p>
         </div>
       </div>
+      {knownDisabledReason && (
+        <p id="known-disabled-reason" className="type-caption sm:text-right">
+          {knownDisabledReason}
+        </p>
+      )}
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
         <Button
           variant="secondary"
           onClick={onKnown}
           iconLeft={<Check aria-hidden className="w-4 h-4" />}
+          disabled={Boolean(knownDisabledReason)}
+          aria-describedby={knownDisabledReason ? "known-disabled-reason" : undefined}
         >
           I already know this
         </Button>

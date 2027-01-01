@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
 import { Bell, Compass, GraduationCap } from "lucide-react";
@@ -41,7 +42,7 @@ export default function NotificationSettings() {
   const updateServerNotificationSettings = useMutation(
     api.users.updateNotificationSettings,
   );
-  const persistedNotificationSettings = useQuery(
+  const persistedNotificationSettings = useAccountQuery(
     api.users.getNotificationSettings,
     user?.convexId
       ? {

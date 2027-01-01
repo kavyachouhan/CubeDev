@@ -1,5 +1,16 @@
 {
-  "sets": [],
+  "sets": [
+    {
+      "name": "PLL",
+      "slug": "pll",
+      "category": "CFOP",
+      "description": "Permutation of Last Layer - 21 algorithms to solve the last layer after OLL",
+      "difficulty": "intermediate",
+      "puzzleType": "3x3x3",
+      "order": 1,
+      "isPublished": true
+    }
+  ],
   "cases": [
     {
       "setSlug": "pll",

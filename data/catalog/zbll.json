@@ -1,5 +1,16 @@
 {
-  "sets": [],
+  "sets": [
+    {
+      "name": "ZBLL",
+      "slug": "zbll",
+      "category": "Last Layer",
+      "description": "Zborowski-Bruchem Last Layer solves the whole last layer of the 3x3 in one step once its edges are oriented. It has 472 cases, grouped by their COLL corner pattern.",
+      "difficulty": "advanced",
+      "puzzleType": "3x3x3",
+      "order": 5,
+      "isPublished": true
+    }
+  ],
   "cases": [
     {
       "setSlug": "zbll",

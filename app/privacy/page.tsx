@@ -1,314 +1,272 @@
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import {
+  LegalLink,
+  LegalList,
+  LegalPage,
+  LegalSection,
+  LegalText,
+} from "@/components/legal/LegalPage";
 
+/*
+ * Keep this page in step with the code: convex/schema.ts (what is stored),
+ * deleteUserAccount in convex/users.ts (what deletion removes), lib/session.ts
+ * (cookies) and lib/offline/ (what stays on the device).
+ */
 export default function PrivacyPage() {
   return (
-    <>
-      <Header />
-      <main className="flex-1 bg-(--background)">
-        <div className="container-responsive py-12 md:py-16">
-          <div className="max-w-4xl mx-auto">
-            <div className="timer-card">
-              <div className="mb-8">
-                <h1 className="text-3xl font-bold text-primary mb-2">
-                  Privacy <span className="text-blue">Policy</span>
-                </h1>
-                <p className="text-muted-foreground">
-                  Last updated: February 16, 2026
-                </p>
-              </div>
+    <LegalPage
+      title={
+        <>
+          Privacy <span className="text-blue">Policy</span>
+        </>
+      }
+      lastUpdated="January 1, 2027"
+    >
+      <LegalSection title="Information We Collect">
+        <LegalText>CubeDev collects the following information when you use it:</LegalText>
+        <LegalList
+          items={[
+            <>
+              <strong>Account information:</strong> When you sign in with the World Cube
+              Association (WCA), we receive your name, email address, WCA ID, WCA user ID, country,
+              gender and profile picture. If you do not have a WCA ID, we assign you a CubeDev ID. We
+              also record when your account was created and when you last signed in.
+            </>,
+            <>
+              <strong>Timer data:</strong> Your sessions and solves, including event, time,
+              scramble, penalties, phase splits, timer mode, comments, tags and the date of each
+              solve, together with statistics calculated from them.
+            </>,
+            <>
+              <strong>Algorithm Trainer data:</strong> The algorithms you are learning, your answers
+              and recall times, review schedule, daily activity, practice sessions, trainer settings
+              and any custom algorithm sets you create.
+            </>,
+            <>
+              <strong>Coach data:</strong> Your skill level, goals, practice schedule, training plans,
+              progress history and journal entries. Journal entries can include your mood, notes and
+              any photos or videos you choose to attach.
+            </>,
+            <>
+              <strong>Competition simulations:</strong> The competition and events you select, your
+              settings, results and progress.
+            </>,
+            <>
+              <strong>Challenge rooms:</strong> Rooms you create or join, your solves, results,
+              rankings and completion status.
+            </>,
+            <>
+              <strong>Notifications:</strong> If you turn on push notifications, we store the address
+              and keys your browser provides for delivery, your browser and device type, your reminder
+              preferences and time zone, and a record of the notifications we send.
+            </>,
+            <>
+              <strong>Preferences:</strong> Your theme, timer, accessibility and privacy settings.
+            </>,
+            <>
+              <strong>Feedback:</strong> Your answers to feedback forms, the page you sent them from
+              and your browser type. If you are signed in, feedback is linked to your account.
+            </>,
+            <>
+              <strong>Contact messages:</strong> Your name, email address, subject and message, and
+              your WCA ID if you provide it.
+            </>,
+            <>
+              <strong>Technical data:</strong> Our servers use your IP address to limit excessive
+              requests, and our hosting provider processes it to deliver the website.
+            </>,
+            <>
+              <strong>Usage analytics:</strong> Page views, general device and browser information,
+              and technical events such as whether offline changes synced successfully.
+            </>,
+          ]}
+        />
+        <LegalText>
+          When you look up a WCA profile or use WCA Tools, we retrieve publicly available competition
+          results. This can include information about WCA competitors who do not use CubeDev.
+        </LegalText>
+      </LegalSection>
 
-              <div className="prose-chat max-w-none space-y-6">
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Information We Collect
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    CubeDev collects information to provide better services to
-                    our users. We collect information in the following ways:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>
-                      <strong>Account Information:</strong> When you sign in
-                      with World Cube Association (WCA), we collect your WCA ID,
-                      name, email, profile picture, country, gender, WCA User
-                      ID, and competition data.
-                    </li>
-                    <li>
-                      <strong>Usage Data:</strong> We collect information about
-                      your solving sessions, times, and practice activities
-                      within CubeDev.
-                    </li>
-                    <li>
-                      <strong>Timer Sessions and Solves:</strong> We store your
-                      timer sessions including session names, cube events, solve
-                      times, scrambles, penalties, phase splits, timer modes
-                      (normal, manual, stackmat), comments, and tags to provide
-                      personalized statistics and insights.
-                    </li>
-                    <li>
-                      <strong>Challenge Room Data:</strong> When you participate
-                      in challenge rooms, we collect your room participation
-                      data, solve times, rankings, and completion status.
-                    </li>
-                    <li>
-                      <strong>Preferences and Settings:</strong> We store your
-                      theme preferences (dark/light mode), color scheme choices,
-                      timer customization settings, accessibility options, and
-                      privacy preferences.
-                    </li>
-                    <li>
-                      <strong>Analytics Data:</strong> We use Vercel Analytics
-                      to collect anonymized usage data including page views,
-                      navigation patterns, and performance metrics to improve
-                      our service. This data does not include personally
-                      identifiable information.
-                    </li>
-                    <li>
-                      <strong>Contact Messages:</strong> When you contact us
-                      through our contact form, we collect your name, email,
-                      subject, message content, and optionally your WCA ID.
-                    </li>
-                  </ul>
-                </section>
+      <LegalSection title="How We Use Your Information">
+        <LegalList
+          items={[
+            "Provide the timer, statistics, Algorithm Trainer, Coach, competition simulations, challenge rooms and WCA Tools",
+            "Calculate your statistics, review schedule, training plans and progress",
+            "Sync your data between your devices",
+            "Send the notifications and reminders you have turned on",
+            "Respond to your messages and feedback",
+            "Keep the service secure and prevent misuse",
+            "Understand how CubeDev is used, fix problems and improve features, using aggregated data where possible",
+          ]}
+        />
+        <LegalText>We do not sell your personal information or use it for advertising.</LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    How We Use Your Information
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    We use the information we collect to:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>
-                      Provide and maintain our speedcubing tools and services
-                    </li>
-                    <li>
-                      Analyze your solving patterns to provide personalized
-                      training recommendations and detailed performance
-                      statistics
-                    </li>
-                    <li>
-                      Display your competition history and personal records
-                    </li>
-                    <li>
-                      Enable participation in challenge rooms and track
-                      leaderboards
-                    </li>
-                    <li>
-                      Remember your preferences and customization settings
-                    </li>
-                    <li>
-                      Communicate with you about service updates and features
-                    </li>
-                    <li>
-                      Improve our platform through anonymized usage analytics
-                    </li>
-                    <li>Ensure the security and integrity of our platform</li>
-                    <li>Respond to your support requests and inquiries</li>
-                    <li>
-                      Conduct research and analysis to improve our products,
-                      services, and the overall speedcubing experience
-                    </li>
-                    <li>
-                      Develop new features and tools based on aggregated user
-                      behavior patterns and solving data insights
-                    </li>
-                  </ul>
-                </section>
+      <LegalSection title="Information Visible to Others">
+        <LegalText>
+          Your CubeDev profile is public by default. It can include your name, WCA ID or CubeDev ID,
+          country, gender, profile picture, the date you joined, solving statistics and activity, and
+          your Coach goals and progress. Challenge room participants can see your name and results in that room.
+        </LegalText>
+        <LegalText>
+          You can hide your profile and your challenge room statistics in{" "}
+          <LegalLink href="/me">Settings</LegalLink>. Your results in active challenge rooms remain
+          visible, and your profile on the WCA website is not affected. The text of your journal
+          entries is not shown on your profile.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Research and Product Improvement
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    CubeDev is committed to advancing the speedcubing community
-                    and continuously improving our platform. To achieve this, we
-                    analyze user data for research and product development
-                    purposes:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>
-                      <strong>Performance Analysis:</strong> We analyze solving
-                      times, patterns, and progression data to understand how
-                      cubers improve and to develop better training tools and
-                      recommendations.
-                    </li>
-                    <li>
-                      <strong>Feature Development:</strong> Usage patterns and
-                      behavior data help us identify which features are most
-                      valuable and inform the development of new capabilities.
-                    </li>
-                    <li>
-                      <strong>Algorithm Insights:</strong> We study which
-                      algorithms and techniques are most commonly used to
-                      improve our algorithm database and learning resources.
-                    </li>
-                    <li>
-                      <strong>Community Research:</strong> Aggregated and
-                      anonymized data may be used to generate insights about
-                      speedcubing trends, improvement patterns, and community
-                      statistics that benefit all users.
-                    </li>
-                    <li>
-                      <strong>AI and Machine Learning:</strong> We may use
-                      anonymized data to train and improve AI features like
-                      Cubie AI, our coaching assistant, to provide better
-                      personalized recommendations and insights.
-                    </li>
-                  </ul>
-                  <p className="text-foreground leading-relaxed mt-4">
-                    <strong>Important:</strong> All research and analysis is
-                    conducted with user privacy in mind. Where possible, we use
-                    aggregated or anonymized data. Individual user data is never
-                    shared publicly or with third parties for research without
-                    explicit consent.
-                  </p>
-                </section>
+      <LegalSection title="Services We Use">
+        <LegalText>
+          We share information with the following services only as needed to operate CubeDev. Each
+          handles data under its own privacy policy and may process it in other countries.
+        </LegalText>
+        <LegalList
+          items={[
+            <>
+              <strong>World Cube Association:</strong> sign-in, profile information and competition
+              data.
+            </>,
+            <>
+              <strong>Convex:</strong> our database and backend, where your account and CubeDev data
+              are stored.
+            </>,
+            <>
+              <strong>Vercel:</strong> website hosting and Vercel Analytics.
+            </>,
+            <>
+              <strong>Appwrite:</strong> storage of photos and videos attached to Coach journal
+              entries.
+            </>,
+            <>
+              <strong>Email provider:</strong> delivery of contact form messages and our replies.
+            </>,
+            <>
+              <strong>Browser push services:</strong> if you turn on notifications, they are
+              delivered through the service your browser uses, such as those operated by Google,
+              Mozilla, Apple or Microsoft.
+            </>,
+          ]}
+        />
+        <LegalText>
+          Photos and videos attached to journal entries open through a direct link that does not
+          require signing in. The links are not published, but anyone who has one can open the file.
+          Please do not upload sensitive content.
+        </LegalText>
+        <LegalText>
+          We may also disclose information with your consent, to comply with the law, to protect our
+          rights or the safety of others, or as part of a transfer of the service to a new owner.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Data Sharing and Disclosure
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    We do not sell, trade, or otherwise transfer your personal
-                    information to third parties. We may share your information
-                    only in the following circumstances:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>With your explicit consent</li>
-                    <li>
-                      With Convex (our database provider) and Vercel (our
-                      hosting and analytics provider) who are bound by strict
-                      data protection agreements
-                    </li>
-                    <li>
-                      To comply with legal obligations or protect our rights
-                    </li>
-                    <li>In connection with a business transfer or merger</li>
-                    <li>
-                      To provide services you have requested through third-party
-                      integrations
-                    </li>
-                  </ul>
-                  <p className="text-foreground leading-relaxed mt-4">
-                    <strong>Third-Party Services:</strong> We use Vercel
-                    Analytics for website performance monitoring. Vercel
-                    Analytics collects anonymized usage data and does not track
-                    personally identifiable information. All data is stored
-                    securely and complies with GDPR and privacy regulations.
-                  </p>
-                </section>
+      <LegalSection title="Cookies and Data on Your Device">
+        <LegalText>
+          We use only the cookies required for signing in. They cannot be read by scripts on the page.
+        </LegalText>
+        <LegalList
+          items={[
+            <>
+              <strong>Session cookie:</strong> keeps you signed in for up to 7 days.
+            </>,
+            <>
+              <strong>WCA access cookie:</strong> lets CubeDev request your WCA competition
+              information for up to 2 hours after you sign in.
+            </>,
+            <>
+              <strong>Sign-in cookies:</strong> protect the sign-in process and return you to the page
+              you came from. They are removed once you have signed in.
+            </>,
+          ]}
+        />
+        <LegalText>
+          CubeDev also stores data in your browser so that it loads quickly and works offline. This
+          includes your basic account details, preferences, recent solves and sessions, practice
+          data, and any changes that have not yet synced to your account.
+        </LegalText>
+        <LegalText>
+          Signing out removes your solves, practice data and Coach data from the device, although some
+          preferences and notification history may remain. If some changes have not synced, we ask
+          whether to keep them for your next sign-in or delete them. On a shared device, choose to
+          delete them. You can remove all stored data at any time by clearing this site&apos;s data in
+          your browser.
+        </LegalText>
+        <LegalText>Vercel Analytics does not use cookies.</LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Data Security
-                  </h2>
-                  <p className="text-foreground leading-relaxed">
-                    We implement appropriate security measures to protect your
-                    personal information against unauthorized access,
-                    alteration, disclosure, or destruction. However, no internet
-                    transmission is completely secure, and we cannot guarantee
-                    absolute security.
-                  </p>
-                </section>
+      <LegalSection title="Data Retention and Account Deletion">
+        <LegalText>
+          We keep your information while your account is active. You can delete your account in{" "}
+          <LegalLink href="/me">Settings</LegalLink>. When you do:
+        </LegalText>
+        <LegalList
+          items={[
+            <>
+              <strong>Removed immediately:</strong> your name, email address, profile picture,
+              preferences, timer sessions and solves. Your profile is hidden.
+            </>,
+            <>
+              <strong>Retained:</strong> your WCA ID or CubeDev ID, WCA user ID, country and gender;
+              calculated statistics; challenge room results, shown as &quot;Deleted User&quot;;
+              Algorithm Trainer and Coach data, including journal entries and their photos and videos;
+              competition simulations; notification records; and any feedback or messages you sent us.
+            </>,
+          ]}
+        />
+        <LegalText>
+          To request removal of the retained information,{" "}
+          <LegalLink href="/contact">contact us</LegalLink>. We may keep challenge room results without
+          your identity so that other participants&apos; rankings remain correct, and information we
+          are required to keep by law.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Data Retention
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    We retain your information for as long as your account is
-                    active or as needed to provide services. You may request
-                    deletion of your account and associated data at any time
-                    through your account settings.
-                  </p>
-                  <p className="text-foreground leading-relaxed">
-                    Specifically, we retain: solving session data, timer
-                    records, challenge room participations, and user preferences
-                    for as long as your account remains active. Upon account
-                    deletion, all personal data is permanently removed from our
-                    database, though anonymized analytics data may be retained
-                    for service improvement purposes.
-                  </p>
-                </section>
+      <LegalSection title="Your Rights and Choices">
+        <LegalText>You can:</LegalText>
+        <LegalList
+          items={[
+            "View and edit your solves, sessions, goals and journal entries in the app",
+            "Export your timer sessions and solves in Settings",
+            "Hide your profile and challenge room statistics in Settings",
+            "Turn notifications off in Settings or in your browser",
+            "Delete your account in Settings",
+            "Contact us to access, correct or delete other information we hold about you, or to object to how we use it",
+          ]}
+        />
+        <LegalText>
+          Your name, country, gender and profile picture come from the WCA. To correct them, update
+          your WCA profile and sign in to CubeDev again. Depending on where you live, you may have
+          additional rights under local law.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Your Rights
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    You have the right to:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>Access and review your personal information</li>
-                    <li>Request correction of inaccurate data</li>
-                    <li>Request deletion of your account and data</li>
-                    <li>Export your solving data and statistics</li>
-                    <li>Withdraw consent for data processing</li>
-                  </ul>
-                </section>
+      <LegalSection title="Data Security">
+        <LegalText>
+          We protect your information with encrypted connections, sign-in through the WCA, and access
+          checks on account data. CubeDev never receives your WCA password. No online service is
+          completely secure, and we cannot guarantee absolute security.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Cookies and Tracking
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    CubeDev uses cookies and similar technologies to enhance
-                    your experience, analyze usage patterns, and maintain your
-                    session. You can control cookie preferences through your
-                    browser settings.
-                  </p>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    <strong>Types of cookies we use:</strong>
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>
-                      <strong>Essential Cookies:</strong> Required for
-                      authentication and core functionality
-                    </li>
-                    <li>
-                      <strong>Preference Cookies:</strong> Store your theme,
-                      color scheme, and customization settings
-                    </li>
-                    <li>
-                      <strong>Analytics Cookies:</strong> Vercel Analytics uses
-                      cookies to collect anonymized usage data to help us
-                      understand how users interact with our platform
-                    </li>
-                  </ul>
-                </section>
+      <LegalSection title="Children">
+        <LegalText>
+          CubeDev is intended for people aged 13 or older. Anyone younger may use it only with the
+          consent of a parent or guardian. If you believe a child has provided information without
+          consent, contact us and we will remove it.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Changes to This Policy
-                  </h2>
-                  <p className="text-foreground leading-relaxed">
-                    We may update this Privacy Policy from time to time. We will
-                    notify you of any changes by posting the new policy on this
-                    page and updating the "Last updated" date above.
-                  </p>
-                </section>
+      <LegalSection title="Changes to This Policy">
+        <LegalText>
+          We may update this policy as CubeDev changes. We will post the new version on this page and
+          update the date above.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-3">
-                    Contact Us
-                  </h2>
-                  <p className="text-foreground leading-relaxed">
-                    If you have any questions about this Privacy Policy, please
-                    contact us at{" "}
-                    <a href="/contact" className="text-primary underline">
-                      our contact page
-                    </a>
-                    .
-                  </p>
-                </section>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-      <Footer />
-    </>
+      <LegalSection title="Contact Us">
+        <LegalText>
+          For questions or requests about your privacy, use{" "}
+          <LegalLink href="/contact">our contact page</LegalLink>.
+        </LegalText>
+      </LegalSection>
+    </LegalPage>
   );
 }

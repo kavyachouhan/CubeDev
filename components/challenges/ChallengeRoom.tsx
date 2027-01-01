@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
 import dynamic from "next/dynamic";
@@ -69,7 +70,7 @@ export default function ChallengeRoom({ roomId }: ChallengeRoomProps) {
 
   // Queries
   const roomDetails = useQuery(api.challengeRooms.getRoomDetails, { roomId });
-  const userParticipation = useQuery(
+  const userParticipation = useAccountQuery(
     api.challengeRooms.getUserParticipation,
     user?.convexId ? { userId: user.convexId, roomId } : "skip"
   );

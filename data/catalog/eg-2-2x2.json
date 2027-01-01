@@ -1,5 +1,16 @@
 {
-  "sets": [],
+  "sets": [
+    {
+      "name": "EG-2",
+      "slug": "eg-2-2x2",
+      "category": "2x2",
+      "description": "EG-2 is just like CLL and EG-1 except this is the last possible face permutation that you can have in the method \"EG\" which is a diagonal swap",
+      "difficulty": "advanced",
+      "puzzleType": "2x2x2",
+      "order": 12,
+      "isPublished": true
+    }
+  ],
   "cases": [
     {
       "setSlug": "eg-2-2x2",

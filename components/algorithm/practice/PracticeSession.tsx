@@ -4,6 +4,7 @@ import { Undo2 } from "lucide-react";
 import { Alert, Button, ProgressBar, ProgressLabel } from "@/components/ui";
 import type { PracticeMode } from "@/lib/algorithms/queue";
 import { useTrainerActions } from "../useTrainerActions";
+import { useIsOffline } from "@/components/offline/OfflineGate";
 import IntroCard from "./IntroCard";
 import RecallCard from "./RecallCard";
 import SessionSummary from "./SessionSummary";
@@ -17,6 +18,7 @@ interface PracticeSessionProps {
 export default function PracticeSession({ items, mode }: PracticeSessionProps) {
   const session = usePracticeSession(items, mode);
   const { markKnown } = useTrainerActions();
+  const offline = useIsOffline();
   const { item, memory, card } = session;
   const done = session.total - session.remaining;
 
@@ -60,6 +62,9 @@ export default function PracticeSession({ items, mode }: PracticeSessionProps) {
                 void markKnown([item.ref]);
                 session.skip();
               }}
+              knownDisabledReason={
+                offline ? "Marking it as known will be available when you're back online." : undefined
+              }
             />
           ) : (
             <RecallCard

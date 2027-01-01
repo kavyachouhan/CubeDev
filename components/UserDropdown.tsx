@@ -8,6 +8,8 @@ import { getAvatarUrl } from "@/lib/avatar";
 import type { AvatarValue } from "@/lib/avatar";
 import { Menu } from "@/components/ui/Menu";
 import type { MenuItem } from "@/components/ui/Menu";
+import { useNetwork } from "@/components/offline/OfflineSyncProvider";
+import { worksOffline } from "@/lib/offline/offline-pages";
 
 interface UserDropdownProps {
   user: {
@@ -25,24 +27,26 @@ export default function UserDropdown({ user, onSignOut }: UserDropdownProps) {
   const { entryFor, openFeedback } = useFeedback();
   const feedbackEntry = entryFor("userMenu");
 
+  const offline = useNetwork() === "down";
+  /** Opens a page; disabled while offline unless the page works offline. */
+  const go = (href: string) => ({
+    onSelect: () => router.push(href),
+    disabled: offline && !worksOffline(href),
+  });
+
   const items: MenuItem[] = [
     { type: "label", label: user.wcaId ? `${user.name} · ${user.wcaId}` : user.name },
-    { label: "Cube Lab", icon: <Box />, onSelect: () => router.push("/cube-lab/timer") },
+    { label: "Cube Lab", icon: <Box />, ...go("/cube-lab/timer") },
     ...(user.wcaId
-      ? [
-          {
-            label: "Public profile",
-            icon: <User />,
-            onSelect: () => router.push(`/cuber/${user.wcaId}`),
-          },
-        ]
+      ? [{ label: "Public profile", icon: <User />, ...go(`/cuber/${user.wcaId}`) }]
       : []),
-    { label: "Settings", icon: <Settings />, onSelect: () => router.push("/me") },
+    { label: "Settings", icon: <Settings />, ...go("/me") },
     ...(feedbackEntry
       ? [
           {
             label: feedbackEntry.label,
             icon: <MessageSquare />,
+            disabled: offline,
             onSelect: () => openFeedback(feedbackEntry.form.slug),
           },
         ]

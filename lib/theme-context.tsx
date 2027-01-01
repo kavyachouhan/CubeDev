@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import type { OwnerUser } from "@/convex/userProjection";
@@ -74,7 +75,7 @@ export function ThemeProvider({
 
   // Fetch user theme preferences from database
   // getUserById returns the owner projection for the signed-in user.
-  const user = useQuery(
+  const user = useAccountQuery(
     api.users.getUserById,
     userId ? { id: userId } : "skip"
   ) as Partial<OwnerUser> | null | undefined;

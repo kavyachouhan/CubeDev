@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "../lib/hooks/useAccountQuery";
 import { api } from "../convex/_generated/api";
 import type { OwnerUser } from "../convex/userProjection";
 import { Id } from "../convex/_generated/dataModel";
+import { checkSession, endServerSession } from "../lib/session-check";
 
 interface User {
   id: number;
@@ -20,6 +21,11 @@ interface User {
 interface UserContextType {
   user: User | null;
   isLoading: boolean;
+  /**
+   * The server has been asked about the session (or couldn't be reached).
+   * Until then `user` is who was signed in here last.
+   */
+  sessionChecked: boolean;
   signOut: () => void;
   refreshUser: () => void;
 }
@@ -36,9 +42,10 @@ function withoutAccessToken<T extends Record<string, unknown>>(value: T): T {
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionChecked, setSessionChecked] = useState(false);
 
   // getUserById returns the owner projection for the signed-in user.
-  const convexUser = useQuery(
+  const convexUser = useAccountQuery(
     api.users.getUserById,
     user?.convexId ? { id: user.convexId } : "skip",
   ) as Partial<OwnerUser> | null | undefined;
@@ -55,40 +62,39 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      try {
-        const sessionResponse = await fetch("/api/auth/session", {
-          credentials: "include",
-        });
-        if (!sessionResponse.ok) {
-          localStorage.removeItem("wca_user");
-          setUser(null);
-          setIsLoading(false);
-          return;
-        }
-        const session = await sessionResponse.json();
+      // Someone was signed in here: open as them at once. On a bad connection
+      // the check below can take seconds, and offline it never succeeds.
+      if (storedUser) {
+        setUser(storedUser);
+        setIsLoading(false);
+      }
+
+      const session = await checkSession();
+      if (session.status === "signed-out") {
+        localStorage.removeItem("wca_user");
+        setUser(null);
+      } else if (session.status === "signed-in") {
+        const convexId = session.user?.convexId as Id<"users"> | undefined;
         if (storedUser) {
           setUser({
             ...storedUser,
-            convexId: session.user?.convexId ?? storedUser.convexId,
+            convexId: convexId ?? storedUser.convexId,
             wcaId: session.user?.wcaId ?? storedUser.wcaId,
             email: session.user?.email ?? storedUser.email,
           });
-        } else if (session.user?.convexId) {
+        } else if (convexId) {
           setUser({
             id: 0,
-            convexId: session.user.convexId,
+            convexId,
             name: "",
-            wcaId: session.user.wcaId,
+            wcaId: session.user?.wcaId,
             countryIso2: "",
-            email: session.user.email || "",
+            email: session.user?.email || "",
             loginTime: Date.now(),
           });
         }
-      } catch {
-        if (storedUser) {
-          setUser(storedUser);
-        }
       }
+      setSessionChecked(true);
       setIsLoading(false);
     };
 
@@ -124,7 +130,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const signOut = () => {
     setUser(null);
     localStorage.removeItem("wca_user");
-    void fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
+    void endServerSession();
   };
 
   const refreshUser = () => {
@@ -156,6 +162,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const value: UserContextType = {
     user: mergedUser,
     isLoading,
+    sessionChecked,
     signOut,
     refreshUser,
   };

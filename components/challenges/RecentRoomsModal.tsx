@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
 import { ArrowRight, ExternalLink, Trophy, Users } from "lucide-react";
@@ -52,7 +52,7 @@ export default function RecentRoomsModal({
   onClose,
 }: RecentRoomsModalProps) {
   const { user } = useUser();
-  const recentRooms = useQuery(
+  const recentRooms = useAccountQuery(
     api.challengeRooms.getUserRecentRooms,
     user?.convexId ? { userId: user.convexId } : "skip"
   );

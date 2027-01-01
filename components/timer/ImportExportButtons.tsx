@@ -33,6 +33,8 @@ interface ImportExportButtonsProps {
   onImport: (solves: TimerRecord[]) => Promise<void>;
   isImportModalOpen?: boolean;
   onImportModalOpenChange?: (isOpen: boolean) => void;
+  /** Set when importing can't happen now (offline); disables Import and says why. */
+  importDisabledReason?: string;
   /** Chrome the panel renders inside. Defaults to the collapsible card. */
   shell?: PanelShellComponent;
 }
@@ -43,6 +45,7 @@ export default function ImportExportButtons({
   onImport,
   isImportModalOpen,
   onImportModalOpenChange,
+  importDisabledReason,
   shell,
 }: ImportExportButtonsProps) {
   const Shell = shell ?? DataCardShell;
@@ -135,10 +138,17 @@ export default function ImportExportButtons({
             size="lg"
             onClick={() => setImportModalOpen(true)}
             iconLeft={<Upload className="w-4 h-4" />}
+            disabled={Boolean(importDisabledReason)}
+            aria-describedby={importDisabledReason ? "import-disabled-reason" : undefined}
           >
             Import Data
           </Button>
         </div>
+        {importDisabledReason && (
+          <p id="import-disabled-reason" className="type-caption mt-2">
+            {importDisabledReason}
+          </p>
+        )}
       </Shell>
 
       {/* Import Modal */}

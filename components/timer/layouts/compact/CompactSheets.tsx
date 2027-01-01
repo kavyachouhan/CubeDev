@@ -1,17 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import ScramblePreview from "../../ScramblePreview";
 import BottomSheet from "@/components/ui/BottomSheet";
 import ImportExportButtons from "../../ImportExportButtons";
 import TimerHistory from "../../TimerHistory";
-import { ScramblePreviewSkeleton } from "../../TimerSkeletons";
 import { InsetPanelShell, StaticPanelShell } from "../../TimerShell";
 import { useTimerActions, useTimerData } from "../../TimerPageProvider";
 
-const ScramblePreview = dynamic(() => import("../../ScramblePreview"), {
-  loading: () => <ScramblePreviewSkeleton />,
-  ssr: false,
-});
 
 /**
  * Secondary panels, reached from the toolbar and the stats strip.
@@ -89,7 +84,7 @@ export function DataSheet({
   isOpen: boolean;
   onClose: () => void;
 }) {
-  const { sessionSolves, sessions, isImportModalOpen } = useTimerData();
+  const { sessionSolves, sessions, isImportModalOpen, isOffline } = useTimerData();
   const { handleImportSolves, setIsImportModalOpen } = useTimerActions();
 
   return (
@@ -101,6 +96,9 @@ export function DataSheet({
         onImport={handleImportSolves}
         isImportModalOpen={isImportModalOpen}
         onImportModalOpenChange={setIsImportModalOpen}
+        importDisabledReason={
+          isOffline ? "Import is available when you're online. Export works any time." : undefined
+        }
       />
     </BottomSheet>
   );

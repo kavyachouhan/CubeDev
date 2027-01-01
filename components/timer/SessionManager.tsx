@@ -18,6 +18,8 @@ interface SessionManagerProps {
   onRenameSession: (sessionId: string, newName: string) => void;
   onDeleteSession: (sessionId: string) => void;
   allSolveHistory?: ReadonlyArray<{ sessionId: string }>;
+  /** False offline; see SessionList. */
+  editable?: boolean;
 }
 
 export default function SessionManager({
@@ -28,6 +30,7 @@ export default function SessionManager({
   onRenameSession,
   onDeleteSession,
   allSolveHistory = [],
+  editable = true,
 }: SessionManagerProps) {
   const { open: isExpanded, onOpenChange: setIsExpanded } = useCollapsed(
     "cubelab-session-manager-expanded",
@@ -82,6 +85,7 @@ export default function SessionManager({
       >
         {(close) => (
           <SessionList
+            editable={editable}
             currentSession={currentSession}
             sessions={sessions}
             onSessionChange={onSessionChange}

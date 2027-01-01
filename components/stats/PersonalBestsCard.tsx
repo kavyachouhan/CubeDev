@@ -89,6 +89,16 @@ const findBestAverage = (
   return bestAvg !== null ? { value: bestAvg, index: bestIndex } : null;
 };
 
+/**
+ * The better of the stored record and one from the solves on screen, which can
+ * include a new best that hasn't synced yet.
+ */
+function faster(a: number | null | undefined, b: number | null | undefined) {
+  if (a == null) return b;
+  if (b == null) return a;
+  return Math.min(a, b);
+}
+
 export default function PersonalBestsCard({
   solves,
   precomputedStats,
@@ -261,13 +271,13 @@ export default function PersonalBestsCard({
   // Use precomputed stats for PBs when available (more accurate for users with many solves)
   // Fall back to calculated values from recent solves if no precomputed data
   const displayBestSingle =
-    aggregatedPrecomputedStats?.bestSingle ?? personalBests?.bestSingle?.value;
+    faster(aggregatedPrecomputedStats?.bestSingle, personalBests?.bestSingle?.value);
   const displayBestAo5 =
-    aggregatedPrecomputedStats?.bestAo5 ?? personalBests?.bestAo5?.value;
+    faster(aggregatedPrecomputedStats?.bestAo5, personalBests?.bestAo5?.value);
   const displayBestAo12 =
-    aggregatedPrecomputedStats?.bestAo12 ?? personalBests?.bestAo12?.value;
+    faster(aggregatedPrecomputedStats?.bestAo12, personalBests?.bestAo12?.value);
   const displayBestAo100 =
-    aggregatedPrecomputedStats?.bestAo100 ?? personalBests?.bestAo100?.value;
+    faster(aggregatedPrecomputedStats?.bestAo100, personalBests?.bestAo100?.value);
   const displayTotalSolves =
     aggregatedPrecomputedStats?.totalSolves ?? personalBests?.totalSolves ?? 0;
   const displaySuccessRate =

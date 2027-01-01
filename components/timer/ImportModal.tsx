@@ -658,9 +658,16 @@ export default function ImportModal({
       }, 2000);
     } catch (error) {
       console.error("Import error:", error);
+      // Being offline is not a format problem: say what actually happened.
+      const offlineMessage =
+        error instanceof Error && /when you're back online/i.test(error.message)
+          ? error.message
+          : null;
       setImportResult({
         success: false,
-        message: "Error importing data. Please check the format and try again.",
+        message:
+          offlineMessage ??
+          "Error importing data. Please check the format and try again.",
       });
     } finally {
       setIsImporting(false);

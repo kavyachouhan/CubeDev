@@ -1,17 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
-import { CheckCircle2, FolderOpen } from "lucide-react";
+import { CheckCircle2, CloudOff, FolderOpen } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, ButtonLink, CalloutCard, Card, EmptyState, PageHeader } from "@/components/ui";
+import { useOfflineSync } from "@/components/offline/OfflineSyncProvider";
+import {
+  OFFLINE_FEATURES,
+  OfflineChoices,
+  useIsOffline,
+} from "@/components/offline/OfflineGate";
+import {
+  applyPendingPractice,
+  buildOfflineQueue,
+  type OfflinePack,
+} from "@/lib/algorithms/offline-queue";
+import { isTrainerOp } from "@/lib/offline/outbox";
+import { TRAINER_PACK_KEY } from "../TrainerPackKeeper";
 import { localDay } from "@/lib/algorithms/day";
 import { parsePracticeParams, practiceHref, type PracticeRequest } from "@/lib/algorithms/practice-url";
 import type { PracticeMode } from "@/lib/algorithms/queue";
 import PracticeSession from "./PracticeSession";
 import type { PracticeQueue } from "./usePracticeSession";
 import { PracticeSkeleton } from "../TrainerSkeletons";
+
+/** How long to let earlier answers upload before practising without them. */
+const UPLOAD_WAIT_MS = 6_000;
 
 const TODAY = "/cube-lab/algorithm-trainer";
 const LIBRARY = "/cube-lab/algorithm-trainer/library";
@@ -44,14 +60,82 @@ function Practice({ request }: { request: PracticeRequest }) {
   const [day] = useState(() => localDay(new Date()));
   // The queue is fixed once loaded: it would otherwise shrink as answers are saved.
   const [queue, setQueue] = useState<PracticeQueue | null>(null);
+  const [fromDevice, setFromDevice] = useState<{
+    unavailable: number;
+    offline: boolean;
+  } | null>(null);
+  const [noPack, setNoPack] = useState(false);
+  const offlineNow = useIsOffline();
+  const sync = useOfflineSync();
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+
+  // Answers given offline must reach the server before it builds a queue, or
+  // it would ask for the same algorithms again and refuse the new answers.
+  // If they can't get there soon, practise from this device's copy, which
+  // already counts them.
+  const unsent = sync.state.ops.some((op) => isTrainerOp(op) && !op.failed);
+  const [waitedLongEnough, setWaitedLongEnough] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaitedLongEnough(true), UPLOAD_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const onThisDevice = offlineNow || (unsent && waitedLongEnough);
+  const isUploading = !onThisDevice && (unsent || (!sync.ready && !waitedLongEnough));
+
   const loaded = useQuery(
     api.trainerViews.getPracticeQueue,
-    queue ? "skip" : { ...request, day },
+    queue || onThisDevice || isUploading ? "skip" : { ...request, day },
   );
   if (loaded && !queue) setQueue(loaded);
 
+  // Offline: build the session from the pack stored on this device, with the
+  // practice not yet synced applied, using the server's own rules.
+  useEffect(() => {
+    if (queue || !onThisDevice || !sync.ready) return;
+    let cancelled = false;
+    void syncRef.current.readCache<OfflinePack>(TRAINER_PACK_KEY).then((pack) => {
+      if (cancelled) return;
+      if (!pack) {
+        setNoPack(true);
+        return;
+      }
+      const view = applyPendingPractice(pack, syncRef.current.state.ops, day);
+      const built = buildOfflineQueue(pack, view, request, day);
+      setFromDevice({ unavailable: built.unavailable, offline: offlineNow });
+      setQueue(built);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [queue, onThisDevice, sync.ready, day, request]);
+
   const { title, description } = MODES[request.mode];
-  if (!queue) return <PracticeSkeleton />;
+  if (!queue && noPack) {
+    return (
+      <div className="space-y-4 sm:space-y-6">
+        <CalloutCard
+          tone="warning"
+          icon={<CloudOff aria-hidden />}
+          title="Practice isn't saved on this device yet"
+          description="Open the Algorithm Trainer once while you're online. After that, you can practise here offline and your answers sync automatically."
+        />
+        <OfflineChoices choices={OFFLINE_FEATURES.slice(0, 2)} />
+      </div>
+    );
+  }
+  if (!queue) {
+    return (
+      <>
+        {isUploading && unsent && (
+          <p role="status" className="type-caption mb-3">
+            Syncing the answers you gave offline…
+          </p>
+        )}
+        <PracticeSkeleton />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader
@@ -59,6 +143,18 @@ function Practice({ request }: { request: PracticeRequest }) {
         title={title}
         description={queue.scope ? `${queue.scope}. ${description}` : description}
       />
+      {fromDevice && (
+        <Alert
+          tone="warning"
+          title={fromDevice.offline ? "You're offline" : "Still syncing your last answers"}
+          className="mb-4"
+        >
+          You&apos;re practising with the algorithms saved on this device. Your answers will
+          sync {fromDevice.offline ? "when you're back online" : "with the earlier ones"}.
+          {fromDevice.unavailable > 0 &&
+            ` ${fromDevice.unavailable} of the algorithms you picked aren't saved here yet, so they're left out.`}
+        </Alert>
+      )}
       {queue.items.length > 0 ? (
         <PracticeSession items={queue.items} mode={request.mode} />
       ) : (

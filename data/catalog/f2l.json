@@ -1,5 +1,16 @@
 {
-  "sets": [],
+  "sets": [
+    {
+      "name": "F2L",
+      "slug": "f2l",
+      "category": "CFOP",
+      "description": "First Two Layers - 41 algorithms to efficiently pair and insert corners with edges",
+      "difficulty": "intermediate",
+      "puzzleType": "3x3x3",
+      "order": 3,
+      "isPublished": true
+    }
+  ],
   "cases": [
     {
       "setSlug": "f2l",

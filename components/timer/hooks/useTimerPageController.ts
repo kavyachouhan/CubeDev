@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import type { OwnerUser } from "@/convex/userProjection";
 import { useUser } from "@/components/UserProvider";
@@ -10,11 +11,22 @@ import type { TimerRecord } from "@/lib/stats-utils";
 import { normalizeEventId } from "@/lib/cubing/events";
 import { setActivity } from "@/lib/activity";
 import {
+  markPenalty,
+  formatMbldResult,
+  formatResult,
   solveFinalTime,
   type MbldResult,
   type Penalty,
   type PenaltyCommand,
 } from "@/lib/cubing/penalty";
+import {
+  useIsOffline,
+  useOfflineSync,
+  useServerReady,
+} from "@/components/offline/OfflineSyncProvider";
+import { useToast } from "@/components/ui/Toast";
+import { clientSolveKey, newClientId, targetFor } from "@/lib/offline/outbox";
+import { findSolve, mergePending } from "@/lib/offline/merge";
 import {
   useExtendedStatsVisibility,
   type ExtendedStatsVisibility,
@@ -79,6 +91,8 @@ export interface TimerPageData {
   isTimerFocusMode: boolean;
   isImportModalOpen: boolean;
   extendedStatsVisibility: ExtendedStatsVisibility;
+  /** The server can't be reached: solves are kept on this device. */
+  isOffline: boolean;
 }
 
 /**
@@ -128,6 +142,11 @@ export interface TimerPageController {
   data: TimerPageData | null;
   actions: TimerPageActions;
   isPageLoading: boolean;
+  /**
+   * Offline on a device that has never opened the timer online, so there are
+   * no sessions to record into yet.
+   */
+  isUnavailableOffline: boolean;
   gettingStarted: {
     isOpen: boolean;
     onClose: () => void;
@@ -148,6 +167,16 @@ export function useTimerPageController(
   onTimerFocusChange?: (isActive: boolean) => void,
 ): TimerPageController {
   const { user } = useUser();
+  const offline = useOfflineSync();
+  // Read through a ref so the timer's actions stay stable while the outbox
+  // state changes (its object is new on every sync update).
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
+  // Connected and signed in. Otherwise the page runs on this device's copy.
+  const online = useServerReady();
+  const toast = useToast();
+  // Offline for certain (not just still connecting at startup).
+  const isOfflineConfirmed = useIsOffline();
 
   const [partialScramble, setPartialScramble] = useState<string>("");
   const [activeScramble, setActiveScramble] = useState<string>("");
@@ -182,6 +211,7 @@ export function useTimerPageController(
     setCompleteHistory,
     setTimerFocusMode,
     getSessionHistory,
+    setLastSolveId,
   } = useTimerState();
 
   const {
@@ -189,12 +219,13 @@ export function useTimerPageController(
     currentSession,
     isSessionsInitialized,
     isLoading: isSessionLoading,
+    isFromCache: isSessionsFromCache,
     handleSessionChange,
-    handleCreateSession,
-    handleRenameSession,
-    handleDeleteSession,
+    handleCreateSession: createSessionOnline,
+    handleRenameSession: renameSessionOnline,
+    handleDeleteSession: deleteSessionOnline,
     updateSessionSolveCount,
-  } = useSessionState(user?.convexId);
+  } = useSessionState(user?.convexId, { useCache: !online });
 
   const {
     dbSolves,
@@ -215,7 +246,7 @@ export function useTimerPageController(
   );
   const [allSessionSolves, setAllSessionSolves] = useState<any[]>([]);
 
-  const dbSessionSolvesResult = useQuery(
+  const dbSessionSolvesResult = useAccountQuery(
     api.users.getSessionSolves,
     currentSession?.convexId
       ? {
@@ -260,7 +291,7 @@ export function useTimerPageController(
   );
 
   // getUserById returns the owner projection for the signed-in user.
-  const userProfile = useQuery(
+  const userProfile = useAccountQuery(
     api.users.getUserById,
     user?.convexId
       ? {
@@ -269,7 +300,7 @@ export function useTimerPageController(
       : "skip",
   ) as Partial<OwnerUser> | null | undefined;
 
-  const userSolveCount = useQuery(
+  const userSolveCount = useAccountQuery(
     api.users.getUserSolveCount,
     user?.convexId
       ? {
@@ -280,7 +311,6 @@ export function useTimerPageController(
 
   const {
     saveSolve,
-    applyPenalty,
     deleteSolve,
     clearSessionSolves,
     updateSolve: updateSolveOperation,
@@ -293,31 +323,89 @@ export function useTimerPageController(
    * it per call site rebuilt a Map over up to 1000 solves several times a
    * render and handed each panel a fresh array identity.
    */
+  const outboxOps = offline.state.ops;
+
   const sessionSolves = useMemo(() => {
     if (!currentSession) return [];
 
     // Local solves for this session
     const localSolves = getSessionHistory(currentSession.id);
 
-    if (!dbSessionSolves || !currentSession.convexId) return localSolves;
-
-    const dbSolvesLocal = convertDbSolvesToLocal(dbSessionSolves);
-
     // Map keyed by id so database rows win over the local cache
-    const solvesMap = new Map();
+    const solvesMap = new Map<string, TimerRecord>();
     localSolves.forEach((solve) => solvesMap.set(solve.id, solve));
-    dbSolvesLocal.forEach((solve) => solvesMap.set(solve.id, solve));
+    if (dbSessionSolves && currentSession.convexId) {
+      convertDbSolvesToLocal(dbSessionSolves).forEach((solve) =>
+        solvesMap.set(solve.id, solve),
+      );
+    }
+
+    // Changes not yet on the server: new solves, edits, deletes
+    const merged = mergePending(Array.from(solvesMap.values()), outboxOps, {
+      sessionId: currentSession.convexId ?? currentSession.id,
+    });
 
     // Newest first
-    return Array.from(solvesMap.values()).sort(
-      (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
-    );
+    return merged.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
   }, [
     currentSession,
     getSessionHistory,
     dbSessionSolves,
     convertDbSolvesToLocal,
+    outboxOps,
   ]);
+
+  /** Every loaded solve, with changes still waiting in the outbox applied. */
+  const mergedHistory = useMemo(
+    () => mergePending(history, outboxOps),
+    [history, outboxOps],
+  );
+
+  /** A solve by id, wherever it was loaded from. */
+  const lookupSolve = useCallback(
+    (solveId: string) =>
+      findSolve(sessionSolves, solveId) ?? findSolve(mergedHistory, solveId),
+    [sessionSolves, mergedHistory],
+  );
+
+  /**
+   * Safety net: the controls for these are disabled offline (SessionList,
+   * ImportExportButtons), so this only fires if one slips through.
+   */
+  const requireOnline = useCallback(
+    (what: string) => {
+      if (online) return true;
+      toast.warning("You're offline", {
+        description: `${what} will be available when you're back online. Your solves are safe on this device.`,
+      });
+      return false;
+    },
+    [online, toast],
+  );
+
+  const handleCreateSession = useCallback(
+    async (name: string, event: string) => {
+      if (!requireOnline("Creating a session")) return;
+      await createSessionOnline(name, event);
+    },
+    [requireOnline, createSessionOnline],
+  );
+
+  const handleRenameSession = useCallback(
+    (sessionId: string, newName: string) => {
+      if (!requireOnline("Renaming a session")) return;
+      void renameSessionOnline(sessionId, newName);
+    },
+    [requireOnline, renameSessionOnline],
+  );
+
+  const handleDeleteSession = useCallback(
+    (sessionId: string) => {
+      if (!requireOnline("Deleting a session")) return;
+      void deleteSessionOnline(sessionId);
+    },
+    [requireOnline, deleteSessionOnline],
+  );
 
   const handleTimerFocusChange = useCallback(
     (isActive: boolean) => {
@@ -369,34 +457,133 @@ export function useTimerPageController(
     handleSessionChange(sessions[prevIndex]);
   }, [sessions, currentSession, handleSessionChange]);
 
-  const handleDeleteLastSolve = useCallback(async () => {
-    if (!currentSession || !lastSolveId) return;
-    await deleteSolve(
-      lastSolveId,
+  /**
+   * Deletes a solve. Through the outbox it is hidden at once and removed on
+   * the server when it can be reached; without offline storage it falls back
+   * to deleting straight from the database.
+   */
+  const deleteSolveById = useCallback(
+    async (solveId: string) => {
+      if (!currentSession) return;
+      const solve = lookupSolve(solveId);
+      if (!solve) return;
+      if (lastSolveId === solve.id) setLastSolveId(null);
+      if (offlineRef.current.ready) {
+        await offlineRef.current.recordDelete(targetFor(solve));
+        return;
+      }
+      await deleteSolve(
+        solve.serverId ?? solve.id,
+        currentSession,
+        getSessionHistory(currentSession.id),
+        removeSolve,
+      );
+    },
+    [
       currentSession,
-      getSessionHistory(currentSession.id),
+      lookupSolve,
+      lastSolveId,
+      setLastSolveId,
+      deleteSolve,
+      getSessionHistory,
       removeSolve,
-    );
-  }, [currentSession, lastSolveId, deleteSolve, getSessionHistory, removeSolve]);
+    ],
+  );
 
-  const shortcutDelete = useConfirmDelete(async () => {
+  const handleDeleteLastSolve = useCallback(async () => {
+    if (lastSolveId) await deleteSolveById(lastSolveId);
+  }, [lastSolveId, deleteSolveById]);
+
+  const clearCurrentSession = useCallback(async () => {
     if (!currentSession) return;
+    if (offlineRef.current.ready) {
+      // Only the solves this device knows can be deleted from here; the rest
+      // would come back on reconnect.
+      if (currentSession.solveCount > sessionSolves.length && !requireOnline("Clearing this session")) {
+        return;
+      }
+      await offlineRef.current.recordDeletes(sessionSolves.map(targetFor));
+      clearSessionHistory(currentSession.id);
+      return;
+    }
     await clearSessionSolves(
-      getSessionHistory(currentSession.id),
+      getSessionHistory(currentSession.id).map((solve) => ({
+        ...solve,
+        id: solve.serverId ?? solve.id,
+      })),
       currentSession,
       clearSessionHistory,
     );
-  });
+  }, [
+    currentSession,
+    sessionSolves,
+    requireOnline,
+    clearSessionHistory,
+    clearSessionSolves,
+    getSessionHistory,
+  ]);
+
+  const shortcutDelete = useConfirmDelete(clearCurrentSession);
+
+  /**
+   * Records an edit to a solve: through the outbox when available (shown at
+   * once, uploaded when possible), else straight to the database.
+   */
+  const editSolve = useCallback(
+    async (
+      solve: TimerRecord,
+      updates: {
+        time?: number;
+        penalty?: Penalty;
+        inspectionPenalty?: Penalty;
+        notes?: string;
+        tags?: string[];
+      },
+    ) => {
+      if (offlineRef.current.ready) {
+        const { notes, ...rest } = updates;
+        await offlineRef.current.recordUpdate(targetFor(solve), {
+          ...rest,
+          ...(notes !== undefined && { comment: notes }),
+        });
+        return;
+      }
+      const finalTime = solveFinalTime({
+        time: updates.time ?? solve.time,
+        penalty: updates.penalty ?? solve.penalty,
+        inspectionPenalty: updates.inspectionPenalty ?? solve.inspectionPenalty,
+        mbld: solve.mbld,
+      });
+      await updateSolveOperation(
+        solve.serverId ?? solve.id,
+        { ...updates, finalTime },
+        (_id, changes) => updateSolve(solve.id, changes),
+      );
+    },
+    [updateSolveOperation, updateSolve],
+  );
 
   // Penalty buttons, keyboard shortcuts and the edit modal all go through
-  // the same shared markPenalty logic (see useSolveOperations.applyPenalty).
+  // the same shared markPenalty rules, so +2 on top of an inspection +2 is
+  // +4 and OK clears both, everywhere.
   const handleApplyPenalty = useCallback(
     async (solveId: string, command: PenaltyCommand) => {
-      const solve = history.find((s) => s.id === solveId);
+      const solve = lookupSolve(solveId);
       if (!solve) return;
-      await applyPenalty(solve, command, updateSolve);
+      const facts = markPenalty(
+        {
+          rawMs: solve.time,
+          penalty: solve.penalty,
+          inspectionPenalty: solve.inspectionPenalty ?? "none",
+        },
+        command,
+      );
+      await editSolve(solve, {
+        penalty: facts.penalty,
+        inspectionPenalty: facts.inspectionPenalty ?? "none",
+      });
     },
-    [history, applyPenalty, updateSolve],
+    [lookupSolve, editSolve],
   );
 
   const handleMarkDnf = useCallback(() => {
@@ -439,23 +626,31 @@ export function useTimerPageController(
     isTimerPage: true,
   });
 
-  // Seed the complete history from the database, else the local cache
+  // Seed the complete history from the database, else the local cache.
+  // Until the database can answer (offline, connecting, signed out), use
+  // this device's copy.
   useEffect(() => {
-    if (!isSessionsInitialized || dbSolves === undefined) return;
+    if (!isSessionsInitialized) return;
+    if (dbSolves === undefined) {
+      if (online) return;
+      const cachedHistory = loadFromCache("history", [] as TimerRecord[]);
+      if (cachedHistory.length > 0) setCompleteHistory(cachedHistory);
+      return;
+    }
 
     if (dbSolves && dbSolves.length > 0) {
       const solveHistory = convertDbSolvesToLocal(dbSolves);
       setCompleteHistory(solveHistory);
       saveToCache("history", solveHistory);
     } else {
-      const cachedHistory = loadFromCache("history", []);
-      if (cachedHistory.length > 0) {
-        setCompleteHistory(cachedHistory);
-      }
+      // The account has no solves: a cached copy would bring back deleted ones.
+      setCompleteHistory([]);
+      saveToCache("history", []);
     }
   }, [
     isSessionsInitialized,
     dbSolves,
+    online,
     convertDbSolvesToLocal,
     saveToCache,
     loadFromCache,
@@ -499,6 +694,49 @@ export function useTimerPageController(
         timerMode: input.timerMode,
       };
 
+      // Local first: the solve is stored on this device before anything
+      // else happens, so it survives going offline or closing the tab, and
+      // the next scramble never waits on the network.
+      if (offlineRef.current.ready && currentSession.convexId) {
+        const clientSolveId = newClientId();
+        try {
+          await offlineRef.current.recordCreate({
+            clientSolveId,
+            sessionId: currentSession.convexId,
+            event: solve.event,
+            scramble: solve.scramble,
+            time: solve.time,
+            penalty: solve.penalty,
+            inspectionPenalty: solve.inspectionPenalty,
+            mbld: solve.mbld,
+            comment: solve.notes,
+            tags: solve.tags,
+            splits: solve.splits,
+            splitMethod: solve.splitMethod,
+            timerMode: solve.timerMode,
+            solvedAt: solve.timestamp.getTime(),
+          });
+          const id = clientSolveKey(clientSolveId);
+          setLastSolveId(id);
+          await handleNewScramble();
+          return id;
+        } catch (error) {
+          console.error("Couldn't store the solve on this device", error);
+          // Storage is unavailable or full: fall through to the database.
+        }
+      }
+
+      // No offline storage: straight to the database, if it can be reached.
+      // (Offline that would wait forever, and the solve would be lost.)
+      if (!online) {
+        toast.error("Couldn't save that solve", {
+          description: `This device's storage is unavailable or full. Note it down: ${
+            solve.mbld ? formatMbldResult({ ...solve.mbld, timeMs: solve.time }) : formatResult(solve.finalTime)
+          }.`,
+          duration: Infinity,
+        });
+        return null;
+      }
       const solveId = await saveSolve(
         solve,
         currentSession,
@@ -508,6 +746,10 @@ export function useTimerPageController(
 
       if (solveId) {
         await handleNewScramble();
+      } else {
+        toast.error("Couldn't save that solve", {
+          description: "Check your connection and try again.",
+        });
       }
 
       return solveId;
@@ -517,47 +759,29 @@ export function useTimerPageController(
       activeScramble,
       currentScramble,
       selectedEvent,
+      toast,
+      setLastSolveId,
       saveSolve,
       getSessionHistory,
       addSolve,
       handleNewScramble,
+      online,
     ],
   );
 
-  const handleDeleteSolve = useCallback(
-    async (solveId: string) => {
-      if (!currentSession) return;
+  const handleDeleteSolve = deleteSolveById;
 
-      await deleteSolve(
-        solveId,
-        currentSession,
-        getSessionHistory(currentSession.id),
-        removeSolve,
-      );
-    },
-    [currentSession, deleteSolve, getSessionHistory, removeSolve],
-  );
-
-  const handleClearHistory = useCallback(async () => {
-    if (!currentSession) return;
-
-    await clearSessionSolves(
-      getSessionHistory(currentSession.id),
-      currentSession,
-      clearSessionHistory,
-    );
-  }, [
-    currentSession,
-    clearSessionSolves,
-    getSessionHistory,
-    clearSessionHistory,
-  ]);
+  const handleClearHistory = clearCurrentSession;
 
   const handleImportSolves = useCallback(
     async (importedSolves: any[]) => {
       if (!currentSession || !currentSession.convexId || !user?.convexId) {
         console.error("No current session or user not synced to database");
         return;
+      }
+      if (!online) {
+        // Imports are large and rare: they go straight to the database.
+        throw new Error("Import is available when you're back online. Your solves are safe on this device.");
       }
 
       console.log(
@@ -651,6 +875,7 @@ export function useTimerPageController(
       currentSession,
       selectedEvent,
       user?.convexId,
+      online,
       batchImportSolves,
       completeTimerImportOnboarding,
       addSolve,
@@ -661,6 +886,7 @@ export function useTimerPageController(
 
   const canEvaluateOnboarding =
     Boolean(user?.convexId) &&
+    online &&
     isSessionsInitialized &&
     !isDbLoading &&
     !isSessionLoading &&
@@ -758,30 +984,24 @@ export function useTimerPageController(
 
   const handleUpdateSolve = useCallback(
     async (solveId: string, notes?: string, tags?: string[]) => {
-      await updateSolveOperation(solveId, { notes, tags }, updateSolve);
+      const solve = lookupSolve(solveId);
+      if (!solve) return;
+      await editSolve(solve, { notes, tags });
     },
-    [updateSolveOperation, updateSolve],
+    [lookupSolve, editSolve],
   );
 
   const handleEditTime = useCallback(
     async (solveId: string, edit: SolveEdit) => {
-      const solve = history.find((s) => s.id === solveId);
+      const solve = lookupSolve(solveId);
       if (!solve) return;
-
-      // The local copy uses the same shared calculation the server applies
-      const finalTime = solveFinalTime({ ...edit, mbld: solve.mbld });
-      await updateSolveOperation(
-        solveId,
-        {
-          time: edit.time,
-          penalty: edit.penalty,
-          inspectionPenalty: edit.inspectionPenalty,
-          finalTime,
-        },
-        updateSolve,
-      );
+      await editSolve(solve, {
+        time: edit.time,
+        penalty: edit.penalty,
+        inspectionPenalty: edit.inspectionPenalty,
+      });
     },
-    [history, updateSolveOperation, updateSolve],
+    [lookupSolve, editSolve],
   );
 
   const handleLastSolvePenalty = useCallback(
@@ -793,7 +1013,18 @@ export function useTimerPageController(
     [lastSolveId, handleApplyPenalty],
   );
 
-  const isPageLoading = !currentSession || isDbLoading || isSessionLoading;
+  // Offline, the database never answers: the page runs on this device's
+  // cached sessions and solves instead of waiting.
+  const isServingFromCache = isSessionsFromCache || !online;
+  const isWaitingForData =
+    !currentSession || (!isServingFromCache && (isDbLoading || isSessionLoading));
+  // Once shown, the timer stays: going back to a skeleton while a connection
+  // comes back would throw away a running solve.
+  const hasShownRef = useRef(false);
+  if (!isWaitingForData) hasShownRef.current = true;
+  const isPageLoading = !currentSession || (isWaitingForData && !hasShownRef.current);
+  const isUnavailableOffline =
+    isOfflineConfirmed && !currentSession && !isSessionsInitialized;
 
   const data = useMemo<TimerPageData | null>(() => {
     if (!currentSession) return null;
@@ -807,12 +1038,13 @@ export function useTimerPageController(
       mbldCubes,
       activeScramble,
       partialScramble,
-      history,
+      history: mergedHistory,
       sessionSolves,
       lastSolveId,
       isTimerFocusMode,
       isImportModalOpen,
       extendedStatsVisibility,
+      isOffline: !online,
     };
   }, [
     currentSession,
@@ -824,12 +1056,13 @@ export function useTimerPageController(
     mbldCubes,
     activeScramble,
     partialScramble,
-    history,
+    mergedHistory,
     sessionSolves,
     lastSolveId,
     isTimerFocusMode,
     isImportModalOpen,
     extendedStatsVisibility,
+    online,
   ]);
 
   const actions = useMemo<TimerPageActions>(
@@ -897,5 +1130,12 @@ export function useTimerPageController(
     ],
   );
 
-  return { data, actions, isPageLoading, gettingStarted, shortcutDelete };
+  return {
+    data,
+    actions,
+    isPageLoading,
+    isUnavailableOffline,
+    gettingStarted,
+    shortcutDelete,
+  };
 }

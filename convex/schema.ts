@@ -160,10 +160,15 @@ export default defineSchema({
     comment: v.optional(v.string()), // User notes about the solve
     tags: v.optional(v.array(v.string())), // Tags for categorizing solves
 
+    // Client-generated id for solves recorded through the offline outbox
+    // (convex/solveSync.ts). Makes a retried upload land exactly once.
+    clientSolveId: v.optional(v.string()),
+
     // Metadata
     createdAt: v.number(),
   })
     .index("by_user", ["userId"]) // Index for user's solves
+    .index("by_user_client_solve_id", ["userId", "clientSolveId"])
     .index("by_session", ["sessionId"]) // Index for session's solves
     .index("by_user_event", ["userId", "event"]) // Index for user's solves by event
     .index("by_user_session", ["userId", "sessionId"]) // Index for user's session solves
@@ -527,6 +532,7 @@ export default defineSchema({
     averageExecutionTime: v.optional(v.number()), // Average time (ms)
     accuracyRate: v.number(), // % correct (0-100)
     duration: v.number(), // Session duration (ms)
+    clientOpId: v.optional(v.string()), // Offline outbox operation, so a resend is ignored
     createdAt: v.number(),
   })
     .index("by_user", ["userId"])

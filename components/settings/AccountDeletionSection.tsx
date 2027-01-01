@@ -10,6 +10,7 @@ import { useConfirmDelete } from "@/components/ui/useConfirmDelete";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { clearUserDeviceData } from "@/lib/offline/device-data";
 
 export default function AccountDeletionSection() {
   const { user, signOut } = useUser();
@@ -18,7 +19,12 @@ export default function AccountDeletionSection() {
 
   const performCleanupAndLogout = async () => {
     try {
+      const deletedUserId = user?.convexId;
       signOut();
+      // The account is gone: nothing left on this device can sync anywhere.
+      if (deletedUserId) {
+        await clearUserDeviceData(deletedUserId, { keepOutbox: false });
+      }
       sessionStorage.clear();
 
       if (typeof window !== "undefined") {

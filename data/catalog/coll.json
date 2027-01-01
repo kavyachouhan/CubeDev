@@ -1,5 +1,16 @@
 {
-  "sets": [],
+  "sets": [
+    {
+      "name": "COLL",
+      "slug": "coll",
+      "category": "CFOP",
+      "description": "Corners and Orientation of Last Layer - 40 algorithms to solve corners while edges are already oriented",
+      "difficulty": "advanced",
+      "puzzleType": "3x3x3",
+      "order": 4,
+      "isPublished": true
+    }
+  ],
   "cases": [
     {
       "setSlug": "coll",

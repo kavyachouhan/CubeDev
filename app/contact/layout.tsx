@@ -1,3 +1,4 @@
+import { OfflineGate } from "@/components/offline/OfflineGate";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -12,5 +13,9 @@ export default function ContactLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <OfflineGate variant="site" reason="Sending a message needs the internet.">
+      {children}
+    </OfflineGate>
+  );
 }

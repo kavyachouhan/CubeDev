@@ -16,6 +16,7 @@ import {
   type Rating,
 } from "@/lib/algorithms/srs";
 import { logger } from "@/lib/logger";
+import { useOfflineSync } from "@/components/offline/OfflineSyncProvider";
 
 export type PracticeQueue = NonNullable<
   FunctionReturnType<typeof api.trainerViews.getPracticeQueue>
@@ -45,10 +46,16 @@ function newReviewId(): string {
 
 /**
  * Runs one practice session. Answers move on immediately using the same
- * scheduler as the server, and are saved in order in the background.
+ * scheduler as the server. Each is stored on this device first (the offline
+ * outbox, lib/offline) and synced in order, so practice works offline and a
+ * closed tab loses nothing. Without offline storage, answers go straight to
+ * the server as before.
  */
 export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
   const toast = useToast();
+  const outbox = useOfflineSync();
+  const outboxRef = useRef(outbox);
+  outboxRef.current = outbox;
   const startLearning = useMutation(api.trainer.startLearning);
   const recordReview = useMutation(api.trainer.recordReview);
   const undoReview = useMutation(api.trainer.undoReview);
@@ -84,7 +91,17 @@ export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
   const finishIntro = useCallback(() => {
     if (!item || card?.phase !== "intro") return;
     const now = new Date();
-    void save(item.name, () => startLearning({ ref: item.ref, day: localDay(now) }));
+    const day = localDay(now);
+    void save(item.name, () =>
+      outboxRef.current.ready
+        ? outboxRef.current.recordTrainer({
+            kind: "trainer.start",
+            ref: item.ref,
+            day,
+            at: now.getTime(),
+          })
+        : startLearning({ ref: item.ref, day }),
+    );
     setSession((s) => ({
       ...s,
       queue: advanceSession(s.queue, true),
@@ -102,10 +119,25 @@ export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
       const memory = item ? session.memory[item.key] : null;
       if (!item || !memory || card?.phase !== "recall") return;
 
-      const day = localDay(new Date());
-      const { state } = applyReview(memory, rating, { now: Date.now(), day, seed: item.key });
+      const at = Date.now();
+      const day = localDay(new Date(at));
+      const { state } = applyReview(memory, rating, { now: at, day, seed: item.key });
       const reviewId = newReviewId();
       void save(item.name, async () => {
+        if (outboxRef.current.ready) {
+          await outboxRef.current.recordTrainer({
+            kind: "trainer.review",
+            ref: item.ref,
+            rating,
+            mode,
+            recallMs: recallMs ?? undefined,
+            clientReviewId: reviewId,
+            expectedReviewCount: memory.reviewCount,
+            day,
+            at,
+          });
+          return;
+        }
         const { status } = await recordReview({
           ref: item.ref,
           rating,
@@ -135,7 +167,8 @@ export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
     setHistory((h) => h.slice(0, -1));
     setSession(last.before);
     try {
-      await undoReview({ clientReviewId: last.reviewId });
+      if (outboxRef.current.ready) await outboxRef.current.recordTrainerUndo(last.reviewId);
+      else await undoReview({ clientReviewId: last.reviewId });
     } catch (error) {
       logger.warn("algorithm_trainer.undo_failed", { error: String(error) });
       toast.error("That answer couldn't be undone.");
@@ -155,21 +188,26 @@ export function usePracticeSession(items: PracticeItem[], mode: PracticeMode) {
     summaryRecorded.current = true;
     const timed = session.answers.flatMap((a) => (a.recallMs === null ? [] : [a.recallMs]));
     // Only feeds usage reports, so a failure isn't worth interrupting the user.
-    recordSession({
+    const report = {
       mode,
       casesReviewed: summary.practised,
       averageRecallMs:
         timed.length > 0 ? timed.reduce((sum, ms) => sum + ms, 0) / timed.length : undefined,
       accuracyRate: (summary.remembered / summary.practised) * 100,
       durationMs: Date.now() - startedAt.current,
-    }).catch((error) => {
+    };
+    (outboxRef.current.ready
+      ? outboxRef.current.recordTrainer({ kind: "trainer.session", ...report, at: Date.now() })
+      : recordSession(report)
+    ).catch((error) => {
       logger.warn("algorithm_trainer.session_summary_failed", { error: String(error) });
     });
   }, [finished, mode, recordSession, session.answers, summary.practised, summary.remembered]);
 
-  // Convex resends queued answers after a dropped connection, but only while the tab is open.
+  // Without offline storage, Convex resends queued answers after a dropped
+  // connection, but only while the tab is open. (Stored answers survive.)
   useEffect(() => {
-    if (pending === 0) return;
+    if (pending === 0 || outboxRef.current.ready) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);

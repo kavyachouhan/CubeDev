@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import SolveEditModal from "./SolveEditModal";
 import { Pencil, Timer as TimerIcon, Trash2 } from "lucide-react";
 import { cx } from "@/lib/cx";
 import {
@@ -26,8 +26,8 @@ import {
   type PenaltyCommand,
 } from "@/lib/cubing/penalty";
 import type { SolveEdit } from "./hooks/useTimerPageController";
+import { SolveSyncMark, solveSyncLabel } from "@/components/offline/SolveSyncMark";
 
-const SolveEditModal = dynamic(() => import("./SolveEditModal"), { ssr: false });
 
 const HistoryCardShell = makeCardPanelShell(
   "Recent Times",
@@ -218,7 +218,9 @@ export default function TimerHistory({
                     <button
                       type="button"
                       onClick={() => handleSolveClick(record)}
-                      aria-label={`Solve ${solveNumber}: ${formatSolveRecord(record)}. Open details`}
+                      aria-label={`Solve ${solveNumber}: ${formatSolveRecord(record)}. ${
+                        record.syncState ? `${solveSyncLabel(record.syncState)}. ` : ""
+                      }Open details`}
                       className="flex-1 min-w-0 flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-2 text-left rounded-(--radius-control)"
                     >
                       <span className="type-time text-xs text-(--text-muted) w-8 shrink-0">
@@ -230,6 +232,8 @@ export default function TimerHistory({
                       >
                         {formatSolveRecord(record)}
                       </TimeValue>
+                      {/* Right after the time, so a narrow row never hides it */}
+                      <SolveSyncMark state={record.syncState} withTooltip={false} />
                       <TimerModeBadge mode={record.timerMode} />
                     </button>
                     <div className="flex items-center gap-1 shrink-0">

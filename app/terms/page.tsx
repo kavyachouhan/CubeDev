@@ -1,256 +1,184 @@
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import {
+  LegalLink,
+  LegalList,
+  LegalPage,
+  LegalSection,
+  LegalText,
+} from "@/components/legal/LegalPage";
 
 export default function TermsPage() {
   return (
-    <>
-      <Header />
-      <main className="flex-1 bg-(--background)">
-        <div className="container-responsive py-12 md:py-16">
-          <div className="max-w-4xl mx-auto">
-            <div className="timer-card">
-              <div className="mb-8">
-                <h1 className="text-3xl font-bold text-primary mb-2">
-                  Terms of <span className="text-blue">Service</span>
-                </h1>
-                <p className="text-muted-foreground">
-                  Last updated: February 16, 2026
-                </p>
-              </div>
+    <LegalPage
+      title={
+        <>
+          Terms of <span className="text-blue">Service</span>
+        </>
+      }
+      lastUpdated="January 1, 2027"
+    >
+      <LegalSection title="Acceptance of Terms">
+        <LegalText>
+          By using CubeDev, including the website and the installed app, you agree to these terms. If
+          you do not agree, please do not use the service.
+        </LegalText>
+        <LegalText>
+          We may update these terms. We will post the new version on this page and update the date
+          above. Continued use of CubeDev means you accept the updated terms.
+        </LegalText>
+      </LegalSection>
 
-              <div className="prose-chat max-w-none space-y-8">
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Acceptance of Terms
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    By accessing and using CubeDev, you accept and agree to be
-                    bound by these terms of service. If you do not agree to
-                    these terms, please do not use our service.
-                  </p>
-                  <p className="text-foreground leading-relaxed">
-                    These terms may be updated from time to time. Continued use
-                    of the service constitutes acceptance of any changes.
-                  </p>
-                </section>
+      <LegalSection title="The Service">
+        <LegalText>
+          CubeDev provides speedcubing tools, including a timer, statistics, Algorithm Trainer, Coach,
+          competition simulations, challenge rooms, cuber profiles and WCA Tools.
+        </LegalText>
+        <LegalText>
+          Competition results, rankings and profiles come from World Cube Association (WCA) data. They
+          may be delayed or incomplete, and the WCA website remains the official source. Results from
+          CubeDev, including competition simulations, are not official WCA results.
+        </LegalText>
+        <LegalText>
+          Training plans, goals and recommendations are generated automatically from your data. They
+          are for guidance only and do not guarantee any result.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Eligibility and Account Requirements
-                  </h2>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>
-                      You must have a valid World Cube Association (WCA) account
-                      to use CubeDev
-                    </li>
-                    <li>
-                      You must be at least 13 years old or have parental consent
-                    </li>
-                    <li>You must provide accurate and truthful information</li>
-                    <li>
-                      You are responsible for maintaining the security of your
-                      account
-                    </li>
-                  </ul>
-                </section>
+      <LegalSection title="Eligibility and Accounts">
+        <LegalList
+          items={[
+            "You need a WCA account to sign in. A WCA ID is not required. Some tools can be used without signing in",
+            "You must be at least 13 years old or have the consent of a parent or guardian",
+            "You must provide accurate information",
+            "You are responsible for keeping your WCA account secure and for activity on your CubeDev account",
+            "Sign out when you finish using CubeDev on a shared device",
+          ]}
+        />
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Acceptable Use Policy
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    You agree to use CubeDev only for lawful purposes. You may
-                    not:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>Submit false solve times or manipulate results</li>
-                    <li>Harass, abuse, or harm other users</li>
-                    <li>
-                      Upload malicious content or attempt to compromise the
-                      platform
-                    </li>
-                    <li>Create multiple accounts to circumvent restrictions</li>
-                    <li>Use automated tools or bots without permission</li>
-                    <li>Reverse engineer or attempt to extract source code</li>
-                    <li>Violate any applicable laws or regulations</li>
-                  </ul>
-                </section>
+      <LegalSection title="Acceptable Use">
+        <LegalText>You agree to use CubeDev lawfully. You may not:</LegalText>
+        <LegalList
+          items={[
+            "Submit false solve times or manipulate results",
+            "Harass, abuse or harm other users",
+            "Upload malicious, unlawful, explicit or abusive content",
+            "Upload content that infringes the rights or privacy of others",
+            "Attempt to access other accounts or disrupt the service",
+            "Create multiple accounts to avoid restrictions",
+            "Use bots or automated tools without permission",
+            "Reverse engineer the service or attempt to extract its source code, except where the law allows it",
+          ]}
+        />
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    User Content and Fair Play
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    You retain ownership of all solve times, comments, and data
-                    you submit to CubeDev. By submitting content, you grant us
-                    permission to store and display this data as part of our
-                    service.
-                  </p>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    CubeDev is built on trust within the speedcubing community.
-                    Submitting false times, using solve assistance, or any form
-                    of cheating undermines the platform for everyone. Violations
-                    may result in account suspension or permanent ban.
-                  </p>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    <strong>Data Storage:</strong> We store your data using
-                    Convex, a secure database platform. Your solving sessions,
-                    timer records, challenge room participations, and
-                    preferences are encrypted and stored securely in compliance
-                    with industry standards.
-                  </p>
-                  <p className="text-foreground leading-relaxed">
-                    You can export or delete your data at any time through your
-                    account settings. Upon account deletion, all personal data
-                    is permanently removed from our systems.
-                  </p>
-                </section>
+      <LegalSection title="Your Content and Fair Play">
+        <LegalText>
+          You own the content you add to CubeDev, including solves, comments, journal entries, photos,
+          videos and custom algorithm sets. You give us permission to store, process and display it as
+          needed to provide and improve the service.
+        </LegalText>
+        <LegalText>
+          You are responsible for what you upload and must have the right to share it, including the
+          consent of anyone who appears in your photos or videos.
+        </LegalText>
+        <LegalText>
+          CubeDev relies on trust within the speedcubing community. Submitting false times or cheating
+          in challenge rooms may lead to suspension or a permanent ban.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Service Availability
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    CubeDev is currently in beta development. While we strive to
-                    provide reliable service:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>
-                      The service may occasionally be unavailable for
-                      maintenance
-                    </li>
-                    <li>
-                      Features may be added, modified, or removed during
-                      development
-                    </li>
-                    <li>
-                      We recommend regular data exports as an additional
-                      precaution
-                    </li>
-                    <li>
-                      Beta features may not work perfectly and feedback is
-                      appreciated
-                    </li>
-                  </ul>
-                </section>
+      <LegalSection title="Offline Use and Your Data">
+        <LegalText>
+          Some features work without an internet connection. Changes you make offline are stored only
+          on your device until they sync to your account. They can be lost if you clear your browser
+          data, if your browser removes stored data, or if the device is lost or damaged.
+        </LegalText>
+        <LegalText>
+          Algorithm practice must sync within 7 days to count towards your review schedule. Solves made
+          offline are normally saved with their original date, but solves older than 30 days when they
+          sync are saved with the date they synced.
+        </LegalText>
+        <LegalText>
+          You can export your timer sessions and solves in <LegalLink href="/me">Settings</LegalLink>,
+          and we recommend doing so regularly.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Privacy and Data Protection
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    Your privacy is important to us. By using CubeDev, you also
-                    agree to our Privacy Policy, which explains how we collect,
-                    use, and protect your data.
-                  </p>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    <strong>Analytics:</strong> We use Vercel Analytics to
-                    collect anonymized usage data to improve our service. This
-                    includes page views, navigation patterns, and performance
-                    metrics. No personally identifiable information is collected
-                    through analytics.
-                  </p>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    <strong>Data Processing:</strong> By using CubeDev, you
-                    consent to the processing of your data as described in our
-                    Privacy Policy, including storage in Convex databases and
-                    analytics collection through Vercel Analytics.
-                  </p>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    <strong>Research and Product Improvement:</strong> By using
-                    CubeDev, you consent to the use of your data (including
-                    solve times, patterns, and usage behavior) for research
-                    purposes and product improvement. This includes analyzing
-                    aggregated and anonymized data to improve our services,
-                    develop new features, train AI models like Cubie AI, and
-                    generate insights that benefit the speedcubing community.
-                    Your individual data will not be shared publicly without
-                    your explicit consent.
-                  </p>
-                  <p className="text-foreground leading-relaxed">
-                    <a href="/privacy" className="text-primary underline">
-                      Read our Privacy Policy
-                    </a>
-                  </p>
-                </section>
+      <LegalSection title="Notifications">
+        <LegalText>
+          Push notifications are optional and are sent only if you turn them on. Delivery is not
+          guaranteed. You can turn them off at any time in Settings or in your browser.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Limitation of Liability
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    CubeDev is provided "as is" without warranties of any kind.
-                    To the maximum extent permitted by law:
-                  </p>
-                  <ul className="space-y-2 text-foreground ml-4">
-                    <li>
-                      We are not liable for damages arising from use of the
-                      platform
-                    </li>
-                    <li>
-                      We are not responsible for user-generated content or data
-                      loss
-                    </li>
-                    <li>
-                      We are not liable for platform downtime or technical
-                      issues
-                    </li>
-                    <li>
-                      Our total liability is limited to the amount paid for the
-                      service
-                    </li>
-                  </ul>
-                </section>
+      <LegalSection title="Service Availability">
+        <LegalText>CubeDev is in beta and is provided without a guarantee of availability:</LegalText>
+        <LegalList
+          items={[
+            "The service may be unavailable during maintenance or because of technical problems",
+            "Features may be added, changed or removed",
+            "Some features depend on third-party services that we do not control",
+          ]}
+        />
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Account Termination
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    Either party may terminate these terms at any time:
-                  </p>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    <strong>You may:</strong> Stop using CubeDev, delete your
-                    account, and export your data at any time.
-                  </p>
-                  <p className="text-foreground leading-relaxed">
-                    <strong>We may:</strong> Suspend accounts for terms
-                    violations or terminate service with reasonable notice.
-                  </p>
-                </section>
+      <LegalSection title="Privacy">
+        <LegalText>
+          Our <LegalLink href="/privacy">Privacy Policy</LegalLink> explains what we collect, the
+          services we use, what other people can see and what happens when you delete your account.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Governing Law
-                  </h2>
-                  <p className="text-foreground leading-relaxed mb-4">
-                    These terms are governed by applicable laws. Any disputes
-                    will be resolved through appropriate legal channels.
-                  </p>
-                  <p className="text-foreground leading-relaxed">
-                    If any part of these terms is found unenforceable, the
-                    remaining parts will continue in full effect.
-                  </p>
-                </section>
+      <LegalSection title="Third-Party Services and Trademarks">
+        <LegalText>
+          CubeDev uses third-party services, including the World Cube Association for sign-in. Their
+          own terms apply to your use of them. Third-party names and trademarks belong to their owners,
+          and their use does not imply endorsement of CubeDev.
+        </LegalText>
+      </LegalSection>
 
-                <section>
-                  <h2 className="text-xl font-semibold text-primary mb-4">
-                    Contact Information
-                  </h2>
-                  <p className="text-foreground leading-relaxed">
-                    If you have questions about these terms of service, please{" "}
-                    <a href="/contact" className="text-primary underline">
-                      contact us
-                    </a>
-                    .
-                  </p>
-                </section>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-      <Footer />
-    </>
+      <LegalSection title="Limitation of Liability">
+        <LegalText>
+          CubeDev is provided &quot;as is&quot;, without warranties of any kind. To the maximum extent
+          permitted by law:
+        </LegalText>
+        <LegalList
+          items={[
+            "We are not liable for damages arising from your use of the service",
+            "We are not responsible for content added by users or for loss of data",
+            "We are not liable for downtime, technical problems or inaccurate competition data",
+            "Our total liability is limited to the amount you paid to use the service",
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection title="Account Termination">
+        <LegalText>
+          <strong>By you:</strong> You may stop using CubeDev or delete your account in Settings at any
+          time. Export any data you want to keep first, because deleted timer data cannot be recovered.
+          Some information is kept after deletion, as described in the{" "}
+          <LegalLink href="/privacy">Privacy Policy</LegalLink>.
+        </LegalText>
+        <LegalText>
+          <strong>By us:</strong> We may suspend or close accounts that violate these terms, or
+          discontinue the service with reasonable notice.
+        </LegalText>
+      </LegalSection>
+
+      <LegalSection title="Governing Law">
+        <LegalText>
+          These terms are governed by applicable laws. Any disputes will be resolved through
+          appropriate legal channels. If any part of these terms is found unenforceable, the remaining
+          parts stay in effect.
+        </LegalText>
+      </LegalSection>
+
+      <LegalSection title="Contact Information">
+        <LegalText>
+          If you have questions about these terms, please{" "}
+          <LegalLink href="/contact">contact us</LegalLink>.
+        </LegalText>
+      </LegalSection>
+    </LegalPage>
   );
 }

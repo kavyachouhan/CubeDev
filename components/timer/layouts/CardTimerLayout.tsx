@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import dynamic from "next/dynamic";
+import ScramblePreview from "../ScramblePreview";
 import { cx } from "@/lib/cx";
 import TimerDisplay from "../TimerDisplay";
 import SessionManager from "../SessionManager";
@@ -10,14 +10,9 @@ import ScrambleDisplay from "../ScrambleDisplay";
 import StatsDisplay from "../StatsDisplay";
 import TimerHistory from "../TimerHistory";
 import ImportExportButtons from "../ImportExportButtons";
-import { ScramblePreviewSkeleton } from "../TimerSkeletons";
 import { useTimerActions, useTimerData } from "../TimerPageProvider";
 
 // Loaded on demand; the cubing.js player is heavy.
-const ScramblePreview = dynamic(() => import("../ScramblePreview"), {
-  loading: () => <ScramblePreviewSkeleton />,
-  ssr: false,
-});
 
 /**
  * Memoized so a new solve, which changes the data context, does not re-render
@@ -50,6 +45,7 @@ export default function CardTimerLayout() {
     isTimerFocusMode,
     isImportModalOpen,
     extendedStatsVisibility,
+    isOffline,
   } = useTimerData();
 
   const {
@@ -89,6 +85,9 @@ export default function CardTimerLayout() {
             onImport={handleImportSolves}
             isImportModalOpen={isImportModalOpen}
             onImportModalOpenChange={setIsImportModalOpen}
+            importDisabledReason={
+              isOffline ? "Import is available when you're online. Export works any time." : undefined
+            }
           />
 
           {/* Session & Event Row */}
@@ -106,6 +105,7 @@ export default function CardTimerLayout() {
               onRenameSession={handleRenameSession}
               onDeleteSession={handleDeleteSession}
               allSolveHistory={history}
+              editable={!isOffline}
             />
 
             <EventSelector

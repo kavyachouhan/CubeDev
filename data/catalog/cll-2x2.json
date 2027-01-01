@@ -1,5 +1,16 @@
 {
-  "sets": [],
+  "sets": [
+    {
+      "name": "CLL",
+      "slug": "cll-2x2",
+      "category": "2x2",
+      "description": "Corners of Last Layer for 2x2 - 42 algorithms to solve the last layer corners in one step after solving the first layer",
+      "difficulty": "intermediate",
+      "puzzleType": "2x2x2",
+      "order": 10,
+      "isPublished": true
+    }
+  ],
   "cases": [
     {
       "setSlug": "cll-2x2",

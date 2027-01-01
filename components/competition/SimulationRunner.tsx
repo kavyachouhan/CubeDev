@@ -6,7 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Trophy, Check, BarChart3, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { useQuery, useMutation } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { getEvent } from "@/lib/cubing/events";
@@ -56,13 +57,13 @@ export default function SimulationRunner() {
   const simulationId = params.simulationId as string;
 
   // Convex queries and mutations
-  const simulation = useQuery(
+  const simulation = useAccountQuery(
     api.competitionSimulations.getSimulation,
     simulationId
       ? { simulationId: simulationId as Id<"competitionSimulations"> }
       : "skip"
   );
-  const savedResults = useQuery(
+  const savedResults = useAccountQuery(
     api.competitionSimulations.getSimulationResults,
     simulationId
       ? { simulationId: simulationId as Id<"competitionSimulations"> }

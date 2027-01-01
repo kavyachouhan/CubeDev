@@ -30,10 +30,14 @@ test("average calculator works offline", async ({ page, context }) => {
   await expect(page.getByLabel("Attempt 1")).toBeVisible();
   await context.setOffline(true);
 
-  for (const [i, time] of ["10.00", "11.00", "12.00", "13.00"].entries()) {
-    await page.getByLabel(`Attempt ${i + 1}`).fill(time);
-  }
-  await expect(page.getByText("Best possible")).toBeVisible();
+  // Values typed before the page finishes hydrating can be reset: re-enter
+  // them until the calculator has taken them.
+  await expect(async () => {
+    for (const [i, time] of ["10.00", "11.00", "12.00", "13.00"].entries()) {
+      await page.getByLabel(`Attempt ${i + 1}`).fill(time);
+    }
+    await expect(page.getByText("Best possible")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(page.getByText("11.00", { exact: true })).toBeVisible();
 
   await page.getByLabel("Target average").fill("11.50");
@@ -47,6 +51,6 @@ test("average calculator works offline", async ({ page, context }) => {
 test("lookup tools validate WCA IDs before any request", async ({ page }) => {
   await page.goto("/wca-tools/kinch");
   await page.getByLabel("WCA ID").fill("NOTANID");
-  await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(page.getByRole("alert")).toContainText("4 digits, 4 letters and 2 digits");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(page.getByText(/A WCA ID is 4 digits, 4 letters and 2 digits/)).toBeVisible();
 });

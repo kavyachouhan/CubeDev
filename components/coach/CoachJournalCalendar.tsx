@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import {
@@ -137,7 +137,7 @@ export default function CoachJournalCalendar({
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
 
-  const journalEntriesQuery = useQuery(api.coach.getJournalEntries, {
+  const journalEntriesQuery = useAccountQuery(api.coach.getJournalEntries, {
     userId,
     startDate: monthStart.getTime(),
     endDate: monthEnd.getTime(),
