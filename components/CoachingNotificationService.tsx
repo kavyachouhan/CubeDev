@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
 import {
@@ -30,13 +30,13 @@ export default function CoachingNotificationService() {
   const previousProgressRef = useRef<number | null>(null);
 
   // Get coach profile
-  const profile = useQuery(
+  const profile = useAccountQuery(
     api.coach.getCoachProfile,
     user?.convexId ? { userId: user.convexId as any } : "skip",
   );
 
   // Get progress stats
-  const progressStats = useQuery(
+  const progressStats = useAccountQuery(
     api.coach.getProgressStats,
     user?.convexId ? { userId: user.convexId as any } : "skip",
   );

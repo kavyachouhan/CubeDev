@@ -55,7 +55,7 @@ export default function CompactToolbar({
   disabled = false,
   className,
 }: CompactToolbarProps) {
-  const { currentSession, sessions, selectedEvent, history } = useTimerData();
+  const { currentSession, sessions, selectedEvent, history, isOffline } = useTimerData();
   const {
     handleEventChange,
     handleSessionChangeWithEvent,
@@ -144,6 +144,7 @@ export default function CompactToolbar({
                 onRenameSession={handleRenameSession}
                 onDeleteSession={requestDeleteSession}
                 getSolveCount={getSolveCount}
+                editable={!isOffline}
                 onDone={close}
               />
             )}

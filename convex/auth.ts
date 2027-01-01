@@ -1,6 +1,8 @@
+import { ConvexError } from "convex/values";
 import { QueryCtx, MutationCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { convexConfig } from "./config";
+import { SYNC_AUTH_ERROR } from "../lib/offline/sync-rules";
 
 type Ctx = QueryCtx | MutationCtx;
 
@@ -51,6 +53,29 @@ export async function requireUser(ctx: Ctx): Promise<Doc<"users">> {
   const user = await getIdentityUser(ctx);
   if (!user) {
     throw new Error("Not authenticated");
+  }
+  return user;
+}
+
+/**
+ * The signed-in user, for offline sync. Production hides the text of plain
+ * errors, so this throws a ConvexError whose code tells the client to wait for
+ * a sign-in rather than retry.
+ *
+ * `outboxOwner` is whose device data is being uploaded. It grants nothing; it
+ * only refuses changes that belong to a different account than the one that is
+ * signed in (e.g. another tab switched accounts).
+ */
+export async function requireSyncUser(
+  ctx: Ctx,
+  outboxOwner?: Id<"users">,
+): Promise<Doc<"users">> {
+  const user = await getIdentityUser(ctx);
+  if (!user) {
+    throw new ConvexError({ code: SYNC_AUTH_ERROR, message: "Not authenticated" });
+  }
+  if (outboxOwner && outboxOwner !== user._id) {
+    throw new ConvexError({ code: SYNC_AUTH_ERROR, message: "Not authorized" });
   }
   return user;
 }

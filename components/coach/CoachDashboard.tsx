@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useQuery, useMutation } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import CoachTrainingPlan from "./CoachTrainingPlan";
@@ -163,7 +164,7 @@ export default function CoachDashboard({ userId }: CoachDashboardProps) {
   };
 
   // Determine which tour steps to show based on user state
-  const hasSubmittedVolunteer = useQuery(
+  const hasSubmittedVolunteer = useAccountQuery(
     api.feedbackResponses.hasRecentFeedback,
     userId ? { userId, surveyType: "coach-volunteer", daysAgo: 365 } : "skip",
   );
@@ -208,13 +209,13 @@ export default function CoachDashboard({ userId }: CoachDashboardProps) {
     router.push(`?${params.toString()}`, { scroll: false });
   };
 
-  const profileQuery = useQuery(api.coach.getCoachProfile, { userId });
-  const activePlanQuery = useQuery(api.coach.getActiveTrainingPlan, { userId });
-  const progressSnapshotsQuery = useQuery(api.coach.getProgressSnapshots, {
+  const profileQuery = useAccountQuery(api.coach.getCoachProfile, { userId });
+  const activePlanQuery = useAccountQuery(api.coach.getActiveTrainingPlan, { userId });
+  const progressSnapshotsQuery = useAccountQuery(api.coach.getProgressSnapshots, {
     userId,
     limit: 10,
   });
-  const progressStatsQuery = useQuery(api.coach.getProgressStats, { userId });
+  const progressStatsQuery = useAccountQuery(api.coach.getProgressStats, { userId });
 
   const generatePlan = useMutation(api.coach.generateTrainingPlan);
 

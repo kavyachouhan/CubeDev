@@ -21,6 +21,8 @@ import type { AvatarValue } from "@/lib/avatar";
 import { Menu } from "@/components/ui/Menu";
 import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import type { MenuItem } from "@/components/ui/Menu";
+import { useIsOffline } from "@/components/offline/OfflineSyncProvider";
+import { worksOffline } from "@/lib/offline/offline-pages";
 
 interface SidebarUserDropdownProps {
   user: {
@@ -42,28 +44,30 @@ export default function SidebarUserDropdown({
   const { entryFor, openFeedback } = useFeedback();
   const feedbackEntry = entryFor("userMenu");
 
+  const offline = useIsOffline();
+  /** Opens a page; disabled while offline unless the page works offline. */
+  const go = (href: string) => ({
+    onSelect: () => router.push(href),
+    disabled: offline && !worksOffline(href),
+  });
+
   const items: MenuItem[] = [
-    { label: "Home", icon: <Home />, onSelect: () => router.push("/") },
+    { label: "Home", icon: <Home />, ...go("/") },
     ...(user.wcaId
-      ? [
-          {
-            label: "Public profile",
-            icon: <User />,
-            onSelect: () => router.push(`/cuber/${user.wcaId}`),
-          },
-        ]
+      ? [{ label: "Public profile", icon: <User />, ...go(`/cuber/${user.wcaId}`) }]
       : []),
-    { label: "Cubers", icon: <Users />, onSelect: () => router.push("/cuber") },
-    { label: "WCA Tools", icon: <Calculator />, onSelect: () => router.push("/wca-tools") },
+    { label: "Cubers", icon: <Users />, ...go("/cuber") },
+    { label: "WCA Tools", icon: <Calculator />, ...go("/wca-tools") },
     { type: "separator" },
-    { label: "Settings", icon: <Settings />, onSelect: () => router.push("/me") },
-    { label: "Help center", icon: <HelpCircle />, onSelect: () => router.push("/help") },
-    { label: "Contact", icon: <Mail />, onSelect: () => router.push("/contact") },
+    { label: "Settings", icon: <Settings />, ...go("/me") },
+    { label: "Help center", icon: <HelpCircle />, ...go("/help") },
+    { label: "Contact", icon: <Mail />, ...go("/contact") },
     ...(feedbackEntry
       ? [
           {
             label: feedbackEntry.label,
             icon: <MessageSquare />,
+            disabled: offline,
             onSelect: () => openFeedback(feedbackEntry.form.slug),
           },
         ]

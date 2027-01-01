@@ -35,6 +35,8 @@ export interface ToolDefinition {
   icon: ToolIconName;
   /** Where the data comes from, shown on the methodology card. */
   dataSources: string[];
+  /** Pure calculation: usable offline. Every other tool looks data up. */
+  worksOffline?: boolean;
   methodology: {
     summary: string;
     steps: string[];
@@ -73,6 +75,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     tagline: "Averages, BPA/WPA and targets",
     icon: "calculator",
     dataSources: ["Nothing leaves your device: calculated in the browser"],
+    worksOffline: true,
     methodology: {
       summary:
         "Results follow WCA Regulation 9f exactly, including truncation, rounding and DNF rules.",

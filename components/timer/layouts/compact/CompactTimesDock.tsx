@@ -4,6 +4,7 @@ import { BarChart3, ChevronRight } from "lucide-react";
 import { cx } from "@/lib/cx";
 import { IconButton } from "@/components/ui/IconButton";
 import { TimeValue } from "@/components/ui/TimeValue";
+import { SolveSyncMark, solveSyncLabel } from "@/components/offline/SolveSyncMark";
 import type { TimerRecord } from "@/lib/stats-utils";
 import { effectivePenalty, formatSolveRecord } from "@/lib/cubing/penalty";
 import { formatStatMs, type SessionStats } from "../../StatsDisplay";
@@ -106,8 +107,8 @@ export default function CompactTimesDock({
                     onClick={onOpenHistory}
                     aria-label={`Solve ${eventSolves.length - index}: ${formatSolveRecord(
                       solve,
-                    )}. Open solve list`}
-                    className="px-2.5 py-1 rounded-(--radius-control) bg-(--surface-elevated) border border-(--border) hover:border-(--border-hover) transition-colors disabled:opacity-50"
+                    )}. ${solve.syncState ? `${solveSyncLabel(solve.syncState)}. ` : ""}Open solve list`}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-(--radius-control) bg-(--surface-elevated) border border-(--border) hover:border-(--border-hover) transition-colors disabled:opacity-50"
                   >
                     <TimeValue
                       penalty={effectivePenalty(solve)}
@@ -115,6 +116,7 @@ export default function CompactTimesDock({
                     >
                       {formatSolveRecord(solve)}
                     </TimeValue>
+                    <SolveSyncMark state={solve.syncState} withTooltip={false} />
                   </button>
                 </li>
               ))}

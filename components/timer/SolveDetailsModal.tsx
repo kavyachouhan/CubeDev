@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import ScramblePreview from "./ScramblePreview";
+import SolveEditModal from "./SolveEditModal";
 import { Pencil, Trash2 } from "lucide-react";
 import type { TimerRecord as StoredTimerRecord } from "@/lib/stats-utils";
 import { getEventName } from "@/lib/cubing/events";
@@ -24,12 +25,7 @@ import { ShareMenu } from "@/components/ui/ShareMenu";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TimeValue } from "@/components/ui/TimeValue";
 
-const ScramblePreview = dynamic(() => import("./ScramblePreview"), {
-  loading: () => <Skeleton radius="panel" className="w-full h-48" />,
-  ssr: false,
-});
 
-const SolveEditModal = dynamic(() => import("./SolveEditModal"), { ssr: false });
 
 export type TimerRecord = Omit<StoredTimerRecord, "sessionId"> & {
   sessionId?: string;

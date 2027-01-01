@@ -637,6 +637,66 @@ export const getPracticeQueue = query({
   },
 });
 
+/** New algorithms carried in the offline pack: a few days of Learn New. */
+const OFFLINE_NEW_ITEMS = 30;
+const MAX_OFFLINE_CUSTOM_SETS = 50;
+
+/**
+ * Everything practice needs without a connection: the user's algorithms with
+ * their memory state, the next ones to learn, limits and today's counts. The
+ * client stores it and builds practice queues from it offline with the same
+ * rules as getPracticeQueue (lib/algorithms/offline-queue.ts).
+ */
+export const getOfflinePack = query({
+  args: { day: dayValidator },
+  handler: async (ctx, { day }) => {
+    const user = await getIdentityUser(ctx);
+    if (!user) return null;
+    requireValidDay(day);
+
+    const plan = await loadPlan(ctx, user._id, day);
+    const details = detailLoader(ctx);
+    const tracked = await Promise.all(
+      plan.tracked.map(async (t) => {
+        const detail = await details(t.ref, t.row.preferredAlgId);
+        return detail && { ...detail, state: t.state, speed: t.speed };
+      }),
+    );
+    const upcoming = await Promise.all(
+      (plan.focus?.remaining ?? []).slice(0, OFFLINE_NEW_ITEMS).map((ref) => details(ref)),
+    );
+    const customSets = await ctx.db
+      .query("customAlgorithmSets")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .take(MAX_OFFLINE_CUSTOM_SETS);
+
+    return {
+      builtFor: day,
+      limits: {
+        newPerDay: plan.settings.newPerDay,
+        reviewsPerDay: plan.settings.reviewsPerDay,
+      },
+      today: {
+        limitedReviews: plan.today?.limitedReviews ?? 0,
+        newLearned: plan.today?.newLearned ?? 0,
+      },
+      tracked: tracked.filter((t) => t !== null),
+      focus: plan.focus
+        ? {
+            name: plan.focus.name,
+            remaining: plan.focus.remaining.length,
+            upcoming: upcoming.filter((d) => d !== null),
+          }
+        : null,
+      customSets: customSets.map((set) => ({
+        id: set._id as string,
+        name: set.name,
+        keys: customSetRefs(set).map(refKey),
+      })),
+    };
+  },
+});
+
 /** Reviews due now or within a day, for the notification centre. */
 export const getReviewNotifications = query({
   args: {},

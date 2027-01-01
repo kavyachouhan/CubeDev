@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { useUser } from "@/components/UserProvider";
 import { getEvent } from "@/lib/cubing/events";
@@ -80,7 +80,7 @@ export default function SimulationHistory({
   const isDarkTheme = effectiveTheme === "dark";
 
   // Fetch recent simulations
-  const recentSimulations = useQuery(
+  const recentSimulations = useAccountQuery(
     api.competitionSimulations.getUserRecentSimulations,
     canFetchSimulations && userIdentifier
       ? { wcaId: userIdentifier, limit }
@@ -88,7 +88,7 @@ export default function SimulationHistory({
   );
 
   // Fetch in-progress simulations
-  const inProgressSimulations = useQuery(
+  const inProgressSimulations = useAccountQuery(
     api.competitionSimulations.getInProgressSimulations,
     canFetchSimulations && userIdentifier ? { wcaId: userIdentifier } : "skip",
   );

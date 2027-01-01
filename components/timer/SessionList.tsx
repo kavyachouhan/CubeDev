@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Check, Edit2, FolderOpen, Plus, Trash2, X } from "lucide-react";
+import { Check, CloudOff, Edit2, FolderOpen, Plus, Trash2, X } from "lucide-react";
 import { cx } from "@/lib/cx";
 import { Input } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
@@ -26,6 +26,11 @@ interface SessionListProps {
   getSolveCount: (sessionId: string) => number;
   /** Called after a session is picked or created. */
   onDone: () => void;
+  /**
+   * False offline: sessions can still be switched, but creating, renaming and
+   * deleting need the server, so those controls are disabled up front.
+   */
+  editable?: boolean;
 }
 
 /**
@@ -41,6 +46,7 @@ export default function SessionList({
   onDeleteSession,
   getSolveCount,
   onDone,
+  editable = true,
 }: SessionListProps) {
   const [isCreating, setIsCreating] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -91,7 +97,13 @@ export default function SessionList({
   return (
     <div className="space-y-1">
       <div className="p-1 pb-2 mb-1 border-b border-(--border)">
-        {isCreating ? (
+        {!editable ? (
+          <p className="flex items-start gap-2 px-2 py-1.5 type-caption">
+            <CloudOff className="w-4 h-4 mt-0.5 shrink-0 text-(--warning)" aria-hidden />
+            You&apos;re offline. You can still switch sessions. Creating, renaming and
+            deleting them will be back when you&apos;re online.
+          </p>
+        ) : isCreating ? (
           <Input
             size="md"
             value={newName}
@@ -212,6 +224,7 @@ export default function SessionList({
                 </span>
                 {active && <Check className="w-4 h-4 shrink-0 text-(--primary)" aria-hidden />}
               </button>
+              {editable && (
               <span className="flex items-center gap-0.5 pr-1 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
                 <IconButton
                   size="sm"
@@ -233,6 +246,7 @@ export default function SessionList({
                   />
                 )}
               </span>
+              )}
             </li>
           );
         })}

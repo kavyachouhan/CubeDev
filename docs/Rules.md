@@ -1,9 +1,9 @@
 # CubeDev — Engineering Rules
 
 > The bar for any change to this codebase, human or AI.
-> Last verified against commit `ed01603`.
+> Last verified on 2027-01-01, on the `offline` branch.
 
-Related: [PRD.md](./PRD.md) · [Architecture.md](./Architecture.md) · [Design.md](./Design.md) · [Production-Readiness-Changes.md](./Production-Readiness-Changes.md)
+Related: [PRD.md](./PRD.md) · [Architecture.md](./Architecture.md) · [Design.md](./Design.md) · [OfflinePWA.md](./OfflinePWA.md) · [WcaTools.md](./WcaTools.md)
 
 ---
 
@@ -26,7 +26,7 @@ A change is **done** only when it works in **light and dark mode, across all fiv
 
 ## 2. Language & typing
 
-- Props are typed with `interface XProps { … }`. This is the codebase convention (192 interfaces vs 2 types) — follow it.
+- Props are typed with `interface XProps { … }`. This is the codebase convention — follow it.
 - No `any`. Use `unknown` plus narrowing, or write the real type. Convex `Doc<"table">` and `Id<"table">` from `@/convex/_generated/dataModel` exist — use them.
 - No non-null assertion `!` unless the invariant is genuinely provable, and then comment why.
 - Every Convex function argument gets a `v.*` validator. That is the runtime validation layer.
@@ -72,23 +72,16 @@ The best comment is usually a better name. Reach for a well-named variable or an
 
 ### Use current Tailwind v4 class names
 
-This project is on Tailwind v4. Deprecated v3 spellings still work in places but are not the convention here, and [scripts/fix-tailwind-classes.mjs](../scripts/fix-tailwind-classes.mjs) exists precisely to normalize them. Write the v4 form:
+This project is on Tailwind v4. Deprecated v3 spellings still work in places but are not the convention here. Write the v4 form:
 
 | Don't | Do | Notes |
 |---|---|---|
 | `text-[var(--primary)]` | `text-(--primary)` | The CSS-variable shorthand. Already fully migrated — keep it that way |
-| `flex-shrink-0` | `shrink-0` | 4 stragglers remain |
-| `flex-grow` | `grow` | 1 straggler remains |
-| `break-words` | `wrap-break-word` | Renamed in v4 |
-| `bg-opacity-50`, `text-opacity-*` | `bg-black/50`, `text-(--text-primary)/50` | Opacity modifiers replaced the `*-opacity-*` utilities. 9 stragglers remain |
-| `focus:outline-none` | `focus:outline-hidden` | v4 repurposed `outline-none`; `outline-hidden` is the utility that keeps the accessible transparent outline. **~172 v3-era uses remain** — see §16 |
-
-Before hand-fixing a batch of these, note the codemod runs as a dry-run by default:
-
-```
-node scripts/fix-tailwind-classes.mjs          # dry run
-node scripts/fix-tailwind-classes.mjs --write  # apply
-```
+| `flex-shrink-0` | `shrink-0` | Fully migrated |
+| `flex-grow` | `grow` | One use remains, in `components/Testimonials.tsx` |
+| `break-words` | `wrap-break-word` | Renamed in v4. A few uses remain |
+| `bg-opacity-50`, `text-opacity-*` | `bg-black/50`, `text-(--text-primary)/50` | Opacity modifiers replaced the `*-opacity-*` utilities. Fully migrated |
+| `focus:outline-none` | `focus:outline-hidden` | v4 repurposed `outline-none`; `outline-hidden` is the utility that keeps the accessible transparent outline. Some v3-era uses remain — see §16 |
 
 Also settled, and covered in detail by [Design.md](./Design.md): no `dark:` variants (§1 there), no gradients, no raw hex or Tailwind palette colors — tokens only.
 
@@ -111,7 +104,7 @@ Wiring up a flat `eslint.config.mjs` is the correct fix for the missing config, 
 Before writing anything new, look for it. In order:
 
 1. The domain folder — `components/<domain>/` and its `index.ts`.
-2. `globals.css` utility classes — `.timer-card`, `.btn-primary`, `.btn-secondary`, `.container-responsive`, `.stats-grid`, `.skeleton-box`, `.font-statement`. Most "primitives" here are classes, not components.
+2. The component library in [components/ui/](../components/ui/) — `Button`, `Card`, `Modal`, `Menu`, `Field`, `Alert`, `Badge`, `SettingRow`, `EmptyState`, `Skeleton`, `Toast` and more. See [Design.md](./Design.md) §5. A few layout and type classes stay in `globals.css`, such as `.container-responsive` and `.font-statement`.
 3. [lib/](../lib/) — `stats-utils.ts`, `date-utils.ts`, `identifier-utils.ts`, `notation-utils.ts`, `phase-splits.ts`, `wca-tools/` (WCA Tools calculations, see [WcaTools.md](WcaTools.md)), the `*-cache.ts` modules.
 4. [components/timer/hooks/](../components/timer/hooks/) — `useTimerState`, `useSessionState`, `useSolveOperations`, `useDatabaseSync`, `useKeyboardShortcuts`, `usePersonalBestDetector` and friends. Anything timer-adjacent probably already has a hook.
 5. Convex — the query you want likely already exists in `users.ts`, `algorithms.ts`, or `coach.ts`.
@@ -120,17 +113,19 @@ Duplicating an existing implementation is a defect, not a shortcut. Extract a sh
 
 ## 7. Convex
 
-- **Never scan a whole table.** `ctx.db.query("t").collect()` without an index is a production incident waiting to happen. (Anti-pattern in the current code: `generateCubeDevIdentifier` in [convex/users.ts](../convex/users.ts) collects every user to generate one ID. Do not imitate it.)
+- **Never scan a whole table.** `ctx.db.query("t").collect()` without an index is a production incident waiting to happen. (Anti-pattern in the current code: the admin dashboards, such as [convex/admin.ts](../convex/admin.ts), collect whole tables to compute totals. Do not imitate them.)
 - Add an index in [convex/schema.ts](../convex/schema.ts) rather than filtering in JavaScript. Name it `by_<fields>` like the existing ones.
 - Queries are pure reads. Side effects belong in mutations; Node-runtime work (`web-push`, `fetch` to external APIs, `nodemailer`) belongs in actions.
 - Mutations validate their args **and** authorize the caller before writing.
-- Throw `new Error("<message safe to show a user>")`. Never leak internal detail or IDs into the message.
+- Throw `new Error("<message safe to show a user>")`. Never leak internal detail or IDs into the message. Production Convex hides the text of plain errors, so when the client must react to one, throw a `ConvexError` with a code (see `requireSyncUser` in [convex/auth.ts](../convex/auth.ts)).
 - Precomputed aggregates (`userEventStats`) exist so reads stay cheap — update them rather than recomputing over `solves`.
-- Never edit `convex/_generated/`. Never casually edit `convex/seed*.ts` — those are one-shot data migrations.
+- Never edit `convex/_generated/`. Never casually edit `convex/seedFAQ.ts` — it is a one-shot data seed.
 
 ## 8. Data fetching
 
 - `useQuery` / `useMutation` from `convex/react`, with the `"skip"` idiom for conditional queries.
+- The signed-in user's own data is loaded with [useAccountQuery](../lib/hooks/useAccountQuery.ts), not plain `useQuery`. It waits for a confirmed sign-in, without which these queries throw and take the page down.
+- Solves and trainer practice are written through the offline outbox (`useOfflineSync`), not straight to a mutation. See [Architecture.md](./Architecture.md) §8.1.
 - Distinguish `undefined` (still loading) from `null` / `[]` (loaded, empty). Rendering an empty state during load is a bug.
 - No `useEffect` fetch waterfalls. If you need derived data, derive it in the query or with `useMemo`.
 - Reads that hit external APIs (WCA) go through the existing cache modules in [lib/](../lib/), not raw `fetch` from a component.
@@ -138,8 +133,9 @@ Duplicating an existing implementation is a defect, not a shortcut. Extract a sh
 ## 9. Error handling
 
 - Every `catch` must surface something to the user. Log *and* set a visible state.
-- **Never `alert()`.** There are four in the codebase; they are debt, not precedent.
-- Never silently swallow. `catch {}` is banned.
+- **Never `alert()` or `confirm()`.** Use a toast, an `Alert` or `ConfirmDialog`. The codebase has none left — keep it that way.
+- Never silently swallow. An empty `catch {}` is banned: if ignoring a failure is right (a blocked `localStorage`, say), a comment inside says why.
+- Render errors are caught by [app/error.tsx](../app/error.tsx) and [app/global-error.tsx](../app/global-error.tsx). They are the last resort, not a substitute for handling a failure where it happens.
 - Loading states use the existing skeleton components ([components/SkeletonLoaders.tsx](../components/SkeletonLoaders.tsx), [components/timer/TimerSkeletons.tsx](../components/timer/TimerSkeletons.tsx), `components/stats/StatsSkeletons.tsx`, `components/admin/AdminSkeletons.tsx`), which must match the real layout so nothing jumps on load.
 - API route handlers: validate, early `400`, and a `try`/`catch` returning `NextResponse.json({ error }, { status: 500 })`.
 
@@ -147,42 +143,18 @@ Duplicating an existing implementation is a defect, not a shortcut. Extract a sh
 
 **Production code logs. It does not `console.log`.**
 
-Raw `console.*` is a development tool: it is unstructured, unfiltered, unsearchable, has no severity, ships noise to every user's browser console, and — worst of all — is where secrets accidentally leak. The codebase currently has ~188 `console.error` calls and no logger at all. That is the single largest gap between this codebase and production grade.
+Raw `console.*` is a development tool: it is unstructured, unfiltered, unsearchable, has no severity, ships noise to every user's browser console, and — worst of all — is where secrets accidentally leak. The logger is [lib/logger.ts](../lib/logger.ts). Older code still has more than 100 raw `console.error` calls; convert the ones in files you touch.
 
 **The rule:**
 
-- All diagnostic output goes through a **logging utility**, never `console.*` directly (and never `print` on the Python side).
+- All diagnostic output goes through the **logger**, never `console.*` directly (and never `print` on the Python side).
 - Every log call carries a **level** — `debug` / `info` / `warn` / `error` — and structured context as an object, not string concatenation.
 - **`debug` and `info` must be silent in production.** Only `warn` and `error` survive a production build.
 - **Never log** tokens, passwords, WCA access tokens, email addresses, full user objects, or request bodies that may contain them. Log identifiers (`userId`, `roomId`, `solveId`), not payloads.
 - Logging is **not** error handling. A logged error still needs a user-visible state — see §9.
 - Server-side (API route handlers, Convex actions) logging carries the request or job context so a failure can be traced.
 
-**Until a logger exists**, the first change that needs one should introduce `lib/logger.ts` — a thin, dependency-free wrapper that is level-aware and environment-aware, e.g.:
-
-```ts
-// lib/logger.ts — shape to aim for
-type Level = "debug" | "info" | "warn" | "error";
-
-const isProd = process.env.NODE_ENV === "production";
-
-function log(level: Level, message: string, context?: Record<string, unknown>) {
-  if (isProd && (level === "debug" || level === "info")) return;
-  // single structured record, easy to swap for a real sink later
-  console[level === "debug" ? "log" : level](
-    JSON.stringify({ level, message, ...context, ts: new Date().toISOString() })
-  );
-}
-
-export const logger = {
-  debug: (m: string, c?: Record<string, unknown>) => log("debug", m, c),
-  info: (m: string, c?: Record<string, unknown>) => log("info", m, c),
-  warn: (m: string, c?: Record<string, unknown>) => log("warn", m, c),
-  error: (m: string, c?: Record<string, unknown>) => log("error", m, c),
-};
-```
-
-Usage:
+The logger is a thin, dependency-free wrapper that writes one structured JSON record per call and applies the level rule above. Usage:
 
 ```ts
 // no
@@ -197,7 +169,8 @@ Keeping it behind one module means a real sink (Sentry, Axiom, Convex log stream
 
 ## 11. Security
 
-- **Never trust client-passed identity for anything destructive or private.** Convex functions currently receive `userId` as an argument (see [Architecture.md](./Architecture.md) §5) — that is a known weakness. New code must at minimum verify inside the function that the passed user actually owns the record being read or written.
+- **Never trust client-passed identity for anything destructive or private.** Identity comes from `ctx.auth`, through the helpers in [convex/auth.ts](../convex/auth.ts): `requireUser`, `requireMatchingUser`, `requireAdmin`, and `getIdentityUser` where signed-out callers are allowed. Many older functions still take a `userId` argument; `requireMatchingUser` checks it against the signed-in user. New functions should not take one.
+- Also check that the caller owns the record being read or written, not only that they are signed in. Add a case to [tests/security/idor.convex.test.ts](../tests/security/idor.convex.test.ts) for new private data.
 - Never log tokens, secrets, or full user objects.
 - Server-only secrets stay server-only. Nothing sensitive gets a `NEXT_PUBLIC_` prefix.
 - Never commit `.env.local` or real credentials.
@@ -229,8 +202,8 @@ Transient feedback uses the in-house toast in [components/ui/Toast.tsx](../compo
 - Do not create a `tailwind.config.js/ts`. Tailwind v4 here is CSS-first by design.
 - Do not write `dark:` variants — there is no `.dark` class. See [Design.md](./Design.md) §1.
 - Do not add new top-level directories (`hooks/`, `types/`, `utils/`, `src/`).
-- Do not add authenticated routes outside `/cube-lab/*`.
-- Do not edit `convex/_generated/` or `convex/seed*.ts`.
+- Do not add authenticated routes outside `/cube-lab/*`. The exceptions are `/me` (settings) and `/admin`.
+- Do not edit `convex/_generated/` or `convex/seedFAQ.ts`.
 - Do not touch `cubie_backend/` unless explicitly asked — it is a separate service with its own docs.
 - Do not weaken `tsconfig.json` or disable lint rules to make something pass.
 - Do not commit or push unless asked.
@@ -247,7 +220,8 @@ Reading and editing files is what the file tools are for. Shelling out to inspec
 
 | Purpose | Command |
 |---|---|
-| Typecheck | `npx tsc --noEmit` |
+| Typecheck | `npm run typecheck` |
+| Tests | `npm test`, or a part: `npm run test:unit`, `test:convex`, `test:api`, `test:e2e` |
 | Build | `npm run build` |
 | Run the app | `npm run dev` |
 | Convex backend | `npx convex dev` / `npx convex deploy` (deploy only when explicitly asked) |
@@ -268,13 +242,15 @@ If a task seems to need a command outside this list, **ask first and say why**. 
 
 ## 15. Verification before calling it done
 
-1. `npx tsc --noEmit` — must be clean.
-2. `npm run build` — must succeed.
-3. Run it: `npm run dev`, exercise the actual flow, including the failure paths.
-4. Visual check per [Design.md](./Design.md) §10 — both themes × all five color schemes, mobile and desktop widths.
-5. Keyboard-only pass on anything interactive.
+1. `npm run typecheck` — must be clean.
+2. `npm test` — must pass. This runs the Vitest unit, API, security and Convex tests. New logic and every bug fix come with a test.
+3. `npm run build` — must succeed.
+4. `npm run test:e2e` when a user flow changed. Offline behaviour only works in the production build: set `PLAYWRIGHT_SERVER=production` (see [OfflinePWA.md](./OfflinePWA.md)).
+5. Run it: `npm run dev`, exercise the actual flow, including the failure paths.
+6. Visual check per [Design.md](./Design.md) §10 — both themes × all five color schemes, mobile and desktop widths.
+7. Keyboard-only pass on anything interactive.
 
-There is no test suite and no lint script (see §16). That raises, not lowers, the bar on manual verification.
+CI ([.github/workflows/test.yml](../.github/workflows/test.yml)) runs the typecheck, the Vitest tests, and Playwright against the production build on every pull request. There is no lint script (see §16), so lint problems are still yours to catch.
 
 ## 16. Known gaps — debt, not precedent
 
@@ -282,19 +258,13 @@ The codebase contains patterns that violate the rules above. They are listed her
 
 | Gap | What to do instead |
 |---|---|
-| No ESLint or Prettier config, no CI (`eslint-config-next` is installed but unused) | §5 — write lint-clean code by hand. Match surrounding formatting. Propose tooling rather than adding it unannounced |
-| ~172 `focus:outline-none` uses — the Tailwind v3 spelling, superseded by `outline-hidden` in v4 | §5. Use `outline-hidden` in new code; convert the file you're already in, not the whole repo |
-| Residual v3 class names: 4 × `flex-shrink-0`, 1 × `flex-grow`, 9 × `*-opacity-*` | §5 — [scripts/fix-tailwind-classes.mjs](../scripts/fix-tailwind-classes.mjs) handles the first two |
-| No test framework at all | Verify manually and thoroughly (§15) |
-| **No logger — ~188 raw `console.error` calls and no severity, structure, or production filtering** | §10. Introduce `lib/logger.ts` with the first change that needs it, and route new code through it |
-| No `error.tsx`, `loading.tsx`, or error boundary anywhere | Handle errors inside the component; consider adding `error.tsx` when you touch a route |
-| No toast/notification system for transient feedback | Use inline component state. Do not add a toast library unilaterally |
-| ~148 `: any` annotations, heaviest in `convex/users.ts` and the cache modules | Type new code properly; tighten what you touch |
-| ~188 `console.error` calls, most with no user-facing state, plus 4 `alert()` calls | §9 and §10 |
-| WCA access token stored in `localStorage` | Don't extend reliance on it; don't put anything more sensitive there |
-| Convex functions take `userId` as an argument instead of using `ctx.auth` | §11 — verify ownership inside the function |
-| Duplicate components: `AdminAlgorithms.tsx` at two paths; `RoundSimulator.tsx` vs `RoundSimulatorRedesigned.tsx` | Check which one is actually routed before editing either |
-| Two chart libraries (`recharts` and `chart.js`) | Prefer `recharts` for new charts |
-| Modal a11y: only ~4 of ~30 modals set `role="dialog"` or handle Escape | Every **new** modal follows [Design.md](./Design.md) §6 in full |
-| Font pipeline conflict: Geist loaded via `next/font` but unused; JetBrains Mono referenced in CSS but never loaded | Use the `.font-*` utility classes; don't add a fourth font |
-| Render-blocking Google Fonts `@import` in `globals.css` | Don't add more `@import` font loads |
+| No ESLint or Prettier config (`eslint-config-next` is installed but unused) | §5 — write lint-clean code by hand. Match surrounding formatting. Propose tooling rather than adding it unannounced |
+| Some `outline-none` uses — the Tailwind v3 spelling, superseded by `outline-hidden` in v4 | §5. Use `outline-hidden` in new code; convert the file you're already in, not the whole repo |
+| More than 100 raw `console.error` calls and about 20 `console.log` calls, many with no user-facing state | §9 and §10. Use `lib/logger.ts` and tell the user; convert the file you're already in |
+| A dozen or so empty `catch {}` blocks, mostly around `localStorage` and audio | §9. Add the reason, or handle the failure |
+| About 90 `: any` annotations and 30 `as any` casts, heaviest in the admin dashboards, push notifications and solve import | Type new code properly; tighten what you touch |
+| Admin dashboards collect whole tables to compute totals | §7. Use an index, a limit or a stored aggregate in new code |
+| Many Convex functions take a `userId` argument next to `ctx.auth` | §11 — always check it with `requireMatchingUser`; leave it out of new functions |
+| Cubie's modals (`components/cubie/`) and `GoalCelebration` are hand-built, without the shared dialog role, focus handling and, in most cases, Escape | Every **new** modal uses `Modal` from `components/ui` and follows [Design.md](./Design.md) §6 in full |
+| `components/admin/AdminAlgorithms.tsx` only re-exports `components/admin/algorithms/AdminAlgorithms.tsx` | Edit the one in `algorithms/` |
+| Two chart libraries: most charts still use `chart.js`, newer ones use `recharts` | Use `recharts` for new charts |

@@ -18,7 +18,9 @@ interface AdminContextValue {
 const AdminContext = createContext<AdminContextValue | undefined>(undefined);
 
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const { user, isLoading: userLoading } = useUser();
+  const { user, isLoading, sessionChecked } = useUser();
+  // Admin data needs a confirmed session, not just who was here last.
+  const userLoading = isLoading || !sessionChecked;
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [isVerifying, setIsVerifying] = useState(true);
   const [lastVerifiedEmail, setLastVerifiedEmail] = useState<string | null>(

@@ -30,6 +30,12 @@ export interface TimerRecord {
   splits?: PhaseSplit[];
   splitMethod?: string;
   timerMode?: "normal" | "manual" | "stackmat";
+  /** Client id for solves recorded through the offline outbox. */
+  clientSolveId?: string;
+  /** The database id, when `id` is a client key (see lib/offline/outbox). */
+  serverId?: string;
+  /** Set while the solve, or an edit to it, has not reached the server. */
+  syncState?: "pending" | "syncing" | "failed";
 }
 
 export interface PhaseSplit {

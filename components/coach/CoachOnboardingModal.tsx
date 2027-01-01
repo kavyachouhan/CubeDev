@@ -16,7 +16,8 @@ import {
   Trophy,
   Timer,
 } from "lucide-react";
-import { useQuery, useMutation } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/Button";
@@ -208,8 +209,8 @@ export default function CoachOnboardingModal({
     practiceSchedule: ["Mon", "Tue", "Wed", "Thu", "Fri"],
   });
 
-  const sessions = useQuery(api.coach.getUserSessions, { userId });
-  const selectedSessionStats = useQuery(
+  const sessions = useAccountQuery(api.coach.getUserSessions, { userId });
+  const selectedSessionStats = useAccountQuery(
     api.coach.getSessionStats,
     data.selectedSessionId ? { sessionId: data.selectedSessionId } : "skip",
   );

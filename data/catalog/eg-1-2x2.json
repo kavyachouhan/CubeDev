@@ -1,5 +1,16 @@
 {
-  "sets": [],
+  "sets": [
+    {
+      "name": "EG-1",
+      "slug": "eg-1-2x2",
+      "category": "2x2",
+      "description": "EG-1 is just like CLL, but you have two adjacently solved pieces, and two unsolved pieces.",
+      "difficulty": "advanced",
+      "puzzleType": "2x2x2",
+      "order": 11,
+      "isPublished": true
+    }
+  ],
   "cases": [
     {
       "setSlug": "eg-1-2x2",

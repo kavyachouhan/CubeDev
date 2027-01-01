@@ -1,6 +1,8 @@
 "use client";
 
+import { CloudOff } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
+import { EmptyState } from "@/components/ui/EmptyState";
 import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import CardTimerLayout from "./timer/layouts/CardTimerLayout";
 import CompactTimerLayout from "./timer/layouts/CompactTimerLayout";
@@ -23,8 +25,25 @@ export default function CubeLabTimer({
   onTimerFocusChange,
 }: CubeLabTimerProps = {}) {
   const { timerLayout, isLoading: isThemeLoading } = useTheme();
-  const { data, actions, isPageLoading, gettingStarted, shortcutDelete } =
-    useTimerPageController(onTimerFocusChange);
+  const {
+    data,
+    actions,
+    isPageLoading,
+    isUnavailableOffline,
+    gettingStarted,
+    shortcutDelete,
+  } = useTimerPageController(onTimerFocusChange);
+
+  if (isUnavailableOffline) {
+    return (
+      <EmptyState
+        size="page"
+        icon={<CloudOff />}
+        title="The timer isn't saved on this device yet"
+        description="Open the timer once while you're online. After that it works offline, and your solves sync automatically."
+      />
+    );
+  }
 
   // `timerLayout` only resolves after mount, so gate on the theme too. The
   // session query means this gate is open for at least one paint anyway.

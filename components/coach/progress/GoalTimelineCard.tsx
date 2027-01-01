@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import {
   Target,
@@ -295,7 +295,7 @@ export default function GoalTimelineCard({
   } | null>(null);
 
   // Fetch goal history
-  const goalHistory = useQuery(api.coach.getGoalHistory, {
+  const goalHistory = useAccountQuery(api.coach.getGoalHistory, {
     userId: profile.userId,
   });
 

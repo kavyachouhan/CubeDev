@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { OfflineGate } from "@/components/offline/OfflineGate";
 
 export const metadata: Metadata = {
   title: "Challenge Room | CubeDev",
@@ -40,5 +41,9 @@ export default function ChallengeRoomLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <OfflineGate variant="site" keepInView reason="Challenge Rooms are live, so they need the internet.">
+      {children}
+    </OfflineGate>
+  );
 }

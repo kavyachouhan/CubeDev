@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { FolderOpen, BarChart3, AlertCircle, Info } from "lucide-react";
 import { Spinner } from "@/components/ui/Spinner";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { OnboardingData } from "./CoachOnboarding";
@@ -33,8 +33,8 @@ export default function CoachSessionSelector({
   data,
   onUpdate,
 }: CoachSessionSelectorProps) {
-  const sessions = useQuery(api.coach.getUserSessionsWith3x3Stats, { userId });
-  const selectedSessionStats = useQuery(
+  const sessions = useAccountQuery(api.coach.getUserSessionsWith3x3Stats, { userId });
+  const selectedSessionStats = useAccountQuery(
     api.coach.getSessionStats,
     data.selectedSessionId ? { sessionId: data.selectedSessionId, event: "333" } : "skip"
   );

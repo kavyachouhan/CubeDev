@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import {
@@ -243,7 +244,7 @@ export default function JournalEntryViewModal({
   }, [entry]);
 
   // Fetch tasks for the entry date
-  const tasksForDate = useQuery(
+  const tasksForDate = useAccountQuery(
     api.coach.getTasksForDate,
     entry
       ? {

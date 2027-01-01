@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import {
   GoalProgressCard,
@@ -41,7 +41,7 @@ export default function CoachProgress({
   currentStats,
 }: CoachProgressProps) {
   // Fetch progress stats for the user. This includes weekly/monthly averages, streaks, and other metrics.
-  const progressStats = useQuery(api.coach.getProgressStats, {
+  const progressStats = useAccountQuery(api.coach.getProgressStats, {
     userId: profile.userId,
   }) as ProgressStats | undefined;
 

@@ -25,6 +25,12 @@ export interface NavSection {
   badge?: ReactNode;
   /** Small dot shown on the icon when the sidebar is collapsed. */
   dot?: boolean;
+  /**
+   * Unavailable right now (e.g. offline): shown dimmed and not followable,
+   * with `disabledReason` in place of the description.
+   */
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 export interface AppShellProps {
@@ -193,6 +199,7 @@ export function AppShell({
           {sections.map((section) => {
             const Icon = section.icon;
             const active = activeSection === section.id;
+            const unavailable = section.disabled === true && !active;
             const itemProps = {
               title: collapsed ? section.name : undefined,
               className: cx(
@@ -202,7 +209,9 @@ export function AppShell({
                     : "gap-3 px-3 py-2 min-h-11",
                   active
                     ? "active bg-(--primary) text-(--on-primary)"
-                    : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--primary)",
+                    : unavailable
+                      ? "text-(--text-secondary) opacity-50 cursor-not-allowed"
+                      : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--primary)",
                 !section.href && "w-full text-left",
               ),
             };
@@ -238,13 +247,31 @@ export function AppShell({
                         active ? "text-(--on-primary)/75" : "text-(--text-muted)",
                       )}
                     >
-                      {section.description}
+                      {unavailable && section.disabledReason
+                        ? section.disabledReason
+                        : section.description}
                     </span>
                   </span>
                 )}
                 {!collapsed && section.badge}
               </>
             );
+            if (unavailable) {
+              return (
+                <div
+                  key={section.id}
+                  role="link"
+                  aria-disabled="true"
+                  title={collapsed ? `${section.name}: ${section.disabledReason ?? "unavailable"}` : undefined}
+                  className={itemProps.className}
+                >
+                  {content}
+                  {collapsed && section.disabledReason && (
+                    <span className="sr-only">{section.disabledReason}</span>
+                  )}
+                </div>
+              );
+            }
             return section.href ? (
               <Link
                 key={section.id}

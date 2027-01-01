@@ -11,3 +11,4 @@ export { default as TimerLayoutSelector } from "./TimerLayoutSelector";
 export { default as CubeViewSelector } from "./CubeViewSelector";
 export { default as AccessibilitySettings } from "./AccessibilitySettings";
 export { default as KeyboardShortcutsSettings } from "./KeyboardShortcutsSettings";
+export { default as OfflineAppSection } from "./OfflineAppSection";

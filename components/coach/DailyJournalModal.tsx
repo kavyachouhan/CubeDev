@@ -23,7 +23,8 @@ import {
   Play,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useQuery, useMutation } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/Button";
@@ -415,17 +416,17 @@ export default function DailyJournalModal({
   const isUploading = uploadingMedia.some((m) => m.progress === "uploading");
   const hasUploadErrors = uploadingMedia.some((m) => m.progress === "error");
 
-  const sessions = useQuery(api.coach.getUserSessionsWith3x3Stats, { userId });
-  const sessionStats = useQuery(
+  const sessions = useAccountQuery(api.coach.getUserSessionsWith3x3Stats, { userId });
+  const sessionStats = useAccountQuery(
     api.coach.getSessionStats,
     selectedSessionId ? { sessionId: selectedSessionId, event: "333" } : "skip",
   );
   // Only fetch existing entry when editing an existing entry. This avoids unnecessary data fetching and state updates when creating a new entry.
-  const existingEntry = useQuery(
+  const existingEntry = useAccountQuery(
     api.coach.getJournalEntryById,
     editingEntryId ? { entryId: editingEntryId } : "skip",
   );
-  const tasksForDate = useQuery(api.coach.getTasksForDate, {
+  const tasksForDate = useAccountQuery(api.coach.getTasksForDate, {
     userId,
     date: stableDate,
     dayOfWeek, // Send local day of week for accurate timezone-aware matching

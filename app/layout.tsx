@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anton, Inter, JetBrains_Mono, Oswald } from "next/font/google";
 import "./globals.css";
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
@@ -6,6 +6,8 @@ import { UserProvider } from "@/components/UserProvider";
 import { ThemeProviderWrapper } from "@/components/ThemeProviderWrapper";
 import { FeedbackProvider } from "@/components/feedback";
 import { ToastProvider } from "@/components/ui/Toast";
+import { OfflineSyncProvider } from "@/components/offline/OfflineSyncProvider";
+import { ServiceWorkerManager } from "@/components/pwa/ServiceWorkerManager";
 import { Analytics } from "@vercel/analytics/next";
 
 const inter = Inter({
@@ -51,6 +53,15 @@ export const metadata: Metadata = {
     "speedcubing training",
     "cubing analytics",
   ],
+  applicationName: "CubeDev",
+  appleWebApp: {
+    capable: true,
+    title: "CubeDev",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
   authors: [{ name: "CubeDev Team" }],
   creator: "CubeDev",
   publisher: "CubeDev",
@@ -69,6 +80,14 @@ export const metadata: Metadata = {
     description:
       "Master your speedcubing with professional timing, analytics tools, and personalized coaching. Set goals and track your progress.",
   },
+};
+
+export const viewport: Viewport = {
+  // Browser and installed-app chrome: the theme's page background.
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0f" },
+    { media: "(prefers-color-scheme: light)", color: "#f0f7ff" },
+  ],
 };
 
 export default function RootLayout({
@@ -120,9 +139,12 @@ export default function RootLayout({
           <UserProvider>
             <ThemeProviderWrapper>
               <ToastProvider>
-                <FeedbackProvider>
-                  {children}
-                </FeedbackProvider>
+                <OfflineSyncProvider>
+                  <ServiceWorkerManager />
+                  <FeedbackProvider>
+                    {children}
+                  </FeedbackProvider>
+                </OfflineSyncProvider>
               </ToastProvider>
               <Analytics />
             </ThemeProviderWrapper>

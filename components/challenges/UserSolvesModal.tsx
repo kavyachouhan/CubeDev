@@ -12,7 +12,7 @@ import {
   Activity,
 } from "lucide-react";
 import Link from "next/link";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { medalColor } from "@/components/ui/medal";
@@ -60,7 +60,7 @@ export default function UserSolvesModal({
   const [mounted, setMounted] = useState(false);
 
   // Fetch user's solves for this room
-  const userSolves = useQuery(api.challengeRooms.getUserParticipation, {
+  const userSolves = useAccountQuery(api.challengeRooms.getUserParticipation, {
     userId: participant.userId as any,
     roomId: roomDetails.roomId,
   });

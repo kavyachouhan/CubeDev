@@ -1,3 +1,4 @@
+import { OfflineGate } from "@/components/offline/OfflineGate";
 import React from "react";
 import { Metadata } from "next";
 
@@ -33,5 +34,9 @@ export default function CuberLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <OfflineGate variant="site" reason="Cuber profiles come from the WCA, so they need the internet.">
+      {children}
+    </OfflineGate>
+  );
 }

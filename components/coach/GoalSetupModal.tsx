@@ -16,7 +16,8 @@ import {
   BarChart3,
   AlertCircle,
 } from "lucide-react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/Button";
@@ -251,11 +252,11 @@ export default function GoalSetupModal({
   }));
 
   // Load user's sessions for session selection step
-  const sessions = useQuery(
+  const sessions = useAccountQuery(
     api.coach.getUserSessionsWith3x3Stats,
     isOpen ? { userId: profile.userId } : "skip",
   );
-  const selectedSessionStats = useQuery(
+  const selectedSessionStats = useAccountQuery(
     api.coach.getSessionStats,
     data.selectedSessionId
       ? { sessionId: data.selectedSessionId, event: "333" }

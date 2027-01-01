@@ -1,10 +1,11 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 import { resolveUserByIdentifierOrAlias } from "./identifierResolver";
 import { isDnfSolve } from "../lib/cubing/penalty";
 import {
   requireMatchingUser,
+  requireUser,
   getMatchingUserOrNull,
   getPublicProfileUser,
 } from "./auth";
@@ -683,6 +684,15 @@ export const generateTrainingPlan = mutation({
   },
 });
 
+/** A training plan, after checking that it belongs to the signed-in user. */
+async function requireOwnPlan(ctx: MutationCtx, planId: Id<"coachTrainingPlans">) {
+  const user = await requireUser(ctx);
+  const plan = await ctx.db.get(planId);
+  if (!plan) throw new Error("Training plan not found");
+  if (plan.userId !== user._id) throw new Error("Not authorized");
+  return plan;
+}
+
 // Update activity completion status
 export const updateActivityCompletion = mutation({
   args: {
@@ -692,8 +702,7 @@ export const updateActivityCompletion = mutation({
     completed: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const plan = await ctx.db.get(args.planId);
-    if (!plan) throw new Error("Training plan not found");
+    const plan = await requireOwnPlan(ctx, args.planId);
 
     const now = Date.now();
     const dailyPlans = [...plan.dailyPlans];
@@ -730,8 +739,7 @@ export const skipTrainingDay = mutation({
     reason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const plan = await ctx.db.get(args.planId);
-    if (!plan) throw new Error("Training plan not found");
+    const plan = await requireOwnPlan(ctx, args.planId);
 
     const now = Date.now();
     const dailyPlans = [...plan.dailyPlans];

@@ -19,6 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { useUser } from "@/components/UserProvider";
+import { useSignOut } from "@/components/offline/OfflineSyncProvider";
 import { getAvatarUrl } from "@/lib/avatar";
 import { cx } from "@/lib/cx";
 import SidebarUserDropdown from "@/components/SidebarUserDropdown";
@@ -122,7 +123,8 @@ export default function AdminLayout({
   children,
   activeSection,
 }: AdminLayoutProps) {
-  const { user, signOut } = useUser();
+  const { user } = useUser();
+  const signOut = useSignOut();
   const avatarUrl = user ? getAvatarUrl(user.avatar) : undefined;
 
   return (

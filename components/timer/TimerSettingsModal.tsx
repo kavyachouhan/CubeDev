@@ -5,6 +5,8 @@ import { Palette, Timer } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Tabs, tabPanelProps } from "@/components/ui/Tabs";
 import TimerCustomization from "@/components/settings/TimerCustomization";
+import { Alert } from "@/components/ui/Alert";
+import { OfflineFieldset, useIsOffline } from "@/components/offline/OfflineGate";
 import {
   TimerSettingsPanel,
   type TimerSettingsPanelProps,
@@ -30,6 +32,7 @@ export default function TimerSettingsModal({
   ...settingsProps
 }: TimerSettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>("timer");
+  const offline = useIsOffline();
   const tabsId = useId();
 
   return (
@@ -52,7 +55,17 @@ export default function TimerSettingsModal({
           {tab === "timer" ? (
             <TimerSettingsPanel {...settingsProps} />
           ) : (
-            <TimerCustomization />
+            <>
+              {offline && (
+                <Alert tone="warning" size="sm" title="You're offline" className="mb-4">
+                  Appearance is saved to your account, so you can change it once you&apos;re
+                  back online. Everything on the Timer tab still works.
+                </Alert>
+              )}
+              <OfflineFieldset>
+                <TimerCustomization />
+              </OfflineFieldset>
+            </>
           )}
         </div>
       </Modal.Body>

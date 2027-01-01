@@ -7,7 +7,6 @@ interface StatsData {
 }
 
 const STATS_CACHE_KEY = "cubelab_stats_cache";
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
 // Retrieve cached stats data for a user
 export function getCachedStats(userId: string): any[] | null {
@@ -19,11 +18,9 @@ export function getCachedStats(userId: string): any[] | null {
 
     const data: StatsData = JSON.parse(cached);
 
-    // Check if cache is expired
-    if (Date.now() - data.timestamp > CACHE_DURATION) {
-      localStorage.removeItem(`${STATS_CACHE_KEY}_${userId}`);
-      return null;
-    }
+    // An old copy is still worth showing: it is only a first paint, and the
+    // database replaces it as soon as it answers. Offline it is all there is,
+    // so it is never thrown away for its age.
 
     // Reconstruct Date objects; DNF final times come back as null from
     // JSON, so results are recomputed from the raw facts

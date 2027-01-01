@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, X } from "lucide-react";
 import { isSafeReturnPath } from "@/lib/safe-return-path";
+import { cancelPendingSignOut } from "@/lib/session-check";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 
@@ -109,6 +110,7 @@ function WCACallbackContent() {
               convexId: data.user.convexId,
               loginTime: Date.now(),
             };
+            cancelPendingSignOut();
             localStorage.setItem("wca_user", JSON.stringify(userData));
             window.dispatchEvent(new CustomEvent("userUpdated"));
           }

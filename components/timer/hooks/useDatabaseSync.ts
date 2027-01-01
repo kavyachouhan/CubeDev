@@ -1,10 +1,12 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { useCallback } from "react";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
 import { TimerRecord } from "../../../lib/stats-utils";
 import { normalizeEventId } from "@/lib/cubing/events";
 import type { Penalty } from "@/lib/cubing/penalty";
+import { recordIdFor } from "@/lib/offline/merge";
 
 interface Session {
   id: string;
@@ -26,13 +28,13 @@ export const useDatabaseSync = (userId?: string) => {
   const updateSolve = useMutation(api.users.updateSolve);
 
   // Convex queries
-  const dbSessions = useQuery(
+  const dbSessions = useAccountQuery(
     api.users.getUserSessions,
     userIdAsId ? { userId: userIdAsId } : "skip"
   );
   // Use getUserRecentSolves instead of getUserSolves to prevent loading 20k+ solves at once
   // This loads only the most recent 500 solves for timer stats
-  const dbSolvesResult = useQuery(
+  const dbSolvesResult = useAccountQuery(
     api.users.getUserRecentSolves,
     userIdAsId ? { userId: userIdAsId, limit: 500 } : "skip"
   );
@@ -59,7 +61,11 @@ export const useDatabaseSync = (userId?: string) => {
   const convertDbSolvesToLocal = useCallback(
     (dbSolves: any[]): TimerRecord[] => {
       return dbSolves.map((dbSolve) => ({
-        id: dbSolve._id,
+        // Solves recorded through the offline outbox keep their client key,
+        // so their id does not change at the moment they sync.
+        id: recordIdFor(dbSolve),
+        serverId: dbSolve._id,
+        clientSolveId: dbSolve.clientSolveId,
         time: dbSolve.time,
         timestamp: new Date(dbSolve.solveDate), // Map solveDate to timestamp
         scramble: dbSolve.scramble,

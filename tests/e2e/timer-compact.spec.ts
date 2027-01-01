@@ -24,6 +24,19 @@ async function signIn(page: import("@playwright/test").Page) {
         loginTime: Date.now(),
       }),
     );
+    // There is no backend in e2e, so the timer runs offline from the
+    // session an earlier visit would have cached; without it, it says the
+    // timer isn't on this device yet instead of showing the timer.
+    const session = {
+      id: "k5700000000000000000000000000001",
+      name: "Main",
+      event: "333",
+      createdAt: new Date(0).toISOString(),
+      solveCount: 0,
+      convexId: "k5700000000000000000000000000001",
+    };
+    localStorage.setItem("cubelab-timer-cache-e2e-user-sessions", JSON.stringify([session]));
+    localStorage.setItem("cubelab-timer-cache-e2e-user-currentSession", JSON.stringify(session));
   });
 }
 

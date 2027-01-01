@@ -5,7 +5,7 @@ import { PracticeSkeleton, PracticeView, TrainerShell } from "@/components/algor
 
 export default function PracticePage() {
   return (
-    <TrainerShell>
+    <TrainerShell worksOffline>
       <Suspense fallback={<PracticeSkeleton />}>
         <PracticeView />
       </Suspense>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useUser } from "@/components/UserProvider";
-import { useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { useSessionState } from "./timer/hooks/useSessionState";
@@ -22,6 +22,15 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import type { TimerRecord as StoredTimerRecord } from "@/lib/stats-utils";
 import { reviveSolve } from "@/lib/cubing/solve-io";
+import { Alert } from "@/components/ui/Alert";
+import { mergePending } from "@/lib/offline/merge";
+import { pickNewest } from "@/lib/offline/cached-history";
+import type { FunctionReturnType } from "convex/server";
+import {
+  useIsOffline,
+  useOfflineSync,
+  useServerReady,
+} from "@/components/offline/OfflineSyncProvider";
 
 type TimerRecord = StoredTimerRecord;
 
@@ -35,6 +44,14 @@ export type TimeRangeFilter =
   | "ao50"
   | "ao100"
   | "all";
+
+/** The last lifetime statistics from the server, kept for offline. */
+interface StatsSnapshot {
+  savedAt: number;
+  eventStats: FunctionReturnType<typeof api.users.getUserEventStats>;
+  heatmap: Array<{ date: string; count: number }>;
+}
+const STATS_SNAPSHOT_KEY = "stats-snapshot";
 
 interface FilterState {
   timeFilter: TimeFilter;
@@ -50,30 +67,58 @@ interface FilterState {
 
 export default function CubeLabStats() {
   const { user } = useUser();
-  const { sessions, isSessionsInitialized } = useSessionState(user?.convexId);
+  // Connected and signed in. Otherwise this device's copy is the page.
+  const online = useServerReady();
+  const offline = useIsOffline();
+  const sync = useOfflineSync();
+  const syncState = sync.state;
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+  const { sessions, isSessionsInitialized } = useSessionState(user?.convexId, {
+    useCache: !online,
+  });
   const { dbSolves, isLoading } = useDatabaseSync(user?.convexId);
   const { loadFromCache } = useLocalStorageManager(user?.convexId);
 
   // Precomputed event stats from the database
-  const eventStats = useQuery(
+  const eventStats = useAccountQuery(
     api.users.getUserEventStats,
     user?.convexId ? { userId: user.convexId as any } : "skip",
   );
 
   // Lightweight heatmap data (date and count only) for the SolveHeatmap component, fetched separately for performance
-  const heatmapRawData = useQuery(
+  const heatmapRawData = useAccountQuery(
     api.users.getSolveHeatmapData,
     user?.convexId ? { userId: user.convexId as Id<"users"> } : "skip",
   );
 
-  const heatmapData = useMemo(() => {
-    if (!heatmapRawData) return undefined;
-    return heatmapRawData.map((d) => ({
-      date: d.date,
-      count: d.count,
-      events: d.events,
-    }));
-  }, [heatmapRawData]);
+  // Lifetime records and the heatmap cover more solves than this device
+  // keeps, so the last answer is stored for offline.
+  const [saved, setSaved] = useState<StatsSnapshot | null>(null);
+  useEffect(() => {
+    if (!sync.ready || !eventStats || !heatmapRawData) return;
+    const snapshot: StatsSnapshot = {
+      savedAt: Date.now(),
+      eventStats,
+      heatmap: heatmapRawData.map((d) => ({ date: d.date, count: d.count })),
+    };
+    void syncRef.current.writeCache(STATS_SNAPSHOT_KEY, snapshot).catch(() => undefined);
+  }, [sync.ready, eventStats, heatmapRawData]);
+  useEffect(() => {
+    if (!sync.ready || online) return;
+    let cancelled = false;
+    void syncRef.current
+      .readCache<StatsSnapshot>(STATS_SNAPSHOT_KEY)
+      .then((snapshot) => {
+        if (!cancelled && snapshot) setSaved(snapshot);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [sync.ready, online]);
+
+  const heatmapData = heatmapRawData ?? saved?.heatmap;
 
   const [filters, setFilters] = useState<FilterState>({
     timeFilter: "30d",
@@ -98,20 +143,12 @@ export default function CubeLabStats() {
     const userId = user.convexId; // Extract to ensure TypeScript recognizes it's defined
 
     const initializeSolves = () => {
-      let allSolves: TimerRecord[] = [];
-
-      // Try cache first for instant display
-      const cachedSolves = getCachedStats(userId);
-      if (cachedSolves && cachedSolves.length > 0) {
-        setSolves(cachedSolves);
-        setIsInitialized(true);
-      }
-
-      // Then check database or local storage
-      if (dbSolves && dbSolves.length > 0) {
-        allSolves = dbSolves.map((solve) =>
+      if (dbSolves) {
+        const allSolves: TimerRecord[] = dbSolves.map((solve) =>
           reviveSolve({
             id: solve._id,
+            serverId: solve._id,
+            clientSolveId: solve.clientSolveId,
             time: solve.time,
             timestamp: new Date(solve.solveDate),
             scramble: solve.scramble,
@@ -132,27 +169,21 @@ export default function CubeLabStats() {
         setSolves(allSolves);
         cacheStats(userId, allSolves);
         setIsInitialized(true);
-      } else if (!cachedSolves) {
-        // Fallback to localStorage if no cache and no DB
-        const localSolves = loadFromCache("solves", []) as TimerRecord[];
-        allSolves = localSolves.map((solve) => ({
-          ...solve,
-          timestamp:
-            solve.timestamp instanceof Date
-              ? solve.timestamp
-              : new Date(solve.timestamp),
-        }));
-
-        if (allSolves.length > 0) {
-          setSolves(allSolves);
-          cacheStats(userId, allSolves);
-        }
+      } else {
+        // Until the database answers (never, offline): this device's copy.
+        // The timer and this page each keep one; use whichever is newer.
+        setSolves(
+          pickNewest(
+            loadFromCache("history", []) as TimerRecord[],
+            (getCachedStats(userId) ?? []) as TimerRecord[],
+          ),
+        );
         setIsInitialized(true);
       }
     };
 
-    // Only initialize when sessions are ready
-    if (isSessionsInitialized || !isLoading) {
+    // Only initialize when sessions are ready (offline: from this device)
+    if (isSessionsInitialized || !isLoading || !online) {
       initializeSolves();
     }
   }, [
@@ -162,13 +193,21 @@ export default function CubeLabStats() {
     loadFromCache,
     isMounted,
     isLoading,
+    online,
   ]);
+
+  // Solves recorded but not yet synced count too, so practice offline shows
+  // up in the numbers at once.
+  const statsSolves = useMemo(
+    () => mergePending(solves, syncState.ops),
+    [solves, syncState.ops],
+  );
 
   // Apply filters to solves
   const filteredSolves = useMemo(() => {
-    if (!solves.length) return [];
+    if (!statsSolves.length) return [];
 
-    let filtered = [...solves];
+    let filtered = [...statsSolves];
 
     // Time filter
     if (filters.timeFilter === "custom" && filters.customTimeRange) {
@@ -228,20 +267,20 @@ export default function CubeLabStats() {
     return filtered.sort(
       (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
     );
-  }, [solves, filters]);
+  }, [statsSolves, filters]);
 
   // Get available events from solves
   const availableEvents = useMemo(() => {
-    const events = Array.from(new Set(solves.map((solve) => solve.event)));
+    const events = Array.from(new Set(statsSolves.map((solve) => solve.event)));
     return events.sort();
-  }, [solves]);
+  }, [statsSolves]);
 
   // Get available sessions
   const availableSessions = useMemo(() => {
     return sessions.filter((session) =>
-      solves.some((solve) => solve.sessionId === session.id),
+      statsSolves.some((solve) => solve.sessionId === session.id),
     );
-  }, [sessions, solves]);
+  }, [sessions, statsSolves]);
 
   const handleFilterChange = (newFilters: Partial<FilterState>) => {
     setFilters((prev) => ({ ...prev, ...newFilters }));
@@ -266,23 +305,32 @@ export default function CubeLabStats() {
     );
   }
 
-  if (isLoading || !isInitialized) {
+  // Offline the database never answers; this device's copy is the page.
+  if ((online && isLoading) || !isInitialized) {
     return <StatsPageSkeleton />;
   }
 
-  if (solves.length === 0) {
+  if (statsSolves.length === 0) {
     return <StatsEmptyState />;
   }
 
   return (
     <div className="container-responsive py-4 md:py-8 space-y-4 md:space-y-6">
+      {offline && (
+        <Alert tone="warning" title="You're offline">
+          Showing the solves on this device, including ones that haven&apos;t synced yet.{" "}
+          {saved
+            ? `All-time records and the activity heatmap are from ${new Date(saved.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}.`
+            : "All-time records and the activity heatmap will appear when you're back online."}
+        </Alert>
+      )}
 
       <StatsFilters
         filters={filters}
         onFilterChange={handleFilterChange}
         availableEvents={availableEvents}
         availableSessions={availableSessions}
-        allSolveHistory={solves}
+        allSolveHistory={statsSolves}
       />
 
       <TimeProgressChart solves={filteredSolves} />
@@ -290,7 +338,7 @@ export default function CubeLabStats() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 items-start">
         <PersonalBestsCard
           solves={filteredSolves}
-          precomputedStats={eventStats}
+          precomputedStats={eventStats ?? saved?.eventStats}
           selectedEvent={filters.eventFilter}
         />
         <TimeDistributionChart solves={filteredSolves} />

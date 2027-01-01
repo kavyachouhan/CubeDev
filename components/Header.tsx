@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -11,20 +10,25 @@ import { IconButton } from "@/components/ui/IconButton";
 import { isolateKeys, useMounted, useOverlay } from "@/components/ui/overlay";
 import { wcaSignInHref } from "@/lib/wca-config";
 import { useUser } from "@/components/UserProvider";
+import { useNetwork, useSignOut } from "@/components/offline/OfflineSyncProvider";
+// Offline, links to pages that need a connection are disabled.
+import { OfflineLink as Link } from "@/components/offline/OfflineLink";
 import { getAvatarUrl } from "@/lib/avatar";
 import UserDropdown from "@/components/UserDropdown";
 import { useLogo } from "@/lib/use-logo";
 import { useFeedback } from "@/components/feedback/FeedbackProvider";
 
 const mobileLinkClass =
-  "flex items-center gap-3 px-4 py-3 min-h-11 text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--surface-elevated) rounded-(--radius-control) transition-colors font-inter";
+  "flex items-center gap-3 px-4 py-3 min-h-11 disabled:opacity-50 disabled:cursor-not-allowed text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--surface-elevated) rounded-(--radius-control) transition-colors font-inter";
 
 export default function Header() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
-  const { user, signOut } = useUser();
+  const { user } = useUser();
+  const signOut = useSignOut();
+  const offline = useNetwork() === "down";
   const logoSrc = useLogo();
   const { entryFor, openFeedback } = useFeedback();
   const headerEntry = entryFor("header");
@@ -32,7 +36,7 @@ export default function Header() {
   // Don't list the same form twice in the mobile panel.
   const accountEntry = menuEntry && menuEntry.form._id !== headerEntry?.form._id ? menuEntry : null;
   const navLinkClass = (active: boolean) =>
-    `text-base font-medium transition-all duration-200 font-button ${
+    `text-base font-medium transition-all duration-200 font-button disabled:opacity-50 disabled:cursor-not-allowed ${
       active
         ? "text-(--primary) underline decoration-(--primary) underline-offset-4"
         : "text-(--text-secondary) hover:text-(--primary) hover:underline decoration-(--primary) underline-offset-4"
@@ -156,6 +160,7 @@ export default function Header() {
           {headerEntry && (
             <button
               type="button"
+              disabled={offline}
               onClick={() => {
                 closeMenu();
                 openFeedback(headerEntry.form.slug);
@@ -217,6 +222,7 @@ export default function Header() {
                 {accountEntry && (
                   <button
                     type="button"
+                    disabled={offline}
                     onClick={() => {
                       closeMenu();
                       openFeedback(accountEntry.form.slug);
@@ -246,6 +252,7 @@ export default function Header() {
             <div className="mx-4">
               <Button
                 fullWidth
+                disabled={offline}
                 onClick={() => {
                   handleWCASignIn();
                   closeMenu();
@@ -280,7 +287,7 @@ export default function Header() {
       <nav className="container-responsive">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2 group">
+          <Link quiet href="/" className="flex items-center space-x-2 group">
             <Image
               src={logoSrc}
               alt="CubeDev Logo"
@@ -312,6 +319,7 @@ export default function Header() {
             {headerEntry && (
               <button
                 type="button"
+                disabled={offline}
                 onClick={() => openFeedback(headerEntry.form.slug)}
                 className={navLinkClass(false)}
               >
@@ -326,6 +334,7 @@ export default function Header() {
               /* WCA Sign In Button */
               <Button
                 size="sm"
+                disabled={offline}
                 onClick={handleWCASignIn}
                 iconLeft={
                   <Image

@@ -14,7 +14,6 @@ export default defineConfig({
       exclude: [
         "convex/_generated/**",
         "convex/seed*.ts",
-        "convex/updateZBLL.ts",
         "**/*.test.ts",
       ],
     },
