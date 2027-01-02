@@ -108,6 +108,7 @@ export default function TermsPage() {
         <LegalText>
           Push notifications are optional and are sent only if you turn them on. Delivery is not
           guaranteed. You can turn them off at any time in Settings or in your browser.
+          Announcements about CubeDev may also appear inside the app.
         </LegalText>
       </LegalSection>
 

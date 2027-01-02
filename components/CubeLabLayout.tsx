@@ -21,8 +21,7 @@ import { getAvatarUrl } from "@/lib/avatar";
 import SidebarUserDropdown from "@/components/SidebarUserDropdown";
 import NotificationBell from "@/components/NotificationBell";
 import NotificationsModal from "@/components/NotificationsModal";
-import NotificationService from "@/components/NotificationService";
-import CoachingNotificationService from "@/components/CoachingNotificationService";
+import { NotificationSync } from "@/components/notifications/NotificationSync";
 import FeatureRibbon, { RibbonVariant } from "@/components/FeatureRibbon";
 import { AppShell } from "@/components/layout/AppShell";
 import type { NavSection } from "@/components/layout/AppShell";
@@ -228,8 +227,7 @@ export default function CubeLabLayout({
             isOpen={notificationsOpen}
             onClose={() => setNotificationsOpen(false)}
           />
-          <NotificationService />
-          <CoachingNotificationService />
+          <NotificationSync />
           {user && <OfflineFiles />}
           {/* Trainer pages keep the offline pack themselves. */}
           {activeSection !== "algorithm-trainer" && <TrainerPackKeeper />}

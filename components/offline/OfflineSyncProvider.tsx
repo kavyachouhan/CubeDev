@@ -41,6 +41,8 @@ import type {
 } from "@/lib/offline/outbox";
 import { updateCachedHistory } from "@/lib/offline/cached-history";
 import { RECOVERED_SESSION_NAME } from "@/lib/offline/sync-rules";
+import { unsubscribeBrowser } from "@/lib/notifications/push-client";
+import { logger } from "@/lib/logger";
 import { useToast } from "@/components/ui/Toast";
 import {
   SyncEngine,
@@ -98,6 +100,8 @@ export const DROP_GRACE_MS = 5_000;
 
 /** While the network is down, how often to check whether it is back. */
 const NETWORK_RECHECK_MS = 5_000;
+/** Signing out waits no longer than this for push to stop. */
+const PUSH_OFF_MS = 1_500;
 /** Lets a phone switching networks settle before it counts as offline. */
 const NETWORK_CHANGE_MS = 1_000;
 
@@ -387,18 +391,31 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
   const unsynced = state.summary.pending + state.summary.failed;
 
   const finishSignOut = useCallback(
-    (keepOutbox: boolean) => {
+    async (keepOutbox: boolean) => {
       setConfirmSignOut(false);
       const signedOutUser = userId;
+      // While still signed in: this account's reminders must not keep coming
+      // to a browser someone else may use next.
+      const stopPush = unsubscribeBrowser()
+        .then((endpoint) =>
+          endpoint
+            ? convex.mutation(api.pushNotifications.removeSubscription, { endpoint })
+            : null,
+        )
+        .catch((error) => logger.warn("sign_out.push_failed", { error: String(error) }));
+      await Promise.race([
+        stopPush,
+        new Promise((resolve) => window.setTimeout(resolve, PUSH_OFF_MS)),
+      ]);
       endSession();
       if (signedOutUser) void clearUserDeviceData(signedOutUser, { keepOutbox });
     },
-    [userId, endSession],
+    [userId, endSession, convex],
   );
 
   const signOut = useCallback(() => {
     if (unsynced > 0) setConfirmSignOut(true);
-    else finishSignOut(false);
+    else void finishSignOut(false);
   }, [unsynced, finishSignOut]);
 
   const api_ = useMemo<OfflineSyncApi>(
@@ -446,8 +463,8 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
         unsynced={unsynced}
         connected={state.connected}
         onCancel={() => setConfirmSignOut(false)}
-        onKeep={() => finishSignOut(true)}
-        onDelete={() => finishSignOut(false)}
+        onKeep={() => void finishSignOut(true)}
+        onDelete={() => void finishSignOut(false)}
       />
     </OfflineSyncContext.Provider>
   );

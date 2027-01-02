@@ -72,7 +72,6 @@ export const ADMIN_CACHE_KEYS = {
   challengeAnalytics: "challenge_analytics",
   challengeRooms: (limit: number, offset: number, status?: string) =>
     `challenge_rooms_${limit}_${offset}_${status || "all"}`,
-  challengeUsers: "challenge_users",
 
   // Coach
   coachStats: "coach_stats",

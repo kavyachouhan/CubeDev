@@ -247,32 +247,6 @@ export const getUserActivitySummary = query({
   },
 });
 
-// Get push notification logs for admin
-export const getPushNotificationLogs = query({
-  args: {
-    limit: v.optional(v.number()),
-    status: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    let logs = await ctx.db
-      .query("pushNotificationLog")
-      .order("desc")
-      .collect();
-
-    // Filter by status if provided
-    if (args.status) {
-      logs = logs.filter((log) => log.status === args.status);
-    }
-
-    // Apply limit
-    if (args.limit) {
-      logs = logs.slice(0, args.limit);
-    }
-
-    return logs;
-  },
-});
-
 // Get challenge room stats for admin
 export const getChallengeRoomStats = query({
   args: {

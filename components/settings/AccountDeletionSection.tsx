@@ -11,6 +11,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { clearUserDeviceData } from "@/lib/offline/device-data";
+import { unsubscribeBrowser } from "@/lib/notifications/push-client";
+import { logger } from "@/lib/logger";
 
 export default function AccountDeletionSection() {
   const { user, signOut } = useUser();
@@ -20,6 +22,9 @@ export default function AccountDeletionSection() {
   const performCleanupAndLogout = async () => {
     try {
       const deletedUserId = user?.convexId;
+      await unsubscribeBrowser().catch((error) =>
+        logger.warn("account_delete.push_failed", { error: String(error) }),
+      );
       signOut();
       // The account is gone: nothing left on this device can sync anywhere.
       if (deletedUserId) {

@@ -57,7 +57,8 @@ export default function PrivacyPage() {
             <>
               <strong>Notifications:</strong> If you turn on push notifications, we store the address
               and keys your browser provides for delivery, your browser and device type, your reminder
-              preferences and time zone, and a record of the notifications we send.
+              preferences and time zone, and a record of the notifications we send and whether you
+              opened them. Announcements from CubeDev also appear in the app when push is off.
             </>,
             <>
               <strong>Preferences:</strong> Your theme, timer, accessibility and privacy settings.
@@ -184,7 +185,7 @@ export default function PrivacyPage() {
         </LegalText>
         <LegalText>
           Signing out removes your solves, practice data and Coach data from the device, although some
-          preferences and notification history may remain. If some changes have not synced, we ask
+          preferences may remain. If some changes have not synced, we ask
           whether to keep them for your next sign-in or delete them. On a shared device, choose to
           delete them. You can remove all stored data at any time by clearing this site&apos;s data in
           your browser.

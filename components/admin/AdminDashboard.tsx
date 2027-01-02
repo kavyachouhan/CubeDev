@@ -455,7 +455,7 @@ export default function AdminDashboard() {
 
       <div className="mt-4 sm:mt-6">
         <AdminCollapsibleCard
-          title="Reminder Observability"
+          title="Reminder Runs"
           defaultOpen={true}
           storageKey="admin-dashboard-reminder-observability"
         >
@@ -473,11 +473,11 @@ export default function AdminDashboard() {
             </div>
           ) : reminderRunLogs.length === 0 ? (
             <p className="text-(--text-muted) text-sm font-inter py-4 text-center">
-              No reminder run logs yet
+              No reminders have been due yet
             </p>
           ) : (
             <div className="space-y-2 max-h-80 overflow-y-auto">
-              {reminderRunLogs.map((run: any) => (
+              {reminderRunLogs.map((run) => (
                 <div
                   key={run._id}
                   className="bg-(--surface-elevated) rounded-(--radius-control) p-3 border border-(--border)"
@@ -497,22 +497,22 @@ export default function AdminDashboard() {
                   </div>
                   <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-inter text-(--text-secondary)">
                     <span>
-                      Eligible:{" "}
+                      Due:{" "}
                       <span className="text-(--text-primary)">
                         {run.eligible}
                       </span>
                     </span>
                     <span>
-                      Sent: <span className="text-(--success)">{run.sent}</span>
+                      Queued: <span className="text-(--success)">{run.sent}</span>
                     </span>
                     <span>
-                      Dedup:{" "}
+                      Already sent:{" "}
                       <span className="text-(--warning)">
                         {run.skippedDedup}
                       </span>
                     </span>
                     <span>
-                      Practiced:{" "}
+                      Nothing to send:{" "}
                       <span className="text-(--primary)">
                         {run.skippedPracticedToday}
                       </span>

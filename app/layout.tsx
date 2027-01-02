@@ -7,6 +7,7 @@ import { ThemeProviderWrapper } from "@/components/ThemeProviderWrapper";
 import { FeedbackProvider } from "@/components/feedback";
 import { ToastProvider } from "@/components/ui/Toast";
 import { OfflineSyncProvider } from "@/components/offline/OfflineSyncProvider";
+import { NotificationClickTracker } from "@/components/notifications/NotificationClickTracker";
 import { ServiceWorkerManager } from "@/components/pwa/ServiceWorkerManager";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -141,6 +142,7 @@ export default function RootLayout({
               <ToastProvider>
                 <OfflineSyncProvider>
                   <ServiceWorkerManager />
+                  <NotificationClickTracker />
                   <FeedbackProvider>
                     {children}
                   </FeedbackProvider>
