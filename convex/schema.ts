@@ -6,6 +6,15 @@ import {
   reviewStatusValidator,
 } from "./feedbackValidators";
 import {
+  broadcastContentFields,
+  broadcastStatusValidator,
+  categoriesValidator,
+  deliveryStatusValidator,
+  kindValidator,
+  slotValidator,
+  timeZoneModeValidator,
+} from "./notificationValidators";
+import {
   focusValidator,
   knownValidator,
   practiceModeValidator,
@@ -53,17 +62,6 @@ export default defineSchema({
     reduceMotion: v.optional(v.boolean()), // Reduce animations
     disableGlow: v.optional(v.boolean()), // Disable glow effects
     highContrast: v.optional(v.boolean()), // High contrast mode
-
-    // Algorithm trainer notification preferences
-    algorithmReminders: v.optional(v.boolean()),
-
-    // Coaching notification preferences
-    coachingDailyPracticeReminder: v.optional(v.boolean()),
-    coachingDailyPracticeTime: v.optional(v.string()), // HH:MM
-    coachingStreakAlerts: v.optional(v.boolean()),
-    coachingWeeklySummary: v.optional(v.boolean()),
-    coachingGoalProgressUpdates: v.optional(v.boolean()),
-    notificationTimeZone: v.optional(v.string()), // IANA timezone (e.g. America/New_York)
 
     // Timer Onboarding State
     timerImportOnboardingNextPromptAt: v.optional(v.number()), // Next time user should be reminded to import solves
@@ -552,7 +550,7 @@ export default defineSchema({
     createdAt: v.number(), // When subscription was created
     lastUsedAt: v.number(), // Last time notification was sent
     isActive: v.boolean(), // Whether subscription is still valid
-    failureCount: v.number(), // Number of failed delivery attempts
+    failureCount: v.number(), // Rejected pushes in a row; temporary failures don't count
   })
     .index("by_user", ["userId"])
     .index("by_endpoint", ["endpoint"])
@@ -562,6 +560,7 @@ export default defineSchema({
   pushNotificationLog: defineTable({
     userId: v.id("users"), // Reference to user
     subscriptionId: v.optional(v.id("pushSubscriptions")), // Reference to subscription
+    notificationId: v.optional(v.id("notifications")), // Absent on rows from before the notifications table
     type: v.string(), // Notification type (e.g., "algorithm_due", "challenge_invite")
     title: v.string(), // Notification title
     body: v.string(), // Notification body
@@ -579,15 +578,88 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_type", ["type"])
     .index("by_status", ["status"])
-    .index("by_user_type", ["userId", "type"]),
+    .index("by_user_type", ["userId", "type"])
+    .index("by_sent_at", ["sentAt"]),
 
-  // Reminder Run Metrics - cron observability counters for reminder jobs
+  // Notification Preferences - one row per user, for every feature that
+  // notifies. Separate from `users` because the schedule changes daily and
+  // almost every query reads the user.
+  notificationPreferences: defineTable({
+    userId: v.id("users"),
+    time: v.string(), // Local time of the daily notification, HH:MM
+    timeZone: v.string(), // IANA zone
+    timeZoneMode: timeZoneModeValidator, // auto follows the user's device
+    categories: categoriesValidator,
+    // When the next automated notification is due. Unset while the user has no
+    // active device or has switched everything off, so the sweep skips them.
+    nextRunAt: v.optional(v.number()),
+    nextSlot: v.optional(slotValidator),
+    lastAutomatedAt: v.optional(v.number()),
+    // Highest goal milestone already seen, so progress that wobbles doesn't
+    // announce the same one twice. `key` identifies the goal it belongs to.
+    goalMilestone: v.optional(v.object({ key: v.string(), percent: v.number() })),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_next_run", ["nextRunAt"]),
+
+  // Notifications - every notification a user gets: the bell's inbox, the
+  // record that stops duplicates, and the delivery state.
+  notifications: defineTable({
+    userId: v.id("users"),
+    kind: kindValidator,
+    dedupeKey: v.string(), // Unique per user; checked and inserted in one transaction
+    title: v.string(),
+    body: v.string(),
+    url: v.string(),
+    action: v.optional(v.string()), // Button label
+    broadcastId: v.optional(v.id("notificationBroadcasts")),
+    status: deliveryStatusValidator,
+    // queued: when the next attempt is due. sending: when it was claimed.
+    statusAt: v.number(),
+    attempts: v.number(),
+    pendingDevices: v.optional(v.array(v.id("pushSubscriptions"))), // Left to retry
+    expiresAt: v.number(), // Not delivered after this
+    sentAt: v.optional(v.number()), // First device reached
+    error: v.optional(v.string()),
+    clickedAt: v.optional(v.number()),
+    readAt: v.optional(v.number()),
+    dismissedAt: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_dedupe", ["userId", "dedupeKey"])
+    .index("by_status", ["status", "statusAt"]),
+
+  // Notification Broadcasts - announcements written by admins
+  notificationBroadcasts: defineTable({
+    ...broadcastContentFields,
+    status: broadcastStatusValidator,
+    requestId: v.string(), // Client-generated; a repeated create returns the same row
+    scheduledAt: v.optional(v.number()),
+    scheduledFunctionId: v.optional(v.id("_scheduled_functions")),
+    publishedAt: v.optional(v.number()), // When an admin confirmed sending or scheduling
+    completedAt: v.optional(v.number()), // When every recipient had been added
+    createdBy: v.id("users"),
+    updatedAt: v.number(),
+    counts: v.object({
+      recipients: v.number(), // Got it in the bell
+      push: v.number(), // Also have a device to push to
+      delivered: v.number(),
+      failed: v.number(),
+      read: v.number(),
+      clicked: v.number(),
+    }),
+  })
+    .index("by_request_id", ["requestId"])
+    .index("by_published", ["publishedAt"]),
+
+  // Reminder Run Metrics - one row per notification sweep that had work
   reminderRunMetrics: defineTable({
-    type: v.string(), // reminder type (algorithm_due, daily_practice_reminder, etc)
+    type: v.string(), // "notification_dispatch"; older rows name a single reminder type
     runAt: v.number(), // run timestamp
-    eligible: v.number(), // users considered for this run
-    sent: v.number(), // notifications sent (successful deliveries to at least one subscription)
-    skippedDedup: v.number(), // skipped because notification was already sent for key/window
+    eligible: v.number(), // users whose time had come
+    sent: v.number(), // notifications queued for delivery
+    skippedDedup: v.number(), // skipped because one was already sent for that day
     skippedPracticedToday: v.number(), // skipped because user already practiced today
     metadata: v.optional(v.any()), // extra run metadata (window misses, no due, parse errors, etc)
   })

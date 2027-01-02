@@ -33,13 +33,6 @@ export type OwnerUser = PublicUser & {
   reduceMotion?: boolean;
   disableGlow?: boolean;
   highContrast?: boolean;
-  algorithmReminders?: boolean;
-  coachingDailyPracticeReminder?: boolean;
-  coachingDailyPracticeTime?: string;
-  coachingStreakAlerts?: boolean;
-  coachingWeeklySummary?: boolean;
-  coachingGoalProgressUpdates?: boolean;
-  notificationTimeZone?: string;
   dismissedNotifications?: Doc<"users">["dismissedNotifications"];
   timerImportOnboardingNextPromptAt?: number;
   timerImportOnboardingLastDismissedAt?: number;
@@ -100,13 +93,6 @@ export function toOwnerUser(
     reduceMotion: user.reduceMotion,
     disableGlow: user.disableGlow,
     highContrast: user.highContrast,
-    algorithmReminders: user.algorithmReminders,
-    coachingDailyPracticeReminder: user.coachingDailyPracticeReminder,
-    coachingDailyPracticeTime: user.coachingDailyPracticeTime,
-    coachingStreakAlerts: user.coachingStreakAlerts,
-    coachingWeeklySummary: user.coachingWeeklySummary,
-    coachingGoalProgressUpdates: user.coachingGoalProgressUpdates,
-    notificationTimeZone: user.notificationTimeZone,
     dismissedNotifications: user.dismissedNotifications,
     timerImportOnboardingNextPromptAt: user.timerImportOnboardingNextPromptAt,
     timerImportOnboardingLastDismissedAt:

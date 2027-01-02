@@ -322,7 +322,7 @@ test.describe("online-only features while offline", () => {
     await expect(
       page.getByText(/Account settings are unavailable until your connection is restored/),
     ).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("button", { name: "Enable" }).first()).toBeDisabled();
+    await expect(page.getByRole("switch", { name: "Push Notifications" })).toBeDisabled();
     // App & offline is local and stays usable.
     await expect(page.getByRole("heading", { name: "App & offline" })).toBeVisible();
   });

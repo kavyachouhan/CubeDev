@@ -131,7 +131,7 @@ A function that takes the ID of someone's record (a plan, a journal entry, a ses
 
 | File | Responsibility |
 |---|---|
-| [convex/schema.ts](../convex/schema.ts) | All 28 table definitions and their indexes |
+| [convex/schema.ts](../convex/schema.ts) | All 38 table definitions and their indexes |
 | [convex/users.ts](../convex/users.ts) | Login upsert, user lookup, settings, account deletion — **plus all timer data**: sessions, solves, batch import, stats, heatmap |
 | [convex/solveSync.ts](../convex/solveSync.ts) | `pushSolveOps`: applies the timer's offline outbox (create / update / delete solves) idempotently, keyed by `clientSolveId`. §8.1 |
 | [convex/trainer.ts](../convex/trainer.ts) | Algorithm Trainer writes: learning, reviews (idempotent, undoable), Already Known, limits and focus |
@@ -144,8 +144,14 @@ A function that takes the ID of someone's record (a plan, a journal entry, a ses
 | [convex/challengeRooms.ts](../convex/challengeRooms.ts) | Room lifecycle, join, solve submission, ranking, expiry processing |
 | [convex/challengeStats.ts](../convex/challengeStats.ts) | Per-user challenge aggregates |
 | [convex/competitionSimulations.ts](../convex/competitionSimulations.ts) | Simulation lifecycle and per-round results |
-| [convex/pushNotifications.ts](../convex/pushNotifications.ts) | Subscription CRUD, logging, timezone-aware eligibility queries |
-| [convex/pushNodeActions.ts](../convex/pushNodeActions.ts) | Node-runtime actions that actually call `web-push` |
+| [convex/notifications.ts](../convex/notifications.ts) | The signed-in user's notification settings and bell inbox |
+| [convex/notificationDispatch.ts](../convex/notificationDispatch.ts) | The one job behind automated notifications, recovery of interrupted deliveries, cleanup. See "Notifications" below |
+| [convex/notificationSources.ts](../convex/notificationSources.ts) | What can go into an automated notification. A new feature adds an entry here |
+| [convex/notificationDelivery.ts](../convex/notificationDelivery.ts) | Claims notifications, records results per device, schedules retries |
+| [convex/notificationModel.ts](../convex/notificationModel.ts) | Shared helpers: settings, schedule, creating a notification once (not Convex functions) |
+| [convex/adminBroadcasts.ts](../convex/adminBroadcasts.ts) | Admin announcements: drafts, scheduling, audiences, sending, cancelling |
+| [convex/pushNotifications.ts](../convex/pushNotifications.ts) | The devices that receive push |
+| [convex/pushNodeActions.ts](../convex/pushNodeActions.ts) | Node-runtime action that calls `web-push`. Makes no decisions |
 | [convex/faq.ts](../convex/faq.ts) | Help-center reads + admin CRUD |
 | [convex/featureLabels.ts](../convex/featureLabels.ts) | Server-driven "New" / "Beta" ribbons |
 | [convex/contactMessages.ts](../convex/contactMessages.ts), [convex/feedbackResponses.ts](../convex/feedbackResponses.ts) | Contact inbox, in-app feedback surveys |
@@ -164,7 +170,7 @@ A function that takes the ID of someone's record (a plan, a journal entry, a ses
 | Algorithm trainer | `algorithmSets`, `algorithmCases`, `algorithms`, `userAlgorithmProgress`, `algorithmReviews`, `algorithmDailyStats`, `algorithmTrainerSettings`, `customAlgorithmSets`, `algorithmPracticeSessions` |
 | Coach | `coachProfiles`, `coachTrainingPlans`, `coachJournalEntries`, `coachProgressSnapshots`, `coachGoalHistory` |
 | Competitions | `competitionSimulations`, `competitionSimulationResults` |
-| Notifications | `pushSubscriptions`, `pushNotificationLog`, `reminderRunMetrics` |
+| Notifications | `notificationPreferences`, `notifications`, `notificationBroadcasts`, `pushSubscriptions`, `pushNotificationLog`, `reminderRunMetrics` |
 | Content & ops | `faqCategories`, `faqArticles`, `contactMessages`, `feedbackResponses`, `featureLabels` |
 
 Nearly every table carries a `by_user` index plus composite indexes matching its exact access patterns. Follow that: add an index rather than filtering in JS.
@@ -186,13 +192,25 @@ All scheduling goes through `applyReview` in [lib/algorithms/srs.ts](../lib/algo
 |---|---|
 | Process expired challenge rooms | 60 min |
 | Recompute challenge stats | 6 h |
-| Due-algorithm push | 4 h |
-| Daily practice reminders | 5 min |
-| Streak alerts | 15 min |
-| Goal progress notifications | 1 h |
-| Weekly coach summary | 1 h |
+| Automated notifications (`dispatchDue`) | 5 min |
+| Notification cleanup | 24 h |
 
-The frequent jobs are timezone-aware sweeps that decide per user whether *their* local send time has arrived.
+### Notifications
+
+Every notification, from any feature, goes through the same path. Don't send push or start a cron for one anywhere else.
+
+```
+dispatchDue (5 min) → users whose nextRunAt has passed → sources → one composed message ─┐
+admin broadcast → start → fanOut (pages of users) ───────────────────────────────────────┴→ notifications row → deliver → record
+```
+
+- **One time per user.** `notificationPreferences` holds the time, zone and category switches, and `nextRunAt`: the next instant the user is due. The sweep reads only rows that are due. `nextRunAt` is unset without an active device.
+- **At most two a day.** A daily message at the user's time combines everything that applies. A streak alert follows at 20:00, or joins the daily message when that is at 17:00 or later. When nothing applies, nothing is sent.
+- **Once only.** `createNotification` looks up `dedupeKey` and inserts in one transaction. Automated keys use the local date (`daily:2027-01-02`), so changing the time or zone can't repeat one.
+- **Delivery.** `claim` moves a row from `queued` to `sending` before anything is sent. Only devices that failed temporarily are retried (1, 5 and 30 minutes), with the same tag and topic so a copy replaces the first. Nothing is delivered after `expiresAt`.
+- **Adding a feature:** add its kind and category in [lib/notifications/types.ts](../lib/notifications/types.ts), its words in [content.ts](../lib/notifications/content.ts), and a source in `notificationSources.ts`.
+- **On the device:** [NotificationSync](../components/notifications/NotificationSync.tsx) keeps the zone and subscription current; it never notifies. A push link carries `?nid=`, which [NotificationClickTracker](../components/notifications/NotificationClickTracker.tsx) records and removes.
+- **Moving old data.** Settings used to be columns on `users`. A deployment that still has them rejects the current schema until [convex/notificationMigrations.ts](../convex/notificationMigrations.ts) has run; the steps are at the top of that file.
 
 ## 7. External services
 

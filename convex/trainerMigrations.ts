@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
+import { getPreferencesRow } from "./notificationModel";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { getDailyStats, toState } from "./trainerModel";
@@ -107,7 +108,8 @@ export const backfillDailyStats = internalMutation({
 
     let created = 0;
     for (const user of page.page) {
-      created += await backfillUser(user._id, user.notificationTimeZone ?? "UTC");
+      const preferences = await getPreferencesRow(ctx, user._id);
+      created += await backfillUser(user._id, preferences?.timeZone ?? "UTC");
     }
 
     if (!page.isDone) {

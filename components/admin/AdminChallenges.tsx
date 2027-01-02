@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useQuery, useAction } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
 import { useCachedQuery } from "@/lib/hooks/useAdminCache";
 import { ADMIN_CACHE_KEYS, ADMIN_CACHE_TTLS } from "@/lib/admin-cache";
 import {
@@ -33,7 +32,6 @@ import {
   Download,
   Search,
   X,
-  Send,
   Bell,
   Target,
   Timer,
@@ -44,11 +42,11 @@ import {
   AlertCircle,
   Zap,
 } from "lucide-react";
-import { Input, Textarea } from "@/components/ui/Field";
+import { ButtonLink } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { PaginationFooter } from "@/components/ui/Pagination";
 import { usePagination } from "@/components/ui/usePagination";
-import { Spinner } from "@/components/ui/Spinner";
 import { AdminStatCard } from "./AdminStatCard";
 import { AdminCollapsibleCard } from "./AdminCollapsibleCard";
 import { useEffectiveTheme, useThemeColors } from "@/lib/hooks/useThemeColors";
@@ -482,324 +480,6 @@ function RoomDetailModal({
   );
 }
 
-// Send Challenge Notification Modal
-function SendChallengeNotificationModal({
-  isOpen,
-  onClose,
-  users,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  users: any[];
-}) {
-  const [notificationType, setNotificationType] = useState<
-    "single" | "challenge-users" | "broadcast"
-  >("challenge-users");
-  const [selectedUserId, setSelectedUserId] = useState<string>("");
-  const [userSearch, setUserSearch] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [url, setUrl] = useState("/cube-lab/challenge");
-  const [isSending, setIsSending] = useState(false);
-  const [result, setResult] = useState<{
-    success: boolean;
-    message: string;
-  } | null>(null);
-
-  const sendCustomNotification = useAction(
-    api.adminNotifications.sendCustomNotification,
-  );
-  const sendBroadcastNotification = useAction(
-    api.adminNotifications.sendBroadcastNotification,
-  );
-
-  const filteredUsers =
-    users?.filter(
-      (u: any) =>
-        u.name?.toLowerCase().includes(userSearch.toLowerCase()) ||
-        u.wcaId?.toLowerCase().includes(userSearch.toLowerCase()),
-    ) || [];
-
-  const handleSend = async () => {
-    if (!title.trim() || !body.trim()) return;
-    if (notificationType === "single" && !selectedUserId) return;
-
-    setIsSending(true);
-    setResult(null);
-
-    try {
-      if (
-        notificationType === "broadcast" ||
-        notificationType === "challenge-users"
-      ) {
-        const res = await sendBroadcastNotification({
-          title: title.trim(),
-          body: body.trim(),
-          url: url.trim() || undefined,
-        });
-        setResult({
-          success: res.success,
-          message: `Sent to ${res.sentCount}/${res.totalUsers} users`,
-        });
-      } else {
-        const res = await sendCustomNotification({
-          userId: selectedUserId as Id<"users">,
-          title: title.trim(),
-          body: body.trim(),
-          url: url.trim() || undefined,
-        });
-        setResult({
-          success: res.success,
-          message: res.success
-            ? `Sent to ${res.sent}/${res.total} devices`
-            : res.message || "Failed to send",
-        });
-      }
-    } catch (error: any) {
-      setResult({
-        success: false,
-        message: error.message || "An error occurred",
-      });
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  const handleClose = () => {
-    setTitle("");
-    setBody("");
-    setUrl("/cube-lab/challenge");
-    setSelectedUserId("");
-    setUserSearch("");
-    setResult(null);
-    onClose();
-  };
-
-  // Preset notifications for quick sending
-  const presets = [
-    {
-      name: "New Challenge",
-      title: "New Challenge Room Available!",
-      body: "A new challenge room has been created. Join now and compete with other cubers!",
-    },
-    {
-      name: "Competition Ending",
-      title: "Challenge Ending Soon",
-      body: "Your active challenge room is about to expire. Complete your solves before it's too late!",
-    },
-    {
-      name: "Weekly Challenge",
-      title: "Weekly Challenge is Live",
-      body: "This week's challenge is now available. Can you beat the competition?",
-    },
-  ];
-
-  if (!isOpen) return null;
-
-  return (
-    <Modal open onClose={onClose} size="lg" mobile="fullscreen">
-      <Modal.Body>
-        <div className="flex items-center justify-between mb-4 sm:mb-6">
-          <h2 className="text-lg sm:text-xl font-bold text-(--text-primary) font-statement">
-            Send Challenge Notification
-          </h2>
-          <button
-            onClick={handleClose}
-            className="text-(--text-muted) hover:text-(--text-primary) transition-colors p-1 rounded-(--radius-control) hover:bg-(--surface-elevated)"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          {/* Notification Type Selection */}
-          <div>
-            <label className="type-label block mb-2">Send To</label>
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setNotificationType("single")}
-                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
-                  notificationType === "single"
-                    ? "bg-(--primary) text-(--on-primary)"
-                    : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
-                }`}
-              >
-                Single User
-              </button>
-              <button
-                onClick={() => setNotificationType("challenge-users")}
-                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
-                  notificationType === "challenge-users"
-                    ? "bg-(--primary) text-(--on-primary)"
-                    : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
-                }`}
-              >
-                Challenge Users
-              </button>
-              <button
-                onClick={() => setNotificationType("broadcast")}
-                className={`flex-1 min-w-25 px-3 py-2 rounded-(--radius-control) font-inter text-sm transition-colors ${
-                  notificationType === "broadcast"
-                    ? "bg-(--primary) text-(--on-primary)"
-                    : "bg-(--surface-elevated) text-(--text-secondary) hover:text-(--text-primary)"
-                }`}
-              >
-                All Users
-              </button>
-            </div>
-          </div>
-
-          {/* User Selection (for single user) */}
-          {notificationType === "single" && (
-            <div>
-              <label className="type-label block mb-2">Select User</label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-(--text-muted)" />
-                <Input
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Search challenge participants..."
-                  className="w-full pl-10 pr-4 py-2 bg-(--surface-elevated) border border-(--border) rounded-(--radius-control) text-(--text-primary) placeholder-(--text-muted) focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent transition-all font-inter text-sm"
-                />
-              </div>
-              {userSearch && (
-                <div className="mt-2 max-h-32 overflow-y-auto bg-(--surface-elevated) border border-(--border) rounded-(--radius-control)">
-                  {filteredUsers.slice(0, 10).map((user: any) => (
-                    <button
-                      key={user._id}
-                      onClick={() => {
-                        setSelectedUserId(user._id);
-                        setUserSearch("");
-                      }}
-                      className="w-full px-3 py-2 text-left hover:bg-(--surface) transition-colors text-sm font-inter"
-                    >
-                      <span className="text-(--text-primary)">{user.name}</span>
-                      <span className="text-(--text-muted) ml-2">
-                        ({user.wcaId}) - {user.participationCount} rooms
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {selectedUserId && (
-                <div className="mt-2 flex items-center gap-2 p-2 bg-(--primary)/10 rounded-(--radius-control)">
-                  <span className="text-sm text-(--text-primary) font-inter flex-1">
-                    {users.find((u: any) => u._id === selectedUserId)?.name}
-                  </span>
-                  <button
-                    onClick={() => setSelectedUserId("")}
-                    className="text-(--text-muted) hover:text-(--error)"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Quick Presets */}
-          <div>
-            <label className="type-label block mb-2">Quick Templates</label>
-            <div className="flex flex-wrap gap-2">
-              {presets.map((preset) => (
-                <button
-                  key={preset.name}
-                  onClick={() => {
-                    setTitle(preset.title);
-                    setBody(preset.body);
-                  }}
-                  className="px-3 py-1.5 text-xs bg-(--surface-elevated) text-(--text-secondary) rounded-full hover:bg-(--surface) hover:text-(--text-primary) transition-colors font-inter"
-                >
-                  {preset.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Title */}
-          <div>
-            <label className="type-label block mb-2">Title</label>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Notification title..."
-              maxLength={100}
-            />
-          </div>
-
-          {/* Body */}
-          <div>
-            <label className="type-label block mb-2">Message</label>
-            <Textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Notification message..."
-              rows={3}
-              maxLength={300}
-            />
-          </div>
-
-          {/* URL */}
-          <div>
-            <label className="type-label block mb-2">Link URL (optional)</label>
-            <Input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="/cube-lab/challenge"
-            />
-          </div>
-
-          {/* Result Message */}
-          {result && (
-            <div
-              className={`p-3 rounded-(--radius-control) text-sm font-inter ${
-                result.success
-                  ? "bg-(--success)/10 text-(--success) border border-(--success)/20"
-                  : "bg-(--error)/10 text-(--error) border border-(--error)/20"
-              }`}
-            >
-              {result.message}
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex gap-3 pt-4">
-            <button
-              onClick={handleClose}
-              className="flex-1 btn-secondary text-sm"
-              disabled={isSending}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSend}
-              disabled={
-                isSending ||
-                !title.trim() ||
-                !body.trim() ||
-                (notificationType === "single" && !selectedUserId)
-              }
-              className="flex-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
-            >
-              {isSending ? (
-                <>
-                  <Spinner size="sm" />
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Send
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </Modal.Body>
-    </Modal>
-  );
-}
-
 // Leaderboard Item Component
 function LeaderboardItem({
   rank,
@@ -869,7 +549,6 @@ export default function AdminChallengesNew() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRoom, setSelectedRoom] = useState<any>(null);
   const [showRoomModal, setShowRoomModal] = useState(false);
-  const [showNotificationModal, setShowNotificationModal] = useState(false);
 
   // Data Fetching
   const {
@@ -889,14 +568,6 @@ export default function AdminChallengesNew() {
     status: statusFilter !== "all" ? statusFilter : undefined,
     event: eventFilter !== "all" ? eventFilter : undefined,
   });
-  const { data: challengeUsers } = useCachedQuery(
-    api.adminChallenges.getChallengeUsers,
-    {},
-    {
-      cacheKey: ADMIN_CACHE_KEYS.challengeUsers,
-      ttl: ADMIN_CACHE_TTLS.challenges,
-    },
-  );
 
   // Derived Data
   const filteredRooms = useMemo(() => {
@@ -1045,13 +716,12 @@ export default function AdminChallengesNew() {
       <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setShowNotificationModal(true)}
-            className="btn-primary flex items-center gap-1.5 sm:gap-2 px-3 py-2 text-xs sm:text-sm"
+          <ButtonLink
+            href="/admin/notifications/broadcasts/new?audience=challenges"
+            iconLeft={<Bell className="w-4 h-4" />}
           >
-            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span>Notify</span>
-          </button>
+            Notify
+          </ButtonLink>
           <button
             onClick={handleExportAnalytics}
             className="btn-secondary flex items-center gap-1.5 sm:gap-2 px-3 py-2 text-xs sm:text-sm"
@@ -1445,12 +1115,6 @@ export default function AdminChallengesNew() {
           setSelectedRoom(null);
         }}
         room={selectedRoom}
-      />
-
-      <SendChallengeNotificationModal
-        isOpen={showNotificationModal}
-        onClose={() => setShowNotificationModal(false)}
-        users={challengeUsers || []}
       />
     </div>
   );

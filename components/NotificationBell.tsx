@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import { Bell } from "lucide-react";
 import { useUser } from "@/components/UserProvider";
 import { useConvexAuth, useQuery } from "convex/react";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
 import { api } from "@/convex/_generated/api";
-import {
-  useInAppNotifications,
-  getSeenAlgorithmNotificationIds,
-} from "@/lib/notification-utils";
+import { useSeenReviews } from "@/lib/notifications/seen-reviews";
+import { isInInbox } from "@/lib/notifications/types";
 
 interface NotificationBellProps {
   onClick: () => void;
@@ -28,35 +26,15 @@ export default function NotificationBell({
     user?.convexId && isAuthenticated && !isLoading ? {} : "skip",
   );
 
-  // In-app notifications
-  const {
-    notifications: allInAppNotifications,
-    unreadCount: inAppUnreadCount,
-  } = useInAppNotifications();
-
-  // Filter out "algorithm-due" notifications since those are handled by the reviews query
-  const inAppNotifications = allInAppNotifications.filter(
-    (n) => n.type !== "algorithm-due",
-  );
-  const unreadInAppCount = inAppNotifications.filter((n) => !n.read).length;
-
-  // Track seen algorithm notification IDs to avoid counting them in the badge count
-  const [seenAlgoIds, setSeenAlgoIds] = useState<Set<string>>(new Set());
-
-  const refreshSeenIds = useCallback(() => {
-    setSeenAlgoIds(getSeenAlgorithmNotificationIds());
-  }, []);
-
-  useEffect(() => {
-    refreshSeenIds();
-    const handler = () => refreshSeenIds();
-    window.addEventListener("cubedev-notification-updated", handler);
-    return () =>
-      window.removeEventListener("cubedev-notification-updated", handler);
-  }, [refreshSeenIds]);
+  const inbox = useAccountQuery(api.notifications.list, user?.convexId ? {} : "skip");
+  const seenReviews = useSeenReviews();
 
   // Calculate notification counts
   const now = Date.now();
+  // Due algorithms are counted one by one below, so their reminder isn't.
+  const unreadCount = (inbox ?? []).filter(
+    (n) => !n.read && n.kind !== "algorithm_due" && isInInbox(n.kind, n.createdAt, now),
+  ).length;
   const oneDayAgo = now - 24 * 60 * 60 * 1000;
 
   const overdue =
@@ -74,13 +52,13 @@ export default function NotificationBell({
         r.dueAt < now + 24 * 60 * 60 * 1000,
     ) || [];
 
-  // Combine all algorithm notifications and count how many are unseen (not in seenAlgoIds)
+  // Combine all algorithm notifications and count how many are unseen
   const allAlgoReviews = [...overdue, ...dueToday, ...dueSoon];
   const unseenAlgorithmCount = allAlgoReviews.filter(
-    (r) => !seenAlgoIds.has(r.progressId),
+    (r) => !seenReviews.has(r.progressId),
   ).length;
 
-  const notificationCount = unseenAlgorithmCount + unreadInAppCount;
+  const notificationCount = unseenAlgorithmCount + unreadCount;
   const hasNotifications = notificationCount > 0;
 
   return (

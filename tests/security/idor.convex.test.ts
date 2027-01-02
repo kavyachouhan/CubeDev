@@ -91,6 +91,40 @@ describe("security: identity and IDOR", () => {
     expect(progress).toBeNull();
   });
 
+  it("notification settings, devices and inbox belong to the signed-in user", async () => {
+    const t = makeConvex();
+    const { userAId, userBId } = await seedPair(t);
+    const device = { endpoint: "https://push.example/a", keys: { p256dh: "p", auth: "a" } };
+    await asUser(t, userAId).mutation(api.pushNotifications.saveSubscription, {
+      userId: userAId,
+      ...device,
+    });
+    const notificationId = await t.run((ctx) =>
+      ctx.db.insert("notifications", {
+        userId: userAId,
+        kind: "admin_broadcast",
+        dedupeKey: "x",
+        title: "Private",
+        body: "b",
+        url: "/",
+        status: "inbox",
+        statusAt: 0,
+        attempts: 0,
+        expiresAt: 0,
+      }),
+    );
+
+    const other = asUser(t, userBId);
+    await expect(
+      other.mutation(api.pushNotifications.saveSubscription, { userId: userAId, ...device }),
+    ).rejects.toThrow(/Not authorized/);
+    await expect(
+      other.mutation(api.notifications.dismiss, { id: notificationId }),
+    ).rejects.toThrow(/not found/);
+    expect(await other.query(api.notifications.list, {})).toEqual([]);
+    expect((await other.query(api.notifications.getPreferences, {})).devices).toBe(0);
+  });
+
   it("core timer mutations are not IDOR-able across users", async () => {
     const t = makeConvex();
     const { userAId, userBId } = await seedPair(t);

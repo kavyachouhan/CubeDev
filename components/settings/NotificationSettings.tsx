@@ -1,335 +1,254 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useMutation, useQuery } from "convex/react";
-import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
+import { useEffect, useId, useMemo, useState } from "react";
+import { useMutation } from "convex/react";
+import { Bell, BellRing, Clock } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import { useIsOffline } from "@/components/offline/OfflineSyncProvider";
 import { useUser } from "@/components/UserProvider";
-import { Bell, Compass, GraduationCap } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { Field } from "@/components/ui/Field";
-import { SettingRow } from "@/components/ui/SettingRow";
-import { SettingGroup } from "@/components/ui/SettingGroup";
-import { SwitchRow } from "@/components/ui/Switch";
-import {
-  useNotificationPermission,
-  isPushSupported,
-  registerServiceWorker,
-  subscribeToPush,
-  getCurrentPushSubscription,
-  getDeviceName,
-  CoachingNotificationPreferences,
-} from "@/lib/notification-utils";
 import {
   DateTimePicker,
   fromTimeInputValue,
   toTimeInputValue,
 } from "@/components/ui/DateTimePicker";
+import { SelectMenu } from "@/components/ui/Menu";
+import { SettingGroup } from "@/components/ui/SettingGroup";
+import { SettingRow } from "@/components/ui/SettingRow";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { SwitchRow } from "@/components/ui/Switch";
+import { useToast } from "@/components/ui/Toast";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
+import { usePushDevice } from "@/lib/hooks/usePushDevice";
+import { logger } from "@/lib/logger";
+import { notificationErrorMessage } from "@/lib/notifications/error-message";
+import { deviceTimeZone } from "@/lib/notifications/push-client";
+import type { NotificationCategory } from "@/lib/notifications/types";
 
+const AUTOMATIC = "auto";
+
+const CATEGORY_ROWS: Array<{ id: NotificationCategory; label: string; description: string }> = [
+  {
+    id: "algorithms",
+    label: "Algorithm Reviews",
+    description: "When algorithms are ready to review",
+  },
+  {
+    id: "practice",
+    label: "Practice Reminders",
+    description: "A nudge on days you haven't practiced yet",
+  },
+  {
+    id: "streak",
+    label: "Streak Alerts",
+    description: "A heads-up before your practice streak ends",
+  },
+  {
+    id: "weekly",
+    label: "Weekly Summary",
+    description: "See how your week of practice went",
+  },
+  {
+    id: "goals",
+    label: "Goal Progress",
+    description: "When you get closer to your goal",
+  },
+  {
+    id: "announcements",
+    label: "Announcements",
+    description: "New features and updates from CubeDev",
+  },
+];
+
+/** "Asia/Kolkata" reads as "Kolkata", "America/Argentina/Salta" as "Salta, Argentina". */
+function zoneLabel(zone: string): string {
+  const [, ...place] = zone.replace(/_/g, " ").split("/");
+  return place.length > 0 ? place.reverse().join(", ") : zone;
+}
+
+/** Every zone the browser knows, plus the ones in use that it may name differently. */
+function timeZoneOptions(inUse: string[]) {
+  const known =
+    typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+  return [...new Set([...known, ...inUse])]
+    .map((zone) => ({
+      value: zone,
+      label: zoneLabel(zone),
+      // Searching finds the region too, e.g. "Asia".
+      textLabel: `${zoneLabel(zone)} ${zone}`,
+      description: zone.split("/")[0],
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** Push on this device, when reminders arrive, and what they are about. */
 export default function NotificationSettings() {
   const { user } = useUser();
-  const { preferences, isSupported, requestPermission, updatePreferences } =
-    useNotificationPermission();
-  const [isEnabling, setIsEnabling] = useState(false);
-  const [pushEnabled, setPushEnabled] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Convex mutations/queries
-  const vapidPublicKey = useQuery(api.pushNotifications.getVapidPublicKey);
-  const saveSubscription = useMutation(api.pushNotifications.saveSubscription);
-  const updateServerNotificationSettings = useMutation(
-    api.users.updateNotificationSettings,
+  const toast = useToast();
+  const device = usePushDevice();
+  // Offline the account's settings may never load; the page says so above.
+  const offline = useIsOffline();
+  const preferences = useAccountQuery(
+    api.notifications.getPreferences,
+    user?.convexId ? {} : "skip",
   );
-  const persistedNotificationSettings = useAccountQuery(
-    api.users.getNotificationSettings,
-    user?.convexId
-      ? {
-          userId: user.convexId as any,
-        }
-      : "skip",
+  const updatePreferences = useMutation(api.notifications.updatePreferences);
+  const timeId = useId();
+  const zoneId = useId();
+  const [switching, setSwitching] = useState(false);
+  const [deviceZone, setDeviceZone] = useState<string>();
+  useEffect(() => setDeviceZone(deviceTimeZone()), []);
+
+  const savedZone = preferences?.timeZone;
+  const zones = useMemo(
+    () => timeZoneOptions([savedZone, deviceZone].filter((z) => z !== undefined)),
+    [savedZone, deviceZone],
   );
 
-  const pushSupported = isPushSupported();
-  const [hasHydratedServerSettings, setHasHydratedServerSettings] =
-    useState(false);
+  if (!user) return null;
 
-  const defaultCoachingPrefs: CoachingNotificationPreferences = {
-    dailyPracticeReminder: true,
-    dailyPracticeTime: "19:00",
-    streakAlerts: true,
-    weeklySummary: true,
-    goalProgressUpdates: true,
-  };
-
-  const getBrowserTimeZone = () => {
+  const save = async (update: Parameters<typeof updatePreferences>[0]) => {
     try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    } catch {
-      return "UTC";
-    }
-  };
-
-  const syncServerNotificationSettings = async (
-    coaching: CoachingNotificationPreferences,
-    algorithmReminders: boolean,
-  ) => {
-    if (!user?.convexId) return;
-
-    try {
-      await updateServerNotificationSettings({
-        userId: user.convexId as any,
-        algorithmReminders,
-        coachingDailyPracticeReminder: coaching.dailyPracticeReminder,
-        coachingDailyPracticeTime: coaching.dailyPracticeTime,
-        coachingStreakAlerts: coaching.streakAlerts,
-        coachingWeeklySummary: coaching.weeklySummary,
-        coachingGoalProgressUpdates: coaching.goalProgressUpdates,
-        notificationTimeZone: getBrowserTimeZone(),
-      });
+      await updatePreferences(update);
     } catch (error) {
-      console.error("Failed to sync notification settings:", error);
+      logger.error("notifications.save_failed", { error: String(error) });
+      toast.error(notificationErrorMessage(error, "Couldn't save your notification settings"));
     }
   };
 
-  useEffect(() => {
-    const checkSubscription = async () => {
-      if (pushSupported) {
-        const subscription = await getCurrentPushSubscription();
-        setPushEnabled(!!subscription);
-      }
-    };
-    checkSubscription();
-  }, [pushSupported]);
-
-  useEffect(() => {
-    if (!persistedNotificationSettings || hasHydratedServerSettings) return;
-
-    updatePreferences({
-      algorithmReminders:
-        persistedNotificationSettings.algorithmReminders ?? true,
-      coaching: {
-        ...defaultCoachingPrefs,
-        ...persistedNotificationSettings.coaching,
-      },
-    });
-    setHasHydratedServerSettings(true);
-  }, [
-    persistedNotificationSettings,
-    hasHydratedServerSettings,
-    updatePreferences,
-  ]);
-
-  const handleEnableNotifications = async () => {
-    setIsEnabling(true);
-    setError(null);
-
+  const switchDevice = async (on: boolean) => {
+    setSwitching(true);
     try {
-      // First, request notification permission
-      await requestPermission();
-
-      // If granted, register service worker and subscribe to push
-      if (pushSupported && user?.convexId && vapidPublicKey) {
-        const permission = await Notification.requestPermission();
-        if (permission === "granted") {
-          const registration = await registerServiceWorker();
-          if (registration) {
-            const subscription = await subscribeToPush(vapidPublicKey);
-            if (subscription) {
-              const keys = subscription.toJSON().keys;
-              if (keys?.p256dh && keys?.auth) {
-                await saveSubscription({
-                  userId: user.convexId as any,
-                  endpoint: subscription.endpoint,
-                  keys: { p256dh: keys.p256dh, auth: keys.auth },
-                  userAgent: navigator.userAgent,
-                  deviceName: getDeviceName(),
-                });
-                await syncServerNotificationSettings(
-                  preferences.coaching || defaultCoachingPrefs,
-                  preferences.algorithmReminders,
-                );
-                setPushEnabled(true);
-              }
-            }
-          }
-        }
-      }
-    } catch (err: any) {
-      console.error("[Notifications] Enable failed:", err);
-      setError("Failed to enable notifications. Please try again.");
+      if (on) await device.enable();
+      else await device.disable();
+    } catch (error) {
+      logger.error("notifications.device_failed", { on, error: String(error) });
+      toast.error(
+        notificationErrorMessage(
+          error,
+          `Couldn't turn ${on ? "on" : "off"} notifications. Please try again.`,
+        ),
+      );
     } finally {
-      setIsEnabling(false);
+      setSwitching(false);
     }
   };
 
-  const handleToggleAlgorithmReminders = async () => {
-    const nextAlgorithmReminders = !preferences.algorithmReminders;
-    updatePreferences({
-      algorithmReminders: nextAlgorithmReminders,
-    });
-
-    await syncServerNotificationSettings(
-      preferences.coaching || defaultCoachingPrefs,
-      nextAlgorithmReminders,
-    );
-  };
-
-  const handleToggleCoachingPreference = async (
-    key: keyof CoachingNotificationPreferences,
-  ) => {
-    const currentCoaching = preferences.coaching || defaultCoachingPrefs;
-    const nextCoaching = {
-      ...currentCoaching,
-      [key]: !currentCoaching[key],
-    };
-
-    updatePreferences({
-      coaching: nextCoaching,
-    });
-
-    await syncServerNotificationSettings(
-      nextCoaching,
-      preferences.algorithmReminders,
-    );
-  };
-
-  const handleUpdateReminderTime = async (time: string) => {
-    const currentCoaching = preferences.coaching || defaultCoachingPrefs;
-    const nextCoaching = {
-      ...currentCoaching,
-      dailyPracticeTime: time,
-    };
-
-    updatePreferences({
-      coaching: nextCoaching,
-    });
-
-    await syncServerNotificationSettings(
-      nextCoaching,
-      preferences.algorithmReminders,
-    );
-  };
-
-  const isGranted = preferences.permission === "granted";
-  const isDenied = preferences.permission === "denied";
-  const notificationsEnabled = isGranted || pushEnabled;
-
-  const coachingPrefs = preferences.coaching || defaultCoachingPrefs;
+  const loading = device.support === null || (preferences === undefined && !offline);
+  // Someone who uses push elsewhere can adjust it from here too.
+  const showOptions = preferences && (device.subscribed || preferences.devices > 0);
 
   return (
     <Card variant="static">
-      <CardHeader
-        as="h2"
-        title="Notifications"
-        description="Manage your notification preferences"
-      />
+      <CardHeader title="Notifications" description="Choose what you hear about and when" />
 
-      <div className="space-y-4">
-        {error && <Alert tone="error">{error}</Alert>}
-
-        {!notificationsEnabled &&
-          (isDenied ? (
-            <Alert tone="warning" title="Notifications blocked">
-              Please enable notifications in your browser settings.
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-18 w-full rounded-(--radius-control)" />
+          <Skeleton className="h-40 w-full rounded-(--radius-panel)" />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {device.support === "needs-install" ? (
+            <Alert tone="info" title="Install CubeDev to turn on notifications">
+              In Safari, open the Share menu and select Add to Home Screen.
+            </Alert>
+          ) : device.support === "unsupported" ? (
+            <Alert tone="info">Notifications aren&apos;t available in this browser.</Alert>
+          ) : device.permission === "denied" ? (
+            <Alert tone="warning" title="Notifications are blocked">
+              Allow notifications for CubeDev in your browser settings.
             </Alert>
           ) : (
-            <SettingRow
-              variant="card"
+            <SwitchRow
               icon={<Bell />}
-              label="Enable Notifications"
-              description="Get reminders for practice, algorithms, and progress"
-              control={
-                <Button
-                  size="sm"
-                  onClick={handleEnableNotifications}
-                  loading={isEnabling}
-                  loadingText="Enabling…"
-                >
-                  Enable
-                </Button>
-              }
+              label="Push Notifications"
+              description="Get notified on this device"
+              checked={device.subscribed}
+              disabled={switching}
+              onChange={(on) => void switchDevice(on)}
             />
-          ))}
+          )}
 
-        {notificationsEnabled && (
-          <div className="space-y-4">
-            <Alert tone="success">Notifications enabled</Alert>
+          {showOptions && (
+            <>
+              <SettingGroup title="Schedule" icon={<Clock />}>
+                <div className="divide-y divide-(--border)">
+                  <SettingRow
+                    className="py-3"
+                    label={<label htmlFor={timeId}>Reminder Time</label>}
+                    control={
+                      <div className="w-36 sm:w-48">
+                        <DateTimePicker
+                          id={timeId}
+                          mode="time"
+                          size="sm"
+                          clearable={false}
+                          minuteStep={15}
+                          label="Reminder time"
+                          value={fromTimeInputValue(preferences.time)}
+                          onChange={(value) => void save({ time: toTimeInputValue(value) })}
+                        />
+                      </div>
+                    }
+                  />
+                  <SettingRow
+                    className="py-3"
+                    label={<label htmlFor={zoneId}>Time Zone</label>}
+                    control={
+                      <div className="w-36 sm:w-48">
+                        <SelectMenu
+                          id={zoneId}
+                          label="Time zone"
+                          size="sm"
+                          searchable
+                          searchPlaceholder="Search cities"
+                          placement="bottom-end"
+                          value={
+                            preferences.timeZoneMode === "auto" ? AUTOMATIC : preferences.timeZone
+                          }
+                          options={[
+                            {
+                              value: AUTOMATIC,
+                              label: "Automatic",
+                              description: zoneLabel(deviceZone ?? preferences.timeZone),
+                            },
+                            ...zones,
+                          ]}
+                          onChange={(zone) =>
+                            void save(
+                              zone === AUTOMATIC
+                                ? { timeZoneMode: "auto", timeZone: deviceZone }
+                                : { timeZoneMode: "manual", timeZone: zone },
+                            )
+                          }
+                        />
+                      </div>
+                    }
+                  />
+                </div>
+              </SettingGroup>
 
-            <SettingGroup title="Algorithm Trainer" icon={<GraduationCap />}>
-              <SwitchRow
-                variant="plain"
-                label="Algorithm Reminders"
-                description="Get notified when algorithms are due for review"
-                checked={preferences.algorithmReminders}
-                onChange={() => handleToggleAlgorithmReminders()}
-              />
-            </SettingGroup>
-
-            <SettingGroup
-              title="Coaching Reminders"
-              icon={<Compass />}
-              tone="accent"
-            >
-              <div className="divide-y divide-(--border)">
-                <SwitchRow
-                  variant="plain"
-                  className="py-3"
-                  label="Daily Practice Reminder"
-                  description="Remind me to practice at a specific time"
-                  checked={coachingPrefs.dailyPracticeReminder}
-                  onChange={() => handleToggleCoachingPreference("dailyPracticeReminder")}
-                >
-                  {coachingPrefs.dailyPracticeReminder && (
-                    <Field label="Reminder time">
-                      <DateTimePicker
-                        mode="time"
-                        size="sm"
-                        fullWidth={false}
-                        clearable={false}
-                        minuteStep={15}
-                        label="Reminder time"
-                        value={fromTimeInputValue(
-                          coachingPrefs.dailyPracticeTime || "19:00",
-                        )}
-                        onChange={(value) =>
-                          handleUpdateReminderTime(toTimeInputValue(value))
-                        }
-                        className="w-36"
-                      />
-                    </Field>
-                  )}
-                </SwitchRow>
-                <SwitchRow
-                  variant="plain"
-                  className="py-3"
-                  label="Streak Alerts"
-                  description="Alert when your practice streak is at risk"
-                  checked={coachingPrefs.streakAlerts}
-                  onChange={() => handleToggleCoachingPreference("streakAlerts")}
-                />
-                <SwitchRow
-                  variant="plain"
-                  className="py-3"
-                  label="Weekly Summary"
-                  description="Get a weekly recap of your practice stats"
-                  checked={coachingPrefs.weeklySummary}
-                  onChange={() => handleToggleCoachingPreference("weeklySummary")}
-                />
-                <SwitchRow
-                  variant="plain"
-                  className="py-3"
-                  label="Goal Progress Updates"
-                  description="Get notified when you reach goal milestones"
-                  checked={coachingPrefs.goalProgressUpdates}
-                  onChange={() => handleToggleCoachingPreference("goalProgressUpdates")}
-                />
-              </div>
-            </SettingGroup>
-          </div>
-        )}
-      </div>
+              <SettingGroup title="Notify me about" icon={<BellRing />}>
+                <div className="divide-y divide-(--border)">
+                  {CATEGORY_ROWS.map(({ id, label, description }) => (
+                    <SwitchRow
+                      key={id}
+                      variant="plain"
+                      className="py-3"
+                      label={label}
+                      description={description}
+                      checked={preferences.categories[id]}
+                      onChange={(on) => void save({ categories: { [id]: on } })}
+                    />
+                  ))}
+                </div>
+              </SettingGroup>
+            </>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

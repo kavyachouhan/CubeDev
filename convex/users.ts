@@ -23,16 +23,6 @@ import { computeEventStats } from "../lib/cubing/event-stats";
 const TIMER_IMPORT_ONBOARDING_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_IMPORT_SOLVES = 2000;
 
-const DEFAULT_COACHING_NOTIFICATION_SETTINGS = {
-  dailyPracticeReminder: true,
-  dailyPracticeTime: "19:00",
-  streakAlerts: true,
-  weeklySummary: true,
-  goalProgressUpdates: true,
-};
-
-const DEFAULT_ALGORITHM_REMINDERS = true;
-
 const penaltyValidator = v.union(
   v.literal("none"),
   v.literal("+2"),
@@ -244,13 +234,6 @@ export const upsertUser = mutation({
         updateData.reduceMotion = undefined;
         updateData.disableGlow = undefined;
         updateData.highContrast = undefined;
-        updateData.algorithmReminders = undefined;
-        updateData.coachingDailyPracticeReminder = undefined;
-        updateData.coachingDailyPracticeTime = undefined;
-        updateData.coachingStreakAlerts = undefined;
-        updateData.coachingWeeklySummary = undefined;
-        updateData.coachingGoalProgressUpdates = undefined;
-        updateData.notificationTimeZone = undefined;
       }
 
       // Only update email if provided.
@@ -499,69 +482,6 @@ export const updateThemeSettings = mutation({
   },
 });
 
-// Get persisted notification settings for server-driven reminders.
-export const getNotificationSettings = query({
-  args: {
-    userId: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    await requireMatchingUser(ctx, args.userId);
-    const user = await ctx.db.get(args.userId);
-    if (!user) {
-      return {
-        algorithmReminders: DEFAULT_ALGORITHM_REMINDERS,
-        coaching: DEFAULT_COACHING_NOTIFICATION_SETTINGS,
-        notificationTimeZone: "UTC",
-      };
-    }
-
-    return {
-      algorithmReminders:
-        user.algorithmReminders ?? DEFAULT_ALGORITHM_REMINDERS,
-      coaching: {
-        dailyPracticeReminder:
-          user.coachingDailyPracticeReminder ??
-          DEFAULT_COACHING_NOTIFICATION_SETTINGS.dailyPracticeReminder,
-        dailyPracticeTime:
-          user.coachingDailyPracticeTime ??
-          DEFAULT_COACHING_NOTIFICATION_SETTINGS.dailyPracticeTime,
-        streakAlerts:
-          user.coachingStreakAlerts ??
-          DEFAULT_COACHING_NOTIFICATION_SETTINGS.streakAlerts,
-        weeklySummary:
-          user.coachingWeeklySummary ??
-          DEFAULT_COACHING_NOTIFICATION_SETTINGS.weeklySummary,
-        goalProgressUpdates:
-          user.coachingGoalProgressUpdates ??
-          DEFAULT_COACHING_NOTIFICATION_SETTINGS.goalProgressUpdates,
-      },
-      notificationTimeZone: user.notificationTimeZone || "UTC",
-    };
-  },
-});
-
-// Update persisted coaching notification settings used by server-side cron jobs.
-export const updateNotificationSettings = mutation({
-  args: {
-    userId: v.id("users"),
-    algorithmReminders: v.optional(v.boolean()),
-    coachingDailyPracticeReminder: v.optional(v.boolean()),
-    coachingDailyPracticeTime: v.optional(v.string()),
-    coachingStreakAlerts: v.optional(v.boolean()),
-    coachingWeeklySummary: v.optional(v.boolean()),
-    coachingGoalProgressUpdates: v.optional(v.boolean()),
-    notificationTimeZone: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    await requireMatchingUser(ctx, args.userId);
-    const { userId, ...updates } = args;
-    await ctx.db.patch(userId, {
-      ...updates,
-      updatedAt: Date.now(),
-    });
-  },
-});
-
 // Dismiss timer import onboarding and schedule the next reminder.
 export const dismissTimerImportOnboarding = mutation({
   args: {
@@ -641,13 +561,9 @@ export const deleteUserAccount = mutation({
       reduceMotion: undefined,
       disableGlow: undefined,
       highContrast: undefined,
-      algorithmReminders: undefined,
-      coachingDailyPracticeReminder: undefined,
-      coachingDailyPracticeTime: undefined,
-      coachingStreakAlerts: undefined,
-      coachingWeeklySummary: undefined,
-      coachingGoalProgressUpdates: undefined,
-      notificationTimeZone: undefined,
+    });
+    await ctx.scheduler.runAfter(0, internal.notifications.purgeUser, {
+      userId: args.userId,
     });
 
     // Find any orphaned sessions for this user (that weren't deleted)

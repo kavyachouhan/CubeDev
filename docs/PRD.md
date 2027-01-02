@@ -169,7 +169,7 @@ Where Coach today tracks goals and hands out training plans built from summary s
 |---|---|
 | Cube Solver | Given a state, produce a solution |
 | 3x3 BLD solver | Blindfolded solving aid |
-| PWA / mobile app | `public/sw.js` and web-push already exist as a partial foundation |
+| PWA / mobile app | The installable PWA with push notifications exists; native apps do not |
 | Smart cube integration | Bluetooth cubes as a fourth timer input source alongside keyboard / manual / Stackmat |
 | **AI Cubing Trainer** | The flagship differentiator described in §6 — absorbs solve analysis (ML/CV), reconstruction, weakness detection, and drill generation into Coach. Likely lands in `cubie_backend` or a new service rather than in Convex |
 

@@ -13,20 +13,33 @@ import {
   Flame,
   Target,
   Bell,
+  GraduationCap,
+  Megaphone,
+  type LucideIcon,
 } from "lucide-react";
 // Offline, links to pages that need a connection are disabled.
 import { OfflineLink as Link } from "@/components/offline/OfflineLink";
-import {
-  useNotificationPermission,
-  shouldShowPermissionPrompt,
-  useInAppNotifications,
-  markAllInAppAsRead,
-  markAlgorithmNotificationsSeen,
-} from "@/lib/notification-utils";
+import { useAccountQuery } from "@/lib/hooks/useAccountQuery";
+import { usePushDevice } from "@/lib/hooks/usePushDevice";
+import { logger } from "@/lib/logger";
+import { dismissPrompt, isPromptDismissed, isPushOffHere } from "@/lib/notifications/push-client";
+import { markReviewsSeen } from "@/lib/notifications/seen-reviews";
+import { isInInbox, kindLabel, type NotificationKind } from "@/lib/notifications/types";
+import { useToast } from "@/components/ui/Toast";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { Id } from "@/convex/_generated/dataModel";
+
+const KIND_STYLE: Record<NotificationKind, { icon: LucideIcon; color: string }> = {
+  algorithm_due: { icon: GraduationCap, color: "var(--primary)" },
+  daily_practice_reminder: { icon: Bell, color: "var(--primary)" },
+  streak_alert: { icon: Flame, color: "var(--warning)" },
+  weekly_summary: { icon: Trophy, color: "var(--primary)" },
+  goal_progress: { icon: Target, color: "var(--success)" },
+  admin_broadcast: { icon: Megaphone, color: "var(--accent)" },
+  test: { icon: Bell, color: "var(--primary)" },
+};
 
 interface NotificationsModalProps {
   isOpen: boolean;
@@ -38,28 +51,29 @@ export default function NotificationsModal({
   onClose,
 }: NotificationsModalProps) {
   const { user } = useUser();
-  const { preferences, isSupported, requestPermission, dismissPrompt } =
-    useNotificationPermission();
+  const toast = useToast();
+  const { support, subscribed, permission, enable } = usePushDevice();
   const [showPermissionBanner, setShowPermissionBanner] = useState(false);
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
 
   // Mutations
   const dismissNotification = useMutation(api.users.dismissNotification);
-  const clearAllDismissed = useMutation(
-    api.users.clearAllDismissedNotifications,
-  );
+  const markAllRead = useMutation(api.notifications.markAllRead);
+  const dismissInbox = useMutation(api.notifications.dismiss);
+  const dismissAllInbox = useMutation(api.notifications.dismissAll);
+  const recordClick = useMutation(api.notifications.recordClick);
 
   // Show permission prompt if needed
   useEffect(() => {
-    if (
+    setShowPermissionBanner(
       isOpen &&
-      isSupported &&
-      preferences.showPrompt &&
-      shouldShowPermissionPrompt()
-    ) {
-      setShowPermissionBanner(true);
-    }
-  }, [isOpen, isSupported, preferences.showPrompt]);
+        support === "supported" &&
+        permission !== "denied" &&
+        !subscribed &&
+        !isPushOffHere() &&
+        !isPromptDismissed(),
+    );
+  }, [isOpen, support, permission, subscribed]);
 
   // Fetch due reviews for notifications
   const dueReviews = useQuery(
@@ -67,40 +81,34 @@ export default function NotificationsModal({
     user?.convexId ? {} : "skip",
   );
 
-  // Get in-app notifications (coaching notifications only - exclude algorithm-due)
-  const {
-    notifications: allInAppNotifications,
-    dismiss: dismissInApp,
-    dismissAll: dismissAllInApp,
-    markAllRead: markAllInAppRead,
-  } = useInAppNotifications();
+  const inbox = useAccountQuery(api.notifications.list, user?.convexId ? {} : "skip");
+  const unread = inbox?.some((n) => !n.read) ?? false;
 
-  // Filter out algorithm-due notifications since they are already shown
-  // in the Overdue/Due Today/Due Soon sections from the Convex query
-  const inAppNotifications = allInAppNotifications.filter(
-    (n) => n.type !== "algorithm-due",
-  );
+  const showError = (message: string) => (error: unknown) => {
+    logger.error("notifications.inbox_failed", { error: String(error) });
+    toast.error(message);
+  };
 
-  // When modal opens, mark all in-app notifications as read and mark algorithm notifications as seen
+  // Opening the list is reading it.
   useEffect(() => {
-    if (isOpen) {
-      // Mark all in-app notifications as read
-      markAllInAppAsRead();
-
-      // Mark algorithm notifications as seen
-      if (dueReviews) {
-        const ids = dueReviews.map((r) => r.progressId);
-        markAlgorithmNotificationsSeen(ids);
-      }
+    if (!isOpen) return;
+    if (dueReviews) markReviewsSeen(dueReviews.map((r) => r.progressId));
+    if (unread) {
+      markAllRead().catch((error) =>
+        logger.warn("notifications.mark_read_failed", { error: String(error) }),
+      );
     }
-  }, [isOpen, dueReviews]);
+  }, [isOpen, dueReviews, unread, markAllRead]);
 
   if (!isOpen) return null;
 
   // Categorize reviews
   const now = Date.now();
   const oneDayAgo = now - 24 * 60 * 60 * 1000;
-  const twoDaysAgo = now - 48 * 60 * 60 * 1000;
+  // Due algorithms have their own sections below, so their reminder is left out.
+  const inAppNotifications = (inbox ?? []).filter(
+    (n) => n.kind !== "algorithm_due" && isInInbox(n.kind, n.createdAt, now),
+  );
 
   const overdue =
     dueReviews?.filter((r) => r.dueAt < oneDayAgo) || [];
@@ -144,43 +152,17 @@ export default function NotificationsModal({
   const totalNotifications =
     (dueReviews?.length || 0) + inAppNotifications.length;
 
-  // Get icon for in-app notification type
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case "daily-practice-reminder":
-        return <Bell className="w-4 h-4" />;
-      case "streak-at-risk":
-        return <Flame className="w-4 h-4" />;
-      case "weekly-summary":
-        return <Trophy className="w-4 h-4" />;
-      case "goal-progress":
-        return <Target className="w-4 h-4" />;
-      default:
-        return <Bell className="w-4 h-4" />;
-    }
-  };
-
-  // Get color for in-app notification type
-  const getNotificationColor = (type: string) => {
-    switch (type) {
-      case "streak-at-risk":
-        return "var(--warning)";
-      case "weekly-summary":
-        return "var(--primary)";
-      case "goal-progress":
-        return "var(--success)";
-      default:
-        return "var(--primary)";
-    }
-  };
-
   const handleEnableNotifications = async () => {
     setIsRequestingPermission(true);
-    const permission = await requestPermission();
-    setIsRequestingPermission(false);
-
-    if (permission === "granted") {
-      setShowPermissionBanner(false);
+    try {
+      if ((await enable()) === "granted") {
+        setShowPermissionBanner(false);
+        toast.success("Notifications are on");
+      }
+    } catch (error) {
+      showError("Couldn't turn on notifications. Please try again.")(error);
+    } finally {
+      setIsRequestingPermission(false);
     }
   };
 
@@ -204,22 +186,19 @@ export default function NotificationsModal({
   };
 
   const handleDismissAll = async () => {
-    // Dismiss algorithm notifications
-    if (user?.convexId && dueReviews) {
-      // Dismiss all notifications
-      for (const review of dueReviews) {
-        await dismissNotification({
-          userId: user.convexId as Id<"users">,
-          progressId: review.progressId,
-        });
+    try {
+      if (user?.convexId && dueReviews) {
+        for (const review of dueReviews) {
+          await dismissNotification({
+            userId: user.convexId as Id<"users">,
+            progressId: review.progressId,
+          });
+        }
       }
+      await dismissAllInbox();
+    } catch (error) {
+      showError("Couldn't dismiss everything. Please try again.")(error);
     }
-    // Dismiss all in-app notifications
-    dismissAllInApp();
-  };
-
-  const handleDismissInAppNotification = (id: string) => {
-    dismissInApp(id);
   };
 
   return (
@@ -236,7 +215,7 @@ export default function NotificationsModal({
           <Alert
             tone="info"
             className="mb-4"
-            title="Enable desktop notifications"
+            title="Turn on notifications"
             onDismiss={handleDismissPrompt}
             action={
               <div className="flex flex-col sm:flex-row gap-2">
@@ -244,9 +223,9 @@ export default function NotificationsModal({
                   size="sm"
                   onClick={handleEnableNotifications}
                   loading={isRequestingPermission}
-                  loadingText="Requesting…"
+                  loadingText="Turning on…"
                 >
-                  Enable notifications
+                  Turn on
                 </Button>
                 <Button size="sm" variant="ghost" onClick={handleDismissPrompt}>
                   Maybe later
@@ -254,14 +233,14 @@ export default function NotificationsModal({
               </div>
             }
           >
-            Get notified even when you&apos;re not on CubeDev. Stay on track
-            with your learning!
+            Get a daily reminder at the time you choose in Settings, even
+            when CubeDev is closed.
           </Alert>
         )}
 
         {/* Notifications List */}
         <div className="space-y-4">
-          {dueReviews === undefined ? (
+          {dueReviews === undefined || inbox === undefined ? (
             // Loading State
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
@@ -286,25 +265,32 @@ export default function NotificationsModal({
             </div>
           ) : (
             <>
-              {/* Coaching Notifications Section */}
+              {/* Reminders and announcements */}
               {inAppNotifications.length > 0 && (
                 <div>
                   <h3 className="text-sm font-semibold text-(--primary) mb-3 font-statement flex items-center gap-2">
                     <Bell className="w-4 h-4" />
-                    Coaching ({inAppNotifications.length})
+                    Latest ({inAppNotifications.length})
                   </h3>
                   <div className="space-y-2">
-                    {inAppNotifications.map((notification) => (
+                    {inAppNotifications.map((notification) => {
+                      const { icon: KindIcon, color } = KIND_STYLE[notification.kind];
+                      return (
                       <div
                         key={notification.id}
                         className="relative timer-card bg-(--surface-elevated) border border-(--border) hover:border-(--primary)/40 transition-all p-4 group"
                         style={{
-                          borderColor: `color-mix(in srgb, ${getNotificationColor(notification.type)} 20%, transparent)`,
+                          borderColor: `color-mix(in srgb, ${color} 20%, transparent)`,
                         }}
                       >
                         <Link
                           href={notification.url}
-                          onClick={onClose}
+                          onClick={() => {
+                            recordClick({ id: notification.id }).catch((error) =>
+                              logger.warn("notifications.click_failed", { error: String(error) }),
+                            );
+                            onClose();
+                          }}
                           className="block"
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -313,21 +299,12 @@ export default function NotificationsModal({
                                 <span
                                   className="text-xs font-medium font-inter px-2 py-0.5 rounded flex items-center gap-1"
                                   style={{
-                                    color: getNotificationColor(
-                                      notification.type,
-                                    ),
-                                    backgroundColor: `color-mix(in srgb, ${getNotificationColor(notification.type)} 10%, transparent)`,
+                                    color,
+                                    backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)`,
                                   }}
                                 >
-                                  {getNotificationIcon(notification.type)}
-                                  {notification.type
-                                    .split("-")
-                                    .map(
-                                      (word) =>
-                                        word.charAt(0).toUpperCase() +
-                                        word.slice(1),
-                                    )
-                                    .join(" ")}
+                                  <KindIcon className="w-4 h-4" aria-hidden />
+                                  {kindLabel(notification.kind)}
                                 </span>
                               </div>
                               <h4 className="text-sm font-semibold text-(--text-primary) mb-1 font-statement">
@@ -338,22 +315,26 @@ export default function NotificationsModal({
                               </p>
                               <span className="text-xs text-(--text-muted) font-inter flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
-                                {formatTimeAgo(notification.timestamp)}
+                                {formatTimeAgo(notification.createdAt)}
                               </span>
                             </div>
                           </div>
                         </Link>
                         <button
-                          onClick={() =>
-                            handleDismissInAppNotification(notification.id)
-                          }
+                          onClick={() => {
+                            dismissInbox({ id: notification.id }).catch(
+                              showError("Couldn't dismiss that. Please try again."),
+                            );
+                          }}
+                          aria-label={`Dismiss ${notification.title}`}
                           className="absolute top-3 right-3 p-1 text-(--text-muted) hover:text-(--text-primary) hover:bg-(--surface) rounded transition-colors z-10"
                           title="Dismiss notification"
                         >
                           <X className="w-4 h-4" />
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

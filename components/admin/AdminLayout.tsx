@@ -65,7 +65,7 @@ const SECTIONS: NavSection[] = [
     id: "notifications",
     name: "Notifications",
     icon: Bell,
-    description: "Push notification logs",
+    description: "Broadcasts & delivery",
     href: "/admin/notifications",
   },
   {
